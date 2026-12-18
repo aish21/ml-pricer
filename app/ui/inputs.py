@@ -1,4 +1,4 @@
-﻿from typing import Any
+from typing import Any
 
 import streamlit as st
 
@@ -237,13 +237,16 @@ def _render_barrier_reverse_convertible_configuration(
             )
             knock_in = st.number_input(
                 "Knock-in barrier",
+                # Static bounds: the strike above is stale inside this form.
+                # build_barrier_reverse_convertible_contract checks the pair.
                 min_value=0.01,
-                max_value=min(1.0, float(strike)),
-                value=min(0.7, float(strike)),
+                max_value=1.0,
+                value=0.7,
                 step=0.01,
                 help=(
                     "If this line is breached and the final level is below the "
-                    "strike, principal becomes linked to the underlier loss."
+                    "strike, principal becomes linked to the underlier loss. "
+                    "Must be no higher than the strike."
                 ),
             )
             reference_level = 100.0
@@ -476,16 +479,21 @@ def render_configuration(
                     ),
                 )
                 if stepdown_autocall:
+                    # Bounds must not depend on other widgets in this form:
+                    # those values are stale until submit, and an inconsistent
+                    # pair raised a Streamlit exception instead of a message.
+                    # stepped_autocall_schedule validates the pair on submit.
                     final_autocall = st.number_input(
                         "Final autocall barrier",
-                        min_value=float(coupon_barrier),
-                        max_value=float(autocall),
-                        value=max(
-                            float(coupon_barrier),
-                            min(float(autocall), float(autocall) - 0.10),
-                        ),
+                        min_value=0.01,
+                        max_value=3.0,
+                        value=min(3.0, max(0.01, float(autocall) - 0.10)),
                         step=0.01,
-                        help="Fraction of the original reference level.",
+                        help=(
+                            "Fraction of the original reference level. Must be "
+                            "no higher than the first autocall barrier and no "
+                            "lower than the coupon barrier."
+                        ),
                     )
                 if experience_mode == "Quant":
                     raw_schedule = st.text_input(
