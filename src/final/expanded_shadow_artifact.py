@@ -23,7 +23,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 SOURCE_ROOT = REPO_ROOT / "final" / "research_candidates"
 OUTPUT_ROOT = REPO_ROOT / "final" / "shadow_artifacts"
 ARTIFACT_SCHEMA = "expanded-shadow-artifact-v1"
-REGISTRY_SCHEMA = "expanded-shadow-registry-v1"
+REGISTRY_SCHEMA = "expanded-shadow-registry-v2"
 
 PRODUCTS = {
     "phoenix_v3": {
@@ -211,6 +211,9 @@ def package_all(output_root: Path = OUTPUT_ROOT) -> dict[str, Any]:
             key: {
                 "artifact_id": value["artifact_id"],
                 "contract_version": value["contract_version"],
+                # The artifact ID covers the model, not the manifest's domain,
+                # schedule policy or audit record. Pin those separately.
+                "manifest_checksum": _sha256(_canonical_bytes(value)),
             }
             for key, value in artifacts.items()
         },

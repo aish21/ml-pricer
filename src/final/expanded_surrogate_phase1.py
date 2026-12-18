@@ -14,7 +14,6 @@ import argparse
 import hashlib
 import json
 import logging
-import math
 import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -25,26 +24,23 @@ import joblib
 import lightgbm
 import numpy as np
 from lightgbm import LGBMRegressor
-from scipy.stats import t as student_t
 from sklearn.metrics import mean_absolute_error, r2_score
 
+from src.final.atomic_io import dump_joblib_atomic, write_json_atomic
 from src.final.barrier_reverse_convertible import (
     BARRIER_REVERSE_CONVERTIBLE_V1,
-    BarrierReverseConvertiblePayoff,
     BarrierReverseConvertibleV1Contract,
 )
-from src.final.data_generator import (
-    build_simulation_time_grid,
-    simulate_piecewise_gbm_paths,
+from src.final.expanded_surrogate_labels import (
+    ReplicatedPriceLabel,
+    replicated_price_label,
 )
 from src.final.market import EquityMarketSegment, EquityMarketTermStructure
-from src.final.payoffs import PhoenixPayoff
 from src.final.phoenix_contract import (
     PHOENIX_SINGLE_V3_CONTRACT_VERSION,
     PhoenixSingleV3Contract,
 )
 from src.final.reference_pricer import DEFAULT_REFERENCE_STEPS
-from src.final.surrogate_data import standard_normal_shocks
 
 
 LOGGER = logging.getLogger(__name__)
@@ -189,13 +185,7 @@ class TrainingCase:
     features: np.ndarray
 
 
-@dataclass(frozen=True)
-class ReplicatedLabel:
-    price: float
-    standard_error: float
-    confidence_half_width: float
-    effective_steps: int
-    replication_means: tuple[float, ...]
+ReplicatedLabel = ReplicatedPriceLabel
 
 
 @dataclass(frozen=True)
@@ -497,60 +487,6 @@ def _sample_case(
     raise ExpandedSurrogatePhase1Error("unknown product")
 
 
-def _event_times(case: TrainingCase) -> tuple[float, ...]:
-    if isinstance(case.contract, PhoenixSingleV3Contract):
-        return case.contract.observation_times_years
-    return case.contract.coupon_times_years
-
-
-def _discounted_payoffs(
-    case: TrainingCase,
-    *,
-    time_grid: np.ndarray,
-    standard_normal_shocks: np.ndarray,
-) -> np.ndarray:
-    contract = case.contract
-    paths = simulate_piecewise_gbm_paths(
-        market=case.market,
-        T=contract.maturity_years,
-        n_steps=len(time_grid) - 1,
-        n_paths=len(standard_normal_shocks),
-        seed=None,
-        standard_normal_shocks=standard_normal_shocks,
-        time_grid_years=time_grid,
-    )
-    equivalent = case.market.equivalent_flat_parameters(contract.maturity_years)
-    params = contract.to_payoff_params(
-        risk_free_rate=equivalent["risk_free_rate"],
-        volatility=equivalent["volatility"],
-    )
-    if isinstance(contract, PhoenixSingleV3Contract):
-        return PhoenixPayoff().compute_payoff_with_explicit_schedule_and_discount_curve(
-            paths=paths,
-            params=params,
-            path_times_years=time_grid,
-            observation_times_years=contract.observation_times_years,
-            prior_knock_in_breached=contract.prior_knock_in_breached,
-            discount_factor=case.market.discount_factor,
-            autocall_barrier_fracs=contract.autocall_barrier_fracs,
-            memory_coupon=contract.memory_coupon,
-            unpaid_coupon_count=contract.unpaid_coupon_count,
-        )
-    ledger = BarrierReverseConvertiblePayoff().compute_event_ledger(
-        paths=paths,
-        params=params,
-        path_times_years=time_grid,
-        coupon_times_years=contract.coupon_times_years,
-        prior_knock_in_breached=contract.prior_knock_in_breached,
-        discount_factor=case.market.discount_factor,
-    )
-    return (
-        ledger["coupon_pv"]
-        + ledger["protected_principal_pv"]
-        + ledger["downside_redemption_pv"]
-    )
-
-
 def _replicated_label(
     case: TrainingCase,
     *,
@@ -561,39 +497,15 @@ def _replicated_label(
     label_seed: int,
     sample_index: int,
 ) -> ReplicatedLabel:
-    time_grid = build_simulation_time_grid(
-        case.contract.maturity_years,
-        production_steps,
-        _event_times(case),
-    )
-    effective_steps = len(time_grid) - 1
-    replication_means = []
-    for replication in range(label_replications):
-        seed_sequence = np.random.SeedSequence([label_seed, sample_index, replication])
-        seed = int(seed_sequence.generate_state(1, dtype=np.uint32)[0])
-        shocks = standard_normal_shocks(
-            method="sobol",
-            n_paths=paths_per_replication,
-            n_steps=effective_steps,
-            seed=seed,
-        )
-        payoffs = _discounted_payoffs(
-            case,
-            time_grid=time_grid,
-            standard_normal_shocks=shocks,
-        )
-        replication_means.append(float(np.mean(payoffs)))
-    values = np.asarray(replication_means, dtype=np.float64)
-    standard_error = float(np.std(values, ddof=1) / math.sqrt(len(values)))
-    multiplier = float(
-        student_t.ppf(0.5 + confidence_level / 2.0, df=label_replications - 1)
-    )
-    return ReplicatedLabel(
-        price=float(np.mean(values)),
-        standard_error=standard_error,
-        confidence_half_width=multiplier * standard_error,
-        effective_steps=effective_steps,
-        replication_means=tuple(float(value) for value in values),
+    return replicated_price_label(
+        market=case.market,
+        contract=case.contract,
+        paths_per_replication=paths_per_replication,
+        label_replications=label_replications,
+        production_steps=production_steps,
+        confidence_level=confidence_level,
+        label_seed=label_seed,
+        sample_index=sample_index,
     )
 
 
@@ -921,23 +833,6 @@ def _predict(model: Any, features: np.ndarray) -> np.ndarray:
     return np.asarray(model.predict(features), dtype=np.float64)
 
 
-def _atomic_json(path: Path, payload: Mapping[str, Any]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(path.suffix + ".tmp")
-    temporary.write_text(
-        json.dumps(dict(payload), indent=2, sort_keys=True) + "\n",
-        encoding="utf-8",
-    )
-    temporary.replace(path)
-
-
-def _atomic_joblib(path: Path, model: Any) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(path.name + ".tmp")
-    joblib.dump(model, temporary)
-    temporary.replace(path)
-
-
 def _product_candidate_id(
     product_key: str,
     *,
@@ -1018,8 +913,8 @@ def _run_product(
     models_dir.mkdir(parents=True, exist_ok=True)
     unweighted_path = models_dir / "balanced_l1_unweighted.joblib"
     weighted_path = models_dir / "balanced_l1_uncertainty_weighted.joblib"
-    _atomic_joblib(unweighted_path, unweighted)
-    _atomic_joblib(weighted_path, weighted)
+    dump_joblib_atomic(unweighted_path, unweighted)
+    dump_joblib_atomic(weighted_path, weighted)
 
     comparisons: dict[str, Any] = {}
     incumbent, incumbent_id = _incumbent_model(product_key)
@@ -1154,8 +1049,8 @@ def run_phase1_experiment(
     identity = hashlib.sha256(_canonical_bytes(identity_payload)).hexdigest()
     report["experiment_id"] = f"sha256:{identity}"
     reports_root = Path(output_root) / "reports"
-    _atomic_json(reports_root / f"{identity}.json", report)
-    _atomic_json(Path(output_root) / "phase1_report.json", report)
+    write_json_atomic(reports_root / f"{identity}.json", report)
+    write_json_atomic(Path(output_root) / "phase1_report.json", report)
     return report
 
 

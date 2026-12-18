@@ -113,6 +113,35 @@ def test_runtime_rejects_untrained_schedule_without_affecting_reference():
     assert "evenly spaced" in result["reason"]
 
 
+def test_runtime_accepts_a_business_day_schedule():
+    # Quarterly dates from a term sheet, rolled to business days, ACT/365.
+    days = (91, 183, 273, 365)
+    result = evaluate(
+        "phoenix_v3",
+        phoenix_contract(schedule=tuple(day / 365.0 for day in days)),
+    )
+
+    assert result["status"] == "success"
+
+
+@pytest.mark.parametrize(
+    "times,maturity,expected",
+    [
+        ((0.25, 0.5, 0.75, 1.0), 1.0, True),
+        ((0.25 + 6 / 365, 0.5, 0.75, 1.0), 1.0, True),
+        ((0.25 + 8 / 365, 0.5, 0.75, 1.0), 1.0, False),
+        # Monthly schedule: 10% of a period (about 3 days) is the binding limit.
+        ((1 / 12 + 2 / 365, *(i / 12 for i in range(2, 13))), 1.0, True),
+        ((1 / 12 + 4 / 365, *(i / 12 for i in range(2, 13))), 1.0, False),
+        ((0.25, 0.5, 0.75), 1.0, False),
+    ],
+)
+def test_even_schedule_tolerance(times, maturity, expected):
+    from app.services.expanded_shadow_service import _is_even_schedule
+
+    assert _is_even_schedule(times, maturity) is expected
+
+
 def test_runtime_fails_closed_when_artifact_root_is_missing(monkeypatch, tmp_path):
     monkeypatch.setenv("EXPANDED_SURROGATE_ARTIFACT_ROOT", str(tmp_path / "missing"))
 
@@ -181,3 +210,54 @@ def test_pricing_integration_keeps_monte_carlo_authoritative(
     assert result["surrogate_shadow"]["used_for_price"] is False
     assert result["price"] == result["mc_price"]
     assert result["pricing_method"] == "monte_carlo_reference"
+
+
+def _copied_artifacts(tmp_path, monkeypatch):
+    import shutil
+
+    from app.services.expanded_shadow_service import REPO_ROOT
+
+    root = tmp_path / "artifacts"
+    shutil.copytree(REPO_ROOT / "final" / "shadow_artifacts", root)
+    monkeypatch.setenv("EXPANDED_SURROGATE_ARTIFACT_ROOT", str(root))
+    return root
+
+
+def test_runtime_fails_closed_when_the_manifest_domain_is_edited(monkeypatch, tmp_path):
+    import json
+
+    root = _copied_artifacts(tmp_path, monkeypatch)
+    registry = json.loads((root / "registry.json").read_text(encoding="utf-8"))
+    artifact_id = registry["artifacts"]["phoenix_v3"]["artifact_id"]
+    manifest_path = (
+        root / "phoenix_v3" / artifact_id.removeprefix("sha256:") / "manifest.json"
+    )
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    # Widening the domain would silently admit untrained inputs.
+    manifest["feature_domain"]["maturity_years"] = [0.1, 30.0]
+    manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+
+    result = evaluate("phoenix_v3", phoenix_contract())
+
+    assert result["status"] == "unavailable"
+    assert result["used_for_price"] is False
+
+
+def test_manifest_checksum_ignores_line_endings(monkeypatch, tmp_path):
+    root = _copied_artifacts(tmp_path, monkeypatch)
+    for manifest_path in root.rglob("manifest.json"):
+        text = manifest_path.read_text(encoding="utf-8")
+        manifest_path.write_bytes(text.replace("\n", "\r\n").encode("utf-8"))
+
+    assert evaluate("phoenix_v3", phoenix_contract())["status"] == "success"
+
+
+def test_runtime_fails_closed_without_a_pinned_manifest_checksum(monkeypatch, tmp_path):
+    import json
+
+    root = _copied_artifacts(tmp_path, monkeypatch)
+    registry = json.loads((root / "registry.json").read_text(encoding="utf-8"))
+    del registry["artifacts"]["phoenix_v3"]["manifest_checksum"]
+    (root / "registry.json").write_text(json.dumps(registry), encoding="utf-8")
+
+    assert evaluate("phoenix_v3", phoenix_contract())["status"] == "unavailable"

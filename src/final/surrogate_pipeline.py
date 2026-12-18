@@ -2,6 +2,7 @@ import argparse
 import json
 from pathlib import Path
 
+from .audit_ledger import DEFAULT_AUDIT_LEDGER, AuditReuseError, open_sealed_audit
 from .surrogate_data import (
     PhoenixDatasetConfig,
     generate_phoenix_surrogate_dataset,
@@ -284,6 +285,12 @@ def _build_parser() -> argparse.ArgumentParser:
     audit_price_first.add_argument("hazard_dataset", type=Path)
     audit_price_first.add_argument("audit_dataset", type=Path)
     audit_price_first.add_argument(
+        "--audit-ledger",
+        type=Path,
+        default=DEFAULT_AUDIT_LEDGER,
+        help="append-only ledger that refuses a second candidate per audit",
+    )
+    audit_price_first.add_argument(
         "--report",
         type=Path,
         required=True,
@@ -469,6 +476,20 @@ def main(argv: list[str] | None = None) -> int:
             base=dataset,
         )
         audit_dataset = load_phoenix_surrogate_dataset(args.audit_dataset)
+        # The report-path check only guards one machine. The ledger travels
+        # with the repository and refuses any other candidate on this audit.
+        try:
+            open_sealed_audit(
+                audit_dataset_id=audit_dataset.metadata["dataset_id"],
+                candidate_id=(
+                    "phoenix-price-first-frozen:"
+                    + hazard_dataset.metadata["dataset_id"]
+                ),
+                purpose="audit-price-first",
+                ledger_path=args.audit_ledger,
+            )
+        except AuditReuseError as exc:
+            parser.error(str(exc))
         report = audit_frozen_phoenix_price_first_candidate(
             development_dataset=hazard_dataset,
             audit_dataset=audit_dataset,

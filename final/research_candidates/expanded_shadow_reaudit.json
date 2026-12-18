@@ -1,0 +1,174 @@
+{
+  "created_at": "2026-12-18T03:35:56.979853+00:00",
+  "products": [
+    {
+      "artifact_id": "sha256:fcb35c9d76da101cc1233afa2878a47ebfd04746be46da1fbdfb2bfb9bbeb791",
+      "audit_dataset_id": "sha256:87ba0adf26e5e3f3b7e62098ec0b2e14160ce70398ddacdceb800952231789c8",
+      "cases_drawn": 400,
+      "cases_in_domain": 400,
+      "confidence_intervals": {
+        "mae": {
+          "confidence": 0.95,
+          "estimate": 0.014708993165368832,
+          "high": 0.01607172938579604,
+          "independent_units": 400,
+          "low": 0.013418916245638504,
+          "method": "iid_percentile_bootstrap",
+          "observations": 400,
+          "resamples": 2000
+        },
+        "p95_absolute_error": {
+          "confidence": 0.95,
+          "estimate": 0.04098236825819718,
+          "high": 0.046825935971692635,
+          "independent_units": 400,
+          "low": 0.03625852668421624,
+          "method": "iid_percentile_bootstrap",
+          "observations": 400,
+          "resamples": 2000
+        }
+      },
+      "decision": "does_not_meet_original_thresholds",
+      "domain_coverage": 1.0,
+      "domain_rejections": {},
+      "duration_seconds": 134.27437250001822,
+      "gates": {
+        "mae": {
+          "ambiguous": true,
+          "estimate": 0.014708993165368832,
+          "passed": false,
+          "threshold": 0.015,
+          "upper_bound": 0.01607172938579604
+        },
+        "p95_absolute_error": {
+          "ambiguous": false,
+          "estimate": 0.04098236825819718,
+          "passed": false,
+          "threshold": 0.04,
+          "upper_bound": 0.046825935971692635
+        },
+        "p95_runtime_latency_ms": {
+          "estimate": 2.7311700134305283,
+          "passed": true,
+          "threshold": 5.0
+        }
+      },
+      "ledger": {
+        "audit_dataset_id": "sha256:87ba0adf26e5e3f3b7e62098ec0b2e14160ce70398ddacdceb800952231789c8",
+        "candidate_id": "sha256:fcb35c9d76da101cc1233afa2878a47ebfd04746be46da1fbdfb2bfb9bbeb791",
+        "first_opening": true,
+        "ledger_schema": "sealed-audit-ledger-v1",
+        "opened_at": "2026-12-18T03:35:57.086090+00:00",
+        "purpose": "expanded-shadow-production-teacher-reaudit-v1"
+      },
+      "metrics": {
+        "bias": 0.0007435398894925932,
+        "mae": 0.014708993165368832,
+        "max_absolute_error": 0.08081900260058739,
+        "mean_label_standard_error": 0.0005590346010245732,
+        "median_runtime_latency_ms": 1.9933499861508608,
+        "p95_absolute_error": 0.04098236825819718,
+        "p95_runtime_latency_ms": 2.7311700134305283,
+        "r2": 0.9831754636653105
+      },
+      "original_audit_metrics": {
+        "mae": 0.014093350359785,
+        "mean_label_standard_error": 0.0024974470152107353,
+        "median_inference_latency_ms": 0.10680000559659675,
+        "p95_absolute_error": 0.03846150635330896,
+        "p95_label_standard_error": 0.004573894006935347,
+        "r2": 0.9820920681436465
+      },
+      "product_key": "phoenix_v3"
+    },
+    {
+      "artifact_id": "sha256:357cf066aafb9f13e3bdffcde367dcdba3f0c934c812b363465c200f79d75366",
+      "audit_dataset_id": "sha256:99e4148310630c11ecb9678bcd1986ba65102cbe4a12b9d24a3a1be5422563f2",
+      "cases_drawn": 400,
+      "cases_in_domain": 400,
+      "confidence_intervals": {
+        "mae": {
+          "confidence": 0.95,
+          "estimate": 0.014669610035418962,
+          "high": 0.016760734975763143,
+          "independent_units": 400,
+          "low": 0.012776139336835366,
+          "method": "iid_percentile_bootstrap",
+          "observations": 400,
+          "resamples": 2000
+        },
+        "p95_absolute_error": {
+          "confidence": 0.95,
+          "estimate": 0.0389651808524828,
+          "high": 0.04664281052040649,
+          "independent_units": 400,
+          "low": 0.030676466316410522,
+          "method": "iid_percentile_bootstrap",
+          "observations": 400,
+          "resamples": 2000
+        }
+      },
+      "decision": "does_not_meet_original_thresholds",
+      "domain_coverage": 1.0,
+      "domain_rejections": {},
+      "duration_seconds": 127.52138920000289,
+      "gates": {
+        "mae": {
+          "ambiguous": true,
+          "estimate": 0.014669610035418962,
+          "passed": false,
+          "threshold": 0.015,
+          "upper_bound": 0.016760734975763143
+        },
+        "p95_absolute_error": {
+          "ambiguous": true,
+          "estimate": 0.0389651808524828,
+          "passed": false,
+          "threshold": 0.04,
+          "upper_bound": 0.04664281052040649
+        },
+        "p95_runtime_latency_ms": {
+          "estimate": 2.830424960120581,
+          "passed": true,
+          "threshold": 5.0
+        }
+      },
+      "ledger": {
+        "audit_dataset_id": "sha256:99e4148310630c11ecb9678bcd1986ba65102cbe4a12b9d24a3a1be5422563f2",
+        "candidate_id": "sha256:357cf066aafb9f13e3bdffcde367dcdba3f0c934c812b363465c200f79d75366",
+        "first_opening": true,
+        "ledger_schema": "sealed-audit-ledger-v1",
+        "opened_at": "2026-12-18T03:38:11.554335+00:00",
+        "purpose": "expanded-shadow-production-teacher-reaudit-v1"
+      },
+      "metrics": {
+        "bias": 0.0011565572473874347,
+        "mae": 0.014669610035418962,
+        "max_absolute_error": 0.23199864066230047,
+        "mean_label_standard_error": 0.00036939977011618064,
+        "median_runtime_latency_ms": 1.7895500059239566,
+        "p95_absolute_error": 0.0389651808524828,
+        "p95_runtime_latency_ms": 2.830424960120581,
+        "r2": 0.9738025966527623
+      },
+      "original_audit_metrics": {
+        "mae": 0.013276724819048962,
+        "mean_label_standard_error": 0.0022053430440488477,
+        "median_inference_latency_ms": 0.11324999650241807,
+        "p95_absolute_error": 0.03524553787169205,
+        "p95_label_standard_error": 0.003867495868787928,
+        "r2": 0.9830211666190142
+      },
+      "product_key": "barrier_reverse_convertible"
+    }
+  ],
+  "runtime_policy_changed": false,
+  "schema_version": "expanded-shadow-production-teacher-reaudit-v1",
+  "teacher": {
+    "event_grid": "exact contract event dates",
+    "label_replications": 8,
+    "markets": "piecewise term structures, core regime",
+    "paths_per_label": 16384,
+    "production_steps": 252
+  }
+}
