@@ -1,6 +1,5 @@
 import json
 import math
-import os
 import sqlite3
 import uuid
 from dataclasses import dataclass
@@ -10,6 +9,7 @@ from typing import Any, Mapping
 
 from src.final.market import EquityMarketSegment, EquityMarketTermStructure
 
+from app import settings
 from app.services.product_registry import REPO_ROOT
 
 
@@ -35,10 +35,9 @@ class SurrogateMonitoringSettings:
 
     @classmethod
     def from_env(cls) -> "SurrogateMonitoringSettings":
-        enabled = (
-            os.getenv("PHOENIX_SURROGATE_TELEMETRY_ENABLED", "false").strip().lower()
+        raw_max_rows = settings.env_text(
+            "PHOENIX_SURROGATE_TELEMETRY_MAX_ROWS", "100000"
         )
-        raw_max_rows = os.getenv("PHOENIX_SURROGATE_TELEMETRY_MAX_ROWS", "100000")
         try:
             max_rows = int(raw_max_rows)
         except ValueError as exc:
@@ -46,12 +45,9 @@ class SurrogateMonitoringSettings:
                 "PHOENIX_SURROGATE_TELEMETRY_MAX_ROWS must be an integer"
             ) from exc
         return cls(
-            enabled=enabled in {"1", "true", "yes", "on"},
-            db_path=Path(
-                os.getenv(
-                    "PHOENIX_SURROGATE_TELEMETRY_DB",
-                    str(DEFAULT_SURROGATE_MONITORING_DB),
-                )
+            enabled=settings.env_flag("PHOENIX_SURROGATE_TELEMETRY_ENABLED", False),
+            db_path=settings.env_path(
+                "PHOENIX_SURROGATE_TELEMETRY_DB", DEFAULT_SURROGATE_MONITORING_DB
             ),
             max_rows=max_rows,
         )

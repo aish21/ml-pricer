@@ -128,8 +128,11 @@ stores a bounded SQLite observation containing:
 - the versioned market term structure, product terms, and contractual reference
   spot required for replay.
 
-Telemetry is best-effort. A database error sets `telemetry_recorded` to false
-but cannot change or fail the Monte Carlo price.
+Telemetry is best-effort and written by a background worker, so database
+latency never delays the response. `telemetry_status` reports `queued`,
+`dropped` (the bounded backlog was full) or `disabled`. A write failure is
+logged and counted in `/health/metrics` under `shadow_telemetry_writer`, but it
+cannot change or fail the Monte Carlo price.
 
 Configuration:
 
@@ -164,7 +167,7 @@ Stored observations can be evaluated through the currently selected artifact
 without changing their original Monte Carlo reference:
 
 ```powershell
-python -m src.final.surrogate_replay `
+python -m app.jobs.surrogate_replay `
   --limit 100 `
   --artifact-root data/surrogates/phoenix-v4/artifacts `
   --allow-unapproved

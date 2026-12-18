@@ -1,15 +1,15 @@
 import json
-import os
 import re
 import sqlite3
+import threading
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Mapping
 
-from app.services.product_registry import REPO_ROOT
+from app import settings
 
 
-DEFAULT_MARKET_SNAPSHOT_STORE = REPO_ROOT / "data" / "market_snapshots.sqlite3"
+DEFAULT_MARKET_SNAPSHOT_STORE = settings.DATA_DIR / "market_snapshots.sqlite3"
 SNAPSHOT_ID_PATTERN = re.compile(r"^sha256:[0-9a-f]{64}$")
 
 
@@ -17,19 +17,37 @@ class MarketSnapshotStoreError(RuntimeError):
     pass
 
 
+_INITIALIZED_PATHS: set[str] = set()
+_INIT_LOCK = threading.Lock()
+
+
 def get_market_snapshot_store_path() -> Path:
-    configured = os.getenv("MARKET_SNAPSHOT_STORE_FILE")
-    return Path(configured) if configured else DEFAULT_MARKET_SNAPSHOT_STORE
+    return settings.market_snapshot_store_file()
 
 
 def _connect(db_path: Path | None = None) -> sqlite3.Connection:
     path = Path(db_path) if db_path else get_market_snapshot_store_path()
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
-        connection = sqlite3.connect(path)
+        existed = path.exists()
+        connection = sqlite3.connect(path, timeout=5.0)
         connection.row_factory = sqlite3.Row
-        connection.execute(
-            """
+        connection.execute("PRAGMA busy_timeout = 5000")
+        key = str(path.resolve())
+        with _INIT_LOCK:
+            # Schema setup once per database file, not on every health probe.
+            if existed and key in _INITIALIZED_PATHS:
+                return connection
+            _initialize(connection)
+            _INITIALIZED_PATHS.add(key)
+    except (OSError, sqlite3.Error) as exc:
+        raise MarketSnapshotStoreError("market snapshot store is unavailable") from exc
+    return connection
+
+
+def _initialize(connection: sqlite3.Connection) -> None:
+    connection.execute(
+        """
             CREATE TABLE IF NOT EXISTS research_market_snapshots (
                 snapshot_id TEXT PRIMARY KEY,
                 created_at TEXT NOT NULL,
@@ -43,11 +61,12 @@ def _connect(db_path: Path | None = None) -> sqlite3.Connection:
                 calibration_payload TEXT NOT NULL
             )
             """
-        )
-        connection.commit()
-    except (OSError, sqlite3.Error) as exc:
-        raise MarketSnapshotStoreError("market snapshot store is unavailable") from exc
-    return connection
+    )
+    connection.execute(
+        "CREATE INDEX IF NOT EXISTS research_market_snapshots_created_at "
+        "ON research_market_snapshots (created_at DESC)"
+    )
+    connection.commit()
 
 
 def _snapshot_metadata(row: sqlite3.Row) -> dict[str, Any]:
