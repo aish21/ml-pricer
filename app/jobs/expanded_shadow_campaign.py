@@ -16,7 +16,7 @@ import time
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
 from pathlib import Path
-from typing import Any, Iterable, Mapping, Sequence
+from typing import Any, Mapping, Sequence
 
 import numpy as np
 
@@ -42,6 +42,7 @@ from app.services.pricing_service import (
 )
 from app.services.product_registry import REPO_ROOT
 from app.services.research_market_data import get_research_market_data_service
+from src.final.atomic_io import write_json_atomic
 from src.final.barrier_reverse_convertible import BarrierReverseConvertibleV1Contract
 from src.final.market import EquityMarketSegment, EquityMarketTermStructure
 from src.final.phoenix_contract import PhoenixSingleV3Contract
@@ -457,15 +458,6 @@ def _market_from_payload(payload: Mapping[str, Any]) -> EquityMarketTermStructur
     )
 
 
-def _atomic_json(path: Path, value: Mapping[str, Any]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(path.suffix + ".tmp")
-    temporary.write_text(
-        json.dumps(value, indent=2, sort_keys=True) + "\n", encoding="utf-8"
-    )
-    temporary.replace(path)
-
-
 def _seed(config: CampaignConfig, symbol: str, case: CampaignCase) -> int:
     digest = hashlib.sha256(
         f"{config.seed}|{config.campaign_date}|{symbol}|{case.product_key}|{case.template_id}".encode()
@@ -591,14 +583,14 @@ def run_campaign(
             market, snapshot_id = _frozen_market(
                 underlier, config=config, report=report, market_service=service
             )
-            _atomic_json(report_path, report)
+            write_json_atomic(report_path, report)
         except Exception as exc:
             report["results"]["failed"] += 1
             report["errors"].append(
                 {"symbol": underlier.symbol, "stage": "market", "message": str(exc)}
             )
             report["updated_at"] = datetime.now(timezone.utc).isoformat()
-            _atomic_json(report_path, report)
+            write_json_atomic(report_path, report)
             continue
         for case in build_campaign_cases(market):
             case_id = _digest(
@@ -666,7 +658,7 @@ def run_campaign(
                     }
                 )
         report["updated_at"] = datetime.now(timezone.utc).isoformat()
-        _atomic_json(report_path, report)
+        write_json_atomic(report_path, report)
     covered = report["results"]["recorded"] + report["results"]["already_recorded"]
     report["status"] = (
         "completed"
@@ -681,7 +673,7 @@ def run_campaign(
         limit=100_000, db_path=config.monitoring_db
     )
     report["updated_at"] = datetime.now(timezone.utc).isoformat()
-    _atomic_json(report_path, report)
+    write_json_atomic(report_path, report)
     return {**report, "report_path": str(report_path)}
 
 

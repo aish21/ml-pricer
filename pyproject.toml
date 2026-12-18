@@ -74,4 +74,9 @@ line-length = 88
 extend-exclude = ["notebooks", "final", "data"]
 
 [tool.ruff.lint]
-select = ["E9", "F63", "F7", "F82"]
+# Correctness rules: syntax, all of pyflakes, and bugbear. Style-only rule sets
+# (import order, pyupgrade) are left to black and review to keep diffs small.
+select = ["E9", "F", "B"]
+# zip(strict=True) would turn silent truncation into an exception inside
+# numerical code; adopt it per call site rather than repo-wide.
+ignore = ["B905"]

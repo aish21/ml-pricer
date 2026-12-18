@@ -1,7 +1,6 @@
 import math
 import os
 import time
-from collections import OrderedDict
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from threading import Lock
@@ -10,9 +9,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import yfinance as yf
 from yfinance.exceptions import (
-    YFException,
     YFPricesMissingError,
-    YFRateLimitError,
     YFTickerMissingError,
     YFTzMissingError,
 )
@@ -20,40 +17,20 @@ from yfinance.exceptions import (
 from src.final.market import EquityMarketSnapshot
 
 
-class LiveMarketDataError(Exception):
-    pass
-
-
-class MarketDataConfigurationError(LiveMarketDataError):
-    pass
-
-
-class MarketDataNotFoundError(LiveMarketDataError):
-    pass
-
-
-class MarketDataRateLimitError(LiveMarketDataError):
-    pass
-
-
-class MarketDataUpstreamError(LiveMarketDataError):
-    pass
-
-
-class MarketDataInvalidResponseError(LiveMarketDataError):
-    pass
-
-
-class MarketDataStaleError(LiveMarketDataError):
-    pass
-
-
-class MarketDataTypeMismatchError(LiveMarketDataError):
-    pass
-
-
-class MarketDataRequestError(LiveMarketDataError):
-    pass
+from app.services.market_data_common import (  # noqa: F401 - re-exported
+    LiveMarketDataError,
+    MarketDataConfigurationError,
+    MarketDataInvalidResponseError,
+    MarketDataNotFoundError,
+    MarketDataRateLimitError,
+    MarketDataRequestError,
+    MarketDataStaleError,
+    MarketDataTypeMismatchError,
+    MarketDataUpstreamError,
+    TTLCache,
+    call_with_retries,
+    yfinance_translator,
+)
 
 
 @dataclass(frozen=True)
@@ -268,34 +245,13 @@ class YFinanceQuoteProvider:
         self._ticker_factory = ticker_factory
         self._monotonic_clock = monotonic_clock
         self._sleeper = sleeper
-        self._cache: OrderedDict[str, tuple[float, LiveEquityQuote]] = OrderedDict()
-        self._cache_lock = Lock()
+        self._cache: TTLCache[LiveEquityQuote] = TTLCache(
+            max_entries=self.settings.max_cache_entries
+        )
 
     @staticmethod
     def _cache_key(symbol: str) -> str:
         return symbol.upper()
-
-    def _get_cached(self, key: str, now: float) -> Optional[LiveEquityQuote]:
-        with self._cache_lock:
-            cached = self._cache.get(key)
-            if cached is None:
-                return None
-            expires_at, quote = cached
-            if expires_at <= now:
-                del self._cache[key]
-                return None
-            self._cache.move_to_end(key)
-            return quote
-
-    def _store_cached(self, key: str, quote: LiveEquityQuote, now: float) -> None:
-        with self._cache_lock:
-            self._cache[key] = (
-                now + self.settings.cache_ttl_seconds,
-                quote,
-            )
-            self._cache.move_to_end(key)
-            while len(self._cache) > self.settings.max_cache_entries:
-                self._cache.popitem(last=False)
 
     def get_quote(
         self,
@@ -306,59 +262,48 @@ class YFinanceQuoteProvider:
         key = self._cache_key(normalized_symbol)
         now = self._monotonic_clock()
         if not force_refresh:
-            cached = self._get_cached(key, now)
-            if cached is not None:
+            hit, cached = self._cache.get(key, now)
+            if hit:
                 return QuoteFetchResult(quote=cached, cache_hit=True)
 
         quote = self._request_quote(normalized_symbol)
-        self._store_cached(key, quote, now)
+        self._cache.put(key, quote, now + self.settings.cache_ttl_seconds)
         return QuoteFetchResult(quote=quote, cache_hit=False)
 
     def _request_quote(self, symbol: str) -> LiveEquityQuote:
-        for attempt in range(self.settings.max_attempts):
-            try:
-                ticker = self._ticker_factory(symbol)
-                history = ticker.history(
-                    period="5d",
-                    interval="1m",
-                    prepost=False,
-                    actions=False,
-                    auto_adjust=False,
-                    repair=True,
-                    keepna=False,
-                    timeout=self.settings.request_timeout_seconds,
-                    raise_errors=True,
-                )
-                metadata = ticker.get_history_metadata()
-                return self._parse_quote(history, metadata, symbol)
-            except YFRateLimitError as exc:
-                if attempt + 1 == self.settings.max_attempts:
-                    raise MarketDataRateLimitError(
-                        "Yahoo Finance rate limit reached"
-                    ) from exc
-            except (
-                YFPricesMissingError,
-                YFTickerMissingError,
-                YFTzMissingError,
-            ) as exc:
-                raise MarketDataNotFoundError(
-                    f"market data not found for {symbol}"
-                ) from exc
-            except LiveMarketDataError:
-                raise
-            except YFException as exc:
-                if attempt + 1 == self.settings.max_attempts:
-                    raise MarketDataUpstreamError(
-                        "Yahoo Finance market data is unavailable"
-                    ) from exc
-            except Exception as exc:
-                if attempt + 1 == self.settings.max_attempts:
-                    raise MarketDataUpstreamError(
-                        "Yahoo Finance market data is unavailable"
-                    ) from exc
-            self._sleeper(min(0.25 * (2**attempt), 2.0))
+        def request() -> LiveEquityQuote:
+            ticker = self._ticker_factory(symbol)
+            history = ticker.history(
+                period="5d",
+                interval="1m",
+                prepost=False,
+                actions=False,
+                auto_adjust=False,
+                repair=True,
+                keepna=False,
+                timeout=self.settings.request_timeout_seconds,
+                raise_errors=True,
+            )
+            metadata = ticker.get_history_metadata()
+            return self._parse_quote(history, metadata, symbol)
 
-        raise MarketDataUpstreamError("Yahoo Finance market data is unavailable")
+        def missing(exc: Exception) -> Optional[LiveMarketDataError]:
+            if isinstance(
+                exc, (YFPricesMissingError, YFTickerMissingError, YFTzMissingError)
+            ):
+                return MarketDataNotFoundError(f"market data not found for {symbol}")
+            return None
+
+        return call_with_retries(
+            request,
+            attempts=self.settings.max_attempts,
+            sleeper=self._sleeper,
+            translate=yfinance_translator(
+                rate_limit_message="Yahoo Finance rate limit reached",
+                unavailable_message="Yahoo Finance market data is unavailable",
+                final=missing,
+            ),
+        )
 
     @staticmethod
     def _parse_market_time(

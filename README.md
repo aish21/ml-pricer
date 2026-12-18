@@ -43,7 +43,8 @@ reported standard error and 95% confidence interval.
   packages with independent shadow controls.
 - Sealed model audits, live error and latency telemetry, drift checks, and
   non-promoting review gates.
-- A compact server-rendered BlackBerry terminal at `/bb`.
+- A compact server-rendered BlackBerry terminal at `/bb` (off unless
+  `BB_TERMINAL_ENABLED=true`).
 
 The market-data integration is suitable for hobby and research use. yfinance
 is an unofficial interface and the resulting data should not be treated as a
@@ -79,7 +80,8 @@ Then open:
 - Frontend: <http://localhost:8501>
 - Backend readiness: <http://localhost:8000/health/ready>
 - Operations metrics: <http://localhost:8000/health/metrics>
-- BlackBerry terminal: <http://localhost:8000/bb>
+- BlackBerry terminal: <http://localhost:8000/bb> (set `BB_TERMINAL_ENABLED=true`
+  first)
 
 Stop the stack with:
 
@@ -102,11 +104,15 @@ python -m pip install --upgrade pip
 python -m pip install -e ".[api,frontend,training,test]"
 ```
 
+`pyproject.toml` holds the direct pins. The container images install from
+hash-checked lockfiles in `requirements/`, which CI regenerates and compares on
+every run; the regeneration command is at the top of each lockfile.
+
 Run the checks:
 
 ```powershell
-python -m black --check .
-python -m ruff check .
+python -m black --check app src unittests
+python -m ruff check app src unittests
 python -m pytest -q
 ```
 
@@ -116,8 +122,7 @@ Start the services without Docker:
 # Terminal 1
 python -m uvicorn app.backend:app --reload --host 127.0.0.1 --port 8000
 
-# Terminal 2
-$env:API_URL="http://127.0.0.1:8000"
+# Terminal 2 (API_URL defaults to the local backend)
 streamlit run app/frontend.py
 ```
 
@@ -133,6 +138,25 @@ the unchanged accuracy, uncertainty, and latency gates after training was
 focused around payoff boundaries. The winners are now packaged for controlled
 shadow collection, but both kill switches and sample rates default to off.
 `runtime_approved` remains false, and neither model can alter a live price.
+
+Those v2 audits labelled flat markets on a 64-step grid. Re-auditing the pinned
+artifacts on fresh piecewise-curve cases labelled by the production teacher
+(252 steps, exact event dates) gives an MAE of 0.0147 for both products, close
+to the original 0.0141 and 0.0133. The 95% intervals, however, cross the 0.015
+MAE and 0.040 P95 thresholds, and Phoenix's P95 point estimate is 0.041. The
+runtime tree walker takes about 2 ms per estimate. The artifacts stay
+shadow-only; the report is `final/research_candidates/expanded_shadow_reaudit.json`
+and is reproduced with:
+
+```powershell
+python -m src.final.expanded_shadow_reaudit
+```
+
+Every sealed audit is single-use. `final/research_candidates/audit_ledger.jsonl`
+records which candidate opened each audit set; Phase 2, the price-first audit
+and the re-audit refuse a different candidate on an audit set that has already
+been opened. Gates compare the upper bound of a bootstrap interval, not the
+point estimate, with each threshold.
 
 Run the expanded-product experiment with:
 
@@ -156,6 +180,17 @@ python -m src.final.expanded_surrogate_phase1
 The design and the ML and pricing ideas behind it are in
 [Expanded surrogate training Phase 1](docs/expanded-surrogate-phase1-v1.md).
 
+Phase 2 keeps that pricing teacher fixed, widens the research-market domain,
+and compares the old flat market summary with quarter-by-quarter curve
+features:
+
+```powershell
+python -m src.final.expanded_surrogate_phase2
+```
+
+See [Expanded surrogate training Phase 2](docs/expanded-surrogate-phase2-v1.md)
+for the controlled feature ablation and domain-shift lesson.
+
 Package the pinned winners after reproducing the experiment with:
 
 ```powershell
@@ -165,8 +200,8 @@ python -m src.final.expanded_shadow_artifact
 Preview or run the daily out-of-time evidence campaign with:
 
 ```powershell
-python -m src.final.expanded_shadow_campaign --plan-only
-python -m src.final.expanded_shadow_campaign
+python -m app.jobs.expanded_shadow_campaign --plan-only
+python -m app.jobs.expanded_shadow_campaign
 ```
 
 It freezes research-market snapshots for a fixed 12-underlier universe and
@@ -181,7 +216,8 @@ The rollout flags, evidence gates, API endpoints, and replay workflow are in
 The API exposes:
 
 - `/health/live` — process liveness
-- `/health/ready` — pricing and dependency readiness
+- `/health/ready` — pricing and dependency readiness; returns 503 with the
+  failing checks so the platform stops routing to a broken instance
 - `/health/metrics` — bounded request, error, latency, market-snapshot, and
   shadow-model status
 
@@ -189,7 +225,27 @@ The connected Railway environment deploys from `master`. GitHub Actions runs
 tests and clean container builds before merge, then checks the deployed frontend
 and backend after a successful deployment and every six hours.
 
-Useful runtime settings are documented in:
+Every response carries an `X-Request-ID` (a valid incoming one is reused) that
+also appears in the logs. Shadow-model telemetry is written by a bounded
+background writer, so a slow telemetry database never delays a price.
+
+Runtime configuration is read in one place, `app/settings.py`:
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `BB_TERMINAL_ENABLED` | `false` | Serve the `/bb` terminal and `/api/bb` |
+| `LEGACY_ROUTES_ENABLED` | `false` | Serve `/price/`, `/history`, `/training`, `/payoff_explanation` and `POST /api/v1/price` |
+| `MAX_CONCURRENT_COMPUTE` | `4` | Monte Carlo and market-data requests running at once |
+| `COMPUTE_QUEUE_TIMEOUT_S` | `10` | Wait for a compute slot before returning 503 |
+| `RATE_LIMIT_PER_MINUTE` | `120` | Compute requests per client; `0` disables. The Streamlit frontend counts as one client |
+| `MAX_REQUEST_BODY_BYTES` | `256000` | Larger bodies get 413 |
+| `MODEL_RUN_STORE_MAX_ROWS` | `10000` | Saved analysis runs kept; older rows are pruned |
+| `LOG_LEVEL` | `INFO` | Application log level |
+| `PHOENIX_SURROGATE_TIMEOUT_MS` | `25` | Phoenix price-first shadow latency budget |
+
+The rate limiter is per process and keyed on the client address, which is why
+the backend runs uvicorn with `--proxy-headers`. Product-specific settings are
+documented in:
 
 - [Research market data](docs/equity-research-market-v1.md)
 - [Shadow artifact](docs/phoenix-price-first-shadow-artifact-v1.md)
@@ -201,8 +257,11 @@ Useful runtime settings are documented in:
 ```text
 app/
   backend.py                  FastAPI application and health endpoints
+  settings.py                 Every environment variable the API reads
+  middleware.py               Request IDs, logging, rate and concurrency limits
   api/v1.py                   Versioned product and analytics API
   services/                   Pricing, market data, storage, and monitoring
+  jobs/                       Campaign, replay, and readiness jobs over the services
   ui/                         Streamlit configuration, charts, and results
 
 src/final/
@@ -211,11 +270,15 @@ src/final/
   barrier_reverse_convertible.py
   reference_pricer.py         Monte Carlo reference engines
   expanded_surrogate_experiment.py
-  expanded_shadow_artifact.py
-  expanded_shadow_campaign.py
+  expanded_shadow_artifact.py Packages a research candidate as a shadow artifact
+  expanded_shadow_runtime.py  Verifies and evaluates pinned shadow artifacts
+  expanded_shadow_reaudit.py  Re-audits pinned artifacts on the production teacher
+  audit_ledger.py             Makes each sealed audit single-use
+  evaluation_stats.py         Bootstrap intervals for evaluation gates
   surrogate_*                 Training, audit, replay, and artifact tooling
 
 docs/                         Contract and research specifications
+requirements/                 Hash-checked lockfiles for the container images
 final/research_candidates/    Non-runtime experiment decisions
 final/shadow_artifacts/       Pinned safe tree exports for shadow inference
 unittests/                    Unit and integration tests
@@ -229,12 +292,14 @@ Key specifications:
 - [Barrier reverse convertible](docs/barrier-reverse-convertible-v1.md)
 - [Expanded surrogate experiment](docs/expanded-surrogate-experiment-v2.md)
 - [Expanded surrogate training Phase 1](docs/expanded-surrogate-phase1-v1.md)
+- [Expanded surrogate training Phase 2](docs/expanded-surrogate-phase2-v1.md)
 - [Expanded shadow rollout](docs/expanded-shadow-rollout-v1.md)
 - [Quant and Guided workspace](docs/quant-workspace-v1.md)
 
 ## Current boundaries
 
-- No authentication or authorization layer is included.
+- No authentication or authorization layer is included. Rate and concurrency
+  limits protect capacity, not access.
 - Market data is research-grade and can be delayed, incomplete, or unavailable.
 - Barrier monitoring is discrete on the simulation grid.
 - The reference model uses GBM-style dynamics rather than a calibrated local or
