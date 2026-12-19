@@ -1,9 +1,9 @@
 import json
-import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
+from app import settings
 from src.final.market import (
     EQUITY_GBM_FLAT_MODEL_VERSION,
     EQUITY_GBM_PIECEWISE_MODEL_VERSION,
@@ -250,8 +250,7 @@ PRODUCT_DEFINITIONS: tuple[ProductDefinition, ...] = (
 
 
 def get_results_dir() -> Path:
-    configured = os.getenv("MODEL_RESULTS_DIR")
-    return Path(configured) if configured else DEFAULT_RESULTS_DIR
+    return settings.results_dir()
 
 
 def get_product_definitions() -> List[ProductDefinition]:

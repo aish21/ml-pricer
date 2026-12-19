@@ -41,8 +41,9 @@ htmlcov/
 *.pth
 *.pt
 
-# Generated data and local runtime state. Existing tracked research files are
-# migrated separately after they have durable external storage and checksums.
+# Generated data and local runtime state. Files untracked in December 2026 are
+# listed with checksums in docs/untracked-artifacts-2026-12.json and can be
+# restored from the commit recorded there.
 data/data/
 data/raw/
 data/processed/
@@ -52,11 +53,16 @@ data/*.sqlite3-*
 data/surrogates/
 data/expanded_shadow_campaigns/
 data/expanded_surrogate_phase1/
+data/expanded_surrogate_phase2/
 .tmp/
 
-# Generated model artifacts
+# Generated model artifacts and legacy research outputs
 final/results/
 final/research_candidates/**/model.joblib
+src/models/
+src/results/
+src/visualization/
+notebooks/catboost_info/
 
 # Model checkpoints
 *.ckpt

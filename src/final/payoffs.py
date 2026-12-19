@@ -3,6 +3,8 @@ from abc import ABC, abstractmethod
 from typing import Any, Callable, Dict, List, Tuple
 import numpy as np
 
+from .time_grid import locate_event_indices
+
 
 class BasePayoff(ABC):
     """Base class for payoff functions."""
@@ -228,19 +230,9 @@ class PhoenixPayoff(BasePayoff):
                 "unpaid_coupon_count must be zero when memory_coupon is false"
             )
 
-        observation_indices: list[int] = []
-        for observation_time in observations:
-            index = int(np.searchsorted(path_times, observation_time))
-            if index >= len(path_times) or not math.isclose(
-                float(path_times[index]),
-                float(observation_time),
-                rel_tol=0.0,
-                abs_tol=1e-12,
-            ):
-                raise ValueError(
-                    "every observation time must be present in the path grid"
-                )
-            observation_indices.append(index)
+        observation_indices = locate_event_indices(
+            path_times, observations, label="observation"
+        )
 
         n_paths = path_array.shape[0]
         obs_count = len(observation_indices)

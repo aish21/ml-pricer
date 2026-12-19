@@ -1,4 +1,9 @@
+from types import SimpleNamespace
+
+import pytest
+
 import src.final.surrogate_pipeline as surrogate_pipeline
+from src.final.audit_ledger import open_sealed_audit, read_ledger
 from src.final.surrogate_pipeline import _build_parser, _dataset_config
 
 
@@ -236,9 +241,9 @@ def test_price_first_audit_executes_without_mutable_settings(
     tmp_path,
     capsys,
 ):
-    base = object()
-    hazard = object()
-    audit = object()
+    base = SimpleNamespace(metadata={"dataset_id": "sha256:base"})
+    hazard = SimpleNamespace(metadata={"dataset_id": "sha256:hazard"})
+    audit = SimpleNamespace(metadata={"dataset_id": "sha256:audit"})
     loaded = iter([base, audit])
     monkeypatch.setattr(
         surrogate_pipeline,
@@ -261,6 +266,7 @@ def test_price_first_audit_executes_without_mutable_settings(
         },
     )
     report_path = tmp_path / "audit-report.json"
+    ledger = tmp_path / "ledger.jsonl"
 
     result = surrogate_pipeline.main(
         [
@@ -270,12 +276,72 @@ def test_price_first_audit_executes_without_mutable_settings(
             "audit-dataset.npz",
             "--report",
             str(report_path),
+            "--audit-ledger",
+            str(ledger),
         ]
     )
 
     assert result == 0
     assert report_path.exists()
     assert '"audit_decision": "passed"' in capsys.readouterr().out
+    assert read_ledger(ledger)[0]["candidate_id"] == (
+        "phoenix-price-first-frozen:sha256:hazard"
+    )
+
+
+def test_price_first_audit_refuses_a_second_candidate_on_the_same_audit(
+    monkeypatch,
+    tmp_path,
+):
+    ledger = tmp_path / "ledger.jsonl"
+    open_sealed_audit(
+        audit_dataset_id="sha256:audit",
+        candidate_id="phoenix-price-first-frozen:sha256:earlier",
+        purpose="audit-price-first",
+        ledger_path=ledger,
+    )
+    datasets = iter(
+        [
+            SimpleNamespace(metadata={"dataset_id": "sha256:base"}),
+            SimpleNamespace(metadata={"dataset_id": "sha256:audit"}),
+        ]
+    )
+    monkeypatch.setattr(
+        surrogate_pipeline,
+        "load_phoenix_surrogate_dataset",
+        lambda _path: next(datasets),
+    )
+    monkeypatch.setattr(
+        surrogate_pipeline,
+        "load_phoenix_hazard_dataset",
+        lambda _path, *, base: SimpleNamespace(
+            metadata={"dataset_id": "sha256:retuned"}
+        ),
+    )
+
+    def unexpected_audit(**_kwargs):
+        raise AssertionError("a second candidate reached the sealed audit")
+
+    monkeypatch.setattr(
+        surrogate_pipeline,
+        "audit_frozen_phoenix_price_first_candidate",
+        unexpected_audit,
+    )
+
+    with pytest.raises(SystemExit) as exc:
+        surrogate_pipeline.main(
+            [
+                "audit-price-first",
+                "development-dataset.npz",
+                "hazard-dataset.npz",
+                "audit-dataset.npz",
+                "--report",
+                str(tmp_path / "audit-report.json"),
+                "--audit-ledger",
+                str(ledger),
+            ]
+        )
+    assert exc.value.code == 2
 
 
 def test_price_first_audit_refuses_to_overwrite_a_consumed_report(

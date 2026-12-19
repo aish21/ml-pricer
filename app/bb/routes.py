@@ -1,7 +1,9 @@
+import logging
 from html import escape
 from urllib.parse import parse_qs
 
 from fastapi import APIRouter, Request
+from starlette.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from app.bb.rendering import (
@@ -16,7 +18,6 @@ from app.bb.rendering import (
     terminal_page,
 )
 
-from app.services.model_cache import get_model_cache_status
 from app.services.product_registry import (
     ProductDefinition,
     get_model_info,
@@ -34,7 +35,11 @@ from app.services.scenario_service import (
 from app.services.run_store import get_run, list_recent_runs, save_run
 
 
+logger = logging.getLogger(__name__)
+
 router = APIRouter(prefix="/bb", tags=["blackberry"])
+
+MAX_FORM_BYTES = 8_192
 
 SCENARIO_FORM_FIELDS = (
     ("spot_pct", "Spot %", ""),
@@ -43,10 +48,61 @@ SCENARIO_FORM_FIELDS = (
 )
 
 
+class TerminalFormError(ValueError):
+    pass
+
+
 async def read_urlencoded_form(request: Request) -> dict[str, str]:
-    raw_body = (await request.body()).decode("utf-8")
+    raw = await request.body()
+    if len(raw) > MAX_FORM_BYTES:
+        raise TerminalFormError("form too large")
+    try:
+        raw_body = raw.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise TerminalFormError("form must be UTF-8") from exc
     parsed = parse_qs(raw_body, keep_blank_values=True)
     return {key: values[-1] if values else "" for key, values in parsed.items()}
+
+
+def _price_and_save(product_key: str, params: dict, n_paths: str) -> str:
+    result = price_product(product_key=product_key, params=params, n_paths=n_paths)
+    request_payload = {
+        "product_key": product_key,
+        "params": result["params"],
+        "n_paths": result["n_paths"],
+        "seed": result.get("seed"),
+        "contract_version": result.get("contract_version"),
+    }
+    return save_run(
+        product_key=product_key,
+        request_payload=request_payload,
+        result_payload=result,
+    )
+
+
+def _scenario_and_save(run_id: str, base_run: dict, shocks: dict) -> tuple[str, dict]:
+    scenario_result = run_scenario(
+        base_request=base_run.get("request_payload") or {},
+        base_result=base_run.get("result_payload") or {},
+        shocks=shocks,
+    )
+    scenario_request = {
+        "product_key": scenario_result["product_key"],
+        "base_run_id": run_id,
+        "params": scenario_result["shocked_request"].get("params", {}),
+        "n_paths": scenario_result["shocked_request"].get("n_paths"),
+        "seed": scenario_result["shocked_request"].get("seed"),
+        "contract_version": scenario_result["shocked_request"].get("contract_version"),
+        "shocks": scenario_result["shocks"],
+    }
+    scenario_run_id = save_run(
+        product_key=scenario_result["product_key"],
+        request_payload=scenario_request,
+        result_payload=scenario_result,
+        run_type="scenario",
+        parent_run_id=run_id,
+    )
+    return scenario_run_id, scenario_result
 
 
 def bb_enabled_product(product_key: str) -> ProductDefinition | None:
@@ -163,7 +219,10 @@ PRICE {escape(product_def.terminal_label)}</pre>
 
 @router.post("/price")
 async def blackberry_price_submit(request: Request):
-    form = await read_urlencoded_form(request)
+    try:
+        form = await read_urlencoded_form(request)
+    except TerminalFormError as exc:
+        return terminal_error(str(exc), "/bb/price", "PRODUCTS")
     product_key = form.get("product_key", "")
     n_paths = form.get("n_paths", "500")
     product = bb_enabled_product(product_key)
@@ -174,22 +233,12 @@ async def blackberry_price_submit(request: Request):
     back_href = price_form_href(product.key)
 
     try:
-        result = price_product(product_key=product_key, params=params, n_paths=n_paths)
-        request_payload = {
-            "product_key": product_key,
-            "params": result["params"],
-            "n_paths": result["n_paths"],
-            "seed": result.get("seed"),
-            "contract_version": result.get("contract_version"),
-        }
-        run_id = save_run(
-            product_key=product_key,
-            request_payload=request_payload,
-            result_payload=result,
-        )
+        # Monte Carlo is CPU-bound; keep it off the event loop.
+        run_id = await run_in_threadpool(_price_and_save, product_key, params, n_paths)
     except PricingServiceError as exc:
         return terminal_error(str(exc), back_href, "BACK")
     except Exception:
+        logger.exception("terminal pricing failed")
         return terminal_error("pricing failed", back_href, "BACK")
 
     return RedirectResponse(f"/bb/result/{run_id}", status_code=303)
@@ -288,42 +337,26 @@ Price: {format_number(result_payload.get("price"))}</pre>
 
 @router.post("/scenario/{run_id}", response_class=HTMLResponse)
 async def blackberry_scenario_submit(run_id: str, request: Request):
-    base_run = get_run(run_id)
+    base_run = await run_in_threadpool(get_run, run_id)
     if base_run is None:
         return terminal_error("base run not found")
     if base_run.get("run_type") != "price":
         return terminal_error("base run must be a price run")
 
-    form = await read_urlencoded_form(request)
+    try:
+        form = await read_urlencoded_form(request)
+    except TerminalFormError as exc:
+        return terminal_error(str(exc), f"/bb/scenario/{escape(run_id)}", "BACK")
     shocks = {name: form.get(name, "") for name, _, _ in SCENARIO_FORM_FIELDS}
 
     try:
-        scenario_result = run_scenario(
-            base_request=base_run.get("request_payload") or {},
-            base_result=base_run.get("result_payload") or {},
-            shocks=shocks,
-        )
-        scenario_request = {
-            "product_key": scenario_result["product_key"],
-            "base_run_id": run_id,
-            "params": scenario_result["shocked_request"].get("params", {}),
-            "n_paths": scenario_result["shocked_request"].get("n_paths"),
-            "seed": scenario_result["shocked_request"].get("seed"),
-            "contract_version": scenario_result["shocked_request"].get(
-                "contract_version"
-            ),
-            "shocks": scenario_result["shocks"],
-        }
-        scenario_run_id = save_run(
-            product_key=scenario_result["product_key"],
-            request_payload=scenario_request,
-            result_payload=scenario_result,
-            run_type="scenario",
-            parent_run_id=run_id,
+        scenario_run_id, scenario_result = await run_in_threadpool(
+            _scenario_and_save, run_id, base_run, shocks
         )
     except (ScenarioServiceError, PricingServiceError) as exc:
         return terminal_error(str(exc), f"/bb/scenario/{escape(run_id)}", "BACK")
     except Exception:
+        logger.exception("terminal scenario failed")
         return terminal_error(
             "scenario failed", f"/bb/scenario/{escape(run_id)}", "BACK"
         )
@@ -418,7 +451,7 @@ def blackberry_model_status():
     enabled_products = [
         product for product in info["products"] if product.get("enabled_for_bb")
     ]
-    rows = product_rows(enabled_products, get_model_cache_status())
+    rows = product_rows(enabled_products)
     body = f"""
 <div class="head">
 <pre>MODEL STATUS
@@ -428,7 +461,7 @@ ML-PRICER BB</pre>
 FAMILY: {escape(info["model_family"])}
 MC FALLBACK: YES
 
-PRODUCT    STATUS   CACHE
+PRODUCT    STATUS
 {rows}</pre>
 <div class="status"><a href="/bb">[0] HOME</a></div>
 """

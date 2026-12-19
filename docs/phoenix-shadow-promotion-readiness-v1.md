@@ -90,7 +90,7 @@ GET /api/v1/surrogate-shadow/promotion-readiness?limit=100000
 Or from the local database:
 
 ```powershell
-python -m src.final.surrogate_shadow_readiness `
+python -m app.jobs.surrogate_shadow_readiness `
   --monitoring-db data/surrogate_shadow_observations.sqlite3
 ```
 

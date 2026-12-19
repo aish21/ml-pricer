@@ -1,7 +1,9 @@
+import functools
+import logging
 from datetime import datetime
-from typing import Any, Dict, Literal
+from typing import Any, Callable, Dict, Literal
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Depends, Query
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -26,6 +28,7 @@ from src.final.phoenix_contract import (
     PhoenixSingleV2Contract,
     PhoenixSingleV3Contract,
 )
+from app.middleware import require_legacy_routes
 from app.services.diagnostics_service import (
     InvalidDiagnosticsInputError,
     get_barrier_reverse_convertible_diagnostics,
@@ -96,6 +99,8 @@ from app.services.expanded_shadow_monitoring import (
 from app.services.expanded_shadow_service import get_expanded_shadow_status
 from app.services.surrogate_promotion import get_surrogate_promotion_readiness
 
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/v1", tags=["api-v1"])
 
@@ -523,6 +528,60 @@ def _risk_error_response(exc: RiskAnalyticsError) -> JSONResponse:
     )
 
 
+_CLIENT_ERRORS = (
+    InvalidPricingInputError,
+    InvalidDiagnosticsInputError,
+    MarketDataValidationError,
+    PhoenixContractValidationError,
+    BarrierReverseConvertibleValidationError,
+)
+
+
+def _domain_error_response(exc: Exception) -> JSONResponse | None:
+    """One status mapping for every endpoint; None means an unexpected error."""
+    if isinstance(exc, UnsupportedProductError):
+        status_code = 400
+    elif isinstance(exc, _CLIENT_ERRORS):
+        status_code = 422
+    elif isinstance(exc, PricingServiceError):
+        status_code = 503
+    elif isinstance(exc, LiveMarketDataError):
+        return _market_data_error_response(exc)
+    elif isinstance(exc, RiskAnalyticsError):
+        return _risk_error_response(exc)
+    else:
+        return None
+    return JSONResponse(
+        {"status": "error", "message": str(exc)}, status_code=status_code
+    )
+
+
+def api_errors(failure_message: str) -> Callable[[Callable[..., Any]], Any]:
+    """Map domain errors to responses; log anything else and return a bare 500.
+
+    The endpoint stays a plain ``def``, so FastAPI still runs it in the
+    threadpool, and ``functools.wraps`` keeps its signature for validation.
+    """
+
+    def decorate(endpoint: Callable[..., Any]) -> Callable[..., Any]:
+        @functools.wraps(endpoint)
+        def wrapper(*args: Any, **kwargs: Any) -> Any:
+            try:
+                return endpoint(*args, **kwargs)
+            except Exception as exc:
+                response = _domain_error_response(exc)
+                if response is not None:
+                    return response
+                logger.exception("request failed")
+                return JSONResponse(
+                    {"status": "error", "message": failure_message}, status_code=500
+                )
+
+        return wrapper
+
+    return decorate
+
+
 def _persist_research_market(built: Any) -> dict[str, Any]:
     return save_research_market_snapshot(
         market=built.market.to_dict(),
@@ -552,249 +611,135 @@ def execute_pricing_request(req: PricingRequest) -> dict[str, Any]:
     )
 
 
-@router.post("/price", deprecated=True)
+@router.post("/price", deprecated=True, dependencies=[Depends(require_legacy_routes)])
+@api_errors("pricing failed")
 def price(req: PricingRequest):
-    try:
-        return {"status": "success", "result": execute_pricing_request(req)}
-    except UnsupportedProductError as exc:
-        return JSONResponse({"status": "error", "message": str(exc)}, status_code=400)
-    except InvalidPricingInputError as exc:
-        return JSONResponse({"status": "error", "message": str(exc)}, status_code=422)
-    except PricingServiceError as exc:
-        return JSONResponse({"status": "error", "message": str(exc)}, status_code=503)
-    except Exception:
-        return JSONResponse(
-            {"status": "error", "message": "pricing failed"}, status_code=500
-        )
+    return {"status": "success", "result": execute_pricing_request(req)}
 
 
 @router.post("/products/phoenix/price")
+@api_errors("pricing failed")
 def price_phoenix(req: PhoenixSingleV1PricingRequest):
-    try:
-        result = price_phoenix_with_market_snapshot(
-            market_snapshot=req.market.to_domain(),
-            terms=req.terms.model_dump(),
-            n_paths=req.n_paths,
-        )
-        return {"status": "success", "result": result}
-    except (InvalidPricingInputError, MarketDataValidationError) as exc:
-        return JSONResponse({"status": "error", "message": str(exc)}, status_code=422)
-    except UnsupportedProductError as exc:
-        return JSONResponse({"status": "error", "message": str(exc)}, status_code=400)
-    except PricingServiceError as exc:
-        return JSONResponse({"status": "error", "message": str(exc)}, status_code=503)
-    except Exception:
-        return JSONResponse(
-            {"status": "error", "message": "pricing failed"}, status_code=500
-        )
+    result = price_phoenix_with_market_snapshot(
+        market_snapshot=req.market.to_domain(),
+        terms=req.terms.model_dump(),
+        n_paths=req.n_paths,
+    )
+    return {"status": "success", "result": result}
 
 
 @router.post("/products/phoenix/price/term-structure")
+@api_errors("term-structure pricing failed")
 def price_phoenix_term_structure(
     req: PhoenixSingleV1TermStructurePricingRequest,
 ):
-    try:
-        result = price_phoenix_with_term_structure(
-            market=req.market.to_domain(),
-            terms=req.terms.model_dump(),
-            n_paths=req.n_paths,
-        )
-        return {"status": "success", "result": result}
-    except (InvalidPricingInputError, MarketDataValidationError) as exc:
-        return JSONResponse({"status": "error", "message": str(exc)}, status_code=422)
-    except UnsupportedProductError as exc:
-        return JSONResponse({"status": "error", "message": str(exc)}, status_code=400)
-    except PricingServiceError as exc:
-        return JSONResponse({"status": "error", "message": str(exc)}, status_code=503)
-    except Exception:
-        return JSONResponse(
-            {"status": "error", "message": "term-structure pricing failed"},
-            status_code=500,
-        )
+    result = price_phoenix_with_term_structure(
+        market=req.market.to_domain(),
+        terms=req.terms.model_dump(),
+        n_paths=req.n_paths,
+    )
+    return {"status": "success", "result": result}
 
 
 @router.post("/products/phoenix/price/seasoned/term-structure")
+@api_errors("seasoned pricing failed")
 def price_phoenix_v2_term_structure(
     req: PhoenixSingleV2TermStructurePricingRequest,
 ):
-    try:
-        result = price_phoenix_v2_with_term_structure(
-            market=req.market.to_domain(),
-            contract=req.contract.to_domain(),
-            n_paths=req.n_paths,
-        )
-        return {"status": "success", "result": result}
-    except (
-        InvalidPricingInputError,
-        MarketDataValidationError,
-        PhoenixContractValidationError,
-    ) as exc:
-        return JSONResponse({"status": "error", "message": str(exc)}, status_code=422)
-    except UnsupportedProductError as exc:
-        return JSONResponse({"status": "error", "message": str(exc)}, status_code=400)
-    except PricingServiceError as exc:
-        return JSONResponse({"status": "error", "message": str(exc)}, status_code=503)
-    except Exception:
-        return JSONResponse(
-            {"status": "error", "message": "seasoned pricing failed"},
-            status_code=500,
-        )
+    result = price_phoenix_v2_with_term_structure(
+        market=req.market.to_domain(),
+        contract=req.contract.to_domain(),
+        n_paths=req.n_paths,
+    )
+    return {"status": "success", "result": result}
 
 
 @router.post("/products/phoenix/price/richer/term-structure")
+@api_errors("richer Phoenix pricing failed")
 def price_phoenix_v3_term_structure(
     req: PhoenixSingleV3TermStructurePricingRequest,
 ):
-    try:
-        result = price_phoenix_v3_with_term_structure(
-            market=req.market.to_domain(),
-            contract=req.contract.to_domain(),
-            n_paths=req.n_paths,
-        )
-        return {"status": "success", "result": result}
-    except (
-        InvalidPricingInputError,
-        MarketDataValidationError,
-        PhoenixContractValidationError,
-    ) as exc:
-        return JSONResponse({"status": "error", "message": str(exc)}, status_code=422)
-    except UnsupportedProductError as exc:
-        return JSONResponse({"status": "error", "message": str(exc)}, status_code=400)
-    except PricingServiceError as exc:
-        return JSONResponse({"status": "error", "message": str(exc)}, status_code=503)
-    except Exception:
-        return JSONResponse(
-            {"status": "error", "message": "richer Phoenix pricing failed"},
-            status_code=500,
-        )
+    result = price_phoenix_v3_with_term_structure(
+        market=req.market.to_domain(),
+        contract=req.contract.to_domain(),
+        n_paths=req.n_paths,
+    )
+    return {"status": "success", "result": result}
 
 
 @router.post("/products/phoenix/diagnostics/term-structure")
+@api_errors("diagnostics failed")
 def phoenix_v1_diagnostics(req: PhoenixV1DiagnosticsRequest):
-    try:
-        diagnostics = get_phoenix_v1_diagnostics(
-            market=req.market.to_domain(),
-            terms=req.terms.model_dump(),
-            n_paths=req.n_paths,
-            seed=req.seed,
-            convergence_path_counts=req.convergence_path_counts,
-            spot_shocks_pct=req.spot_shocks_pct,
-            volatility_shocks_abs=req.volatility_shocks_abs,
-        )
-        return {"status": "success", "diagnostics": diagnostics}
-    except (InvalidDiagnosticsInputError, MarketDataValidationError) as exc:
-        return JSONResponse({"status": "error", "message": str(exc)}, status_code=422)
-    except Exception:
-        return JSONResponse(
-            {"status": "error", "message": "diagnostics failed"},
-            status_code=500,
-        )
+    diagnostics = get_phoenix_v1_diagnostics(
+        market=req.market.to_domain(),
+        terms=req.terms.model_dump(),
+        n_paths=req.n_paths,
+        seed=req.seed,
+        convergence_path_counts=req.convergence_path_counts,
+        spot_shocks_pct=req.spot_shocks_pct,
+        volatility_shocks_abs=req.volatility_shocks_abs,
+    )
+    return {"status": "success", "diagnostics": diagnostics}
 
 
 @router.post("/products/phoenix/diagnostics/seasoned/term-structure")
+@api_errors("seasoned diagnostics failed")
 def phoenix_v2_diagnostics(req: PhoenixV2DiagnosticsRequest):
-    try:
-        diagnostics = get_phoenix_v2_diagnostics(
-            market=req.market.to_domain(),
-            contract=req.contract.to_domain(),
-            n_paths=req.n_paths,
-            seed=req.seed,
-            convergence_path_counts=req.convergence_path_counts,
-            spot_shocks_pct=req.spot_shocks_pct,
-            volatility_shocks_abs=req.volatility_shocks_abs,
-        )
-        return {"status": "success", "diagnostics": diagnostics}
-    except (
-        InvalidDiagnosticsInputError,
-        MarketDataValidationError,
-        PhoenixContractValidationError,
-    ) as exc:
-        return JSONResponse({"status": "error", "message": str(exc)}, status_code=422)
-    except Exception:
-        return JSONResponse(
-            {"status": "error", "message": "seasoned diagnostics failed"},
-            status_code=500,
-        )
+    diagnostics = get_phoenix_v2_diagnostics(
+        market=req.market.to_domain(),
+        contract=req.contract.to_domain(),
+        n_paths=req.n_paths,
+        seed=req.seed,
+        convergence_path_counts=req.convergence_path_counts,
+        spot_shocks_pct=req.spot_shocks_pct,
+        volatility_shocks_abs=req.volatility_shocks_abs,
+    )
+    return {"status": "success", "diagnostics": diagnostics}
 
 
 @router.post("/products/phoenix/diagnostics/richer/term-structure")
+@api_errors("richer Phoenix diagnostics failed")
 def phoenix_v3_diagnostics(req: PhoenixV3DiagnosticsRequest):
-    try:
-        diagnostics = get_phoenix_v3_diagnostics(
-            market=req.market.to_domain(),
-            contract=req.contract.to_domain(),
-            n_paths=req.n_paths,
-            seed=req.seed,
-            convergence_path_counts=req.convergence_path_counts,
-            spot_shocks_pct=req.spot_shocks_pct,
-            volatility_shocks_abs=req.volatility_shocks_abs,
-        )
-        return {"status": "success", "diagnostics": diagnostics}
-    except (
-        InvalidDiagnosticsInputError,
-        MarketDataValidationError,
-        PhoenixContractValidationError,
-    ) as exc:
-        return JSONResponse({"status": "error", "message": str(exc)}, status_code=422)
-    except Exception:
-        return JSONResponse(
-            {"status": "error", "message": "richer Phoenix diagnostics failed"},
-            status_code=500,
-        )
+    diagnostics = get_phoenix_v3_diagnostics(
+        market=req.market.to_domain(),
+        contract=req.contract.to_domain(),
+        n_paths=req.n_paths,
+        seed=req.seed,
+        convergence_path_counts=req.convergence_path_counts,
+        spot_shocks_pct=req.spot_shocks_pct,
+        volatility_shocks_abs=req.volatility_shocks_abs,
+    )
+    return {"status": "success", "diagnostics": diagnostics}
 
 
 @router.post("/products/barrier-reverse-convertible/price/term-structure")
+@api_errors("reverse convertible pricing failed")
 def price_barrier_reverse_convertible(
     req: BarrierReverseConvertiblePricingRequest,
 ):
-    try:
-        result = price_barrier_reverse_convertible_with_term_structure(
-            market=req.market.to_domain(),
-            contract=req.contract.to_domain(),
-            n_paths=req.n_paths,
-        )
-        return {"status": "success", "result": result}
-    except (
-        InvalidPricingInputError,
-        MarketDataValidationError,
-        BarrierReverseConvertibleValidationError,
-    ) as exc:
-        return JSONResponse({"status": "error", "message": str(exc)}, status_code=422)
-    except (UnsupportedProductError, PricingServiceError) as exc:
-        return JSONResponse({"status": "error", "message": str(exc)}, status_code=503)
-    except Exception:
-        return JSONResponse(
-            {"status": "error", "message": "reverse convertible pricing failed"},
-            status_code=500,
-        )
+    result = price_barrier_reverse_convertible_with_term_structure(
+        market=req.market.to_domain(),
+        contract=req.contract.to_domain(),
+        n_paths=req.n_paths,
+    )
+    return {"status": "success", "result": result}
 
 
 @router.post("/products/barrier-reverse-convertible/diagnostics/term-structure")
+@api_errors("reverse convertible diagnostics failed")
 def barrier_reverse_convertible_diagnostics(
     req: BarrierReverseConvertibleDiagnosticsRequest,
 ):
-    try:
-        diagnostics = get_barrier_reverse_convertible_diagnostics(
-            market=req.market.to_domain(),
-            contract=req.contract.to_domain(),
-            n_paths=req.n_paths,
-            seed=req.seed,
-            convergence_path_counts=req.convergence_path_counts,
-            spot_shocks_pct=req.spot_shocks_pct,
-            volatility_shocks_abs=req.volatility_shocks_abs,
-        )
-        return {"status": "success", "diagnostics": diagnostics}
-    except (
-        InvalidDiagnosticsInputError,
-        MarketDataValidationError,
-        BarrierReverseConvertibleValidationError,
-    ) as exc:
-        return JSONResponse({"status": "error", "message": str(exc)}, status_code=422)
-    except Exception:
-        return JSONResponse(
-            {"status": "error", "message": "reverse convertible diagnostics failed"},
-            status_code=500,
-        )
+    diagnostics = get_barrier_reverse_convertible_diagnostics(
+        market=req.market.to_domain(),
+        contract=req.contract.to_domain(),
+        n_paths=req.n_paths,
+        seed=req.seed,
+        convergence_path_counts=req.convergence_path_counts,
+        spot_shocks_pct=req.spot_shocks_pct,
+        volatility_shocks_abs=req.volatility_shocks_abs,
+    )
+    return {"status": "success", "diagnostics": diagnostics}
 
 
 @router.get("/market-data/status")
@@ -807,63 +752,46 @@ def market_data_status():
 
 
 @router.get("/market-data/quote")
+@api_errors("market data request failed")
 def market_data_quote(
     symbol: str = Query(min_length=1, max_length=64),
 ):
-    try:
-        quote_result, quote_age_seconds = get_live_market_data_service().get_quote(
-            symbol=symbol
-        )
-        return {
-            "status": "success",
-            "quote": {
-                **quote_result.quote.to_dict(),
-                "cache_hit": quote_result.cache_hit,
-                "quote_age_seconds": quote_age_seconds,
-            },
-        }
-    except LiveMarketDataError as exc:
-        return _market_data_error_response(exc)
-    except Exception:
-        return JSONResponse(
-            {"status": "error", "message": "market data request failed"},
-            status_code=500,
-        )
+    quote_result, quote_age_seconds = get_live_market_data_service().get_quote(
+        symbol=symbol
+    )
+    return {
+        "status": "success",
+        "quote": {
+            **quote_result.quote.to_dict(),
+            "cache_hit": quote_result.cache_hit,
+            "quote_age_seconds": quote_age_seconds,
+        },
+    }
 
 
 @router.post("/products/phoenix/price/market")
+@api_errors("market-data pricing failed")
 def price_phoenix_market(req: SourcedPhoenixSingleV1PricingRequest):
-    try:
-        market = req.market
-        sourced_snapshot = get_live_market_data_service().get_snapshot(
-            symbol=market.symbol,
-            underlier_type=market.underlier_type,
-            risk_free_rate=market.risk_free_rate,
-            dividend_yield=market.dividend_yield,
-            volatility=market.volatility,
-            day_count=market.day_count,
-        )
-        result = price_phoenix_with_market_snapshot(
-            market_snapshot=sourced_snapshot.snapshot,
-            terms=req.terms.model_dump(),
-            n_paths=req.n_paths,
-        )
-        result["market_data"] = sourced_snapshot.metadata()
-        return {"status": "success", "result": result}
-    except LiveMarketDataError as exc:
-        return _market_data_error_response(exc)
-    except (InvalidPricingInputError, MarketDataValidationError) as exc:
-        return JSONResponse({"status": "error", "message": str(exc)}, status_code=422)
-    except PricingServiceError as exc:
-        return JSONResponse({"status": "error", "message": str(exc)}, status_code=503)
-    except Exception:
-        return JSONResponse(
-            {"status": "error", "message": "market-data pricing failed"},
-            status_code=500,
-        )
+    market = req.market
+    sourced_snapshot = get_live_market_data_service().get_snapshot(
+        symbol=market.symbol,
+        underlier_type=market.underlier_type,
+        risk_free_rate=market.risk_free_rate,
+        dividend_yield=market.dividend_yield,
+        volatility=market.volatility,
+        day_count=market.day_count,
+    )
+    result = price_phoenix_with_market_snapshot(
+        market_snapshot=sourced_snapshot.snapshot,
+        terms=req.terms.model_dump(),
+        n_paths=req.n_paths,
+    )
+    result["market_data"] = sourced_snapshot.metadata()
+    return {"status": "success", "result": result}
 
 
 @router.post("/market-data/research-term-structure")
+@api_errors("research market build failed")
 def build_research_term_structure(req: ResearchTermStructureBuildRequest):
     try:
         built = get_research_market_data_service().build_term_structure(
@@ -878,23 +806,15 @@ def build_research_term_structure(req: ResearchTermStructureBuildRequest):
             "market_calibration": built.calibration,
             "market_snapshot": snapshot,
         }
-    except LiveMarketDataError as exc:
-        return _market_data_error_response(exc)
-    except MarketDataValidationError as exc:
-        return JSONResponse({"status": "error", "message": str(exc)}, status_code=422)
     except MarketSnapshotStoreError:
         return JSONResponse(
             {"status": "error", "message": "research market could not be frozen"},
             status_code=503,
         )
-    except Exception:
-        return JSONResponse(
-            {"status": "error", "message": "research market build failed"},
-            status_code=500,
-        )
 
 
 @router.post("/products/phoenix/price/research-market")
+@api_errors("research market pricing failed")
 def price_phoenix_research_market(req: ResearchPhoenixSingleV1PricingRequest):
     try:
         built = get_research_market_data_service().build_term_structure(
@@ -912,21 +832,10 @@ def price_phoenix_research_market(req: ResearchPhoenixSingleV1PricingRequest):
         result["market_calibration_version"] = EQUITY_RESEARCH_MARKET_VERSION
         result["market_snapshot_record"] = snapshot
         return {"status": "success", "result": result}
-    except LiveMarketDataError as exc:
-        return _market_data_error_response(exc)
-    except (InvalidPricingInputError, MarketDataValidationError) as exc:
-        return JSONResponse({"status": "error", "message": str(exc)}, status_code=422)
     except MarketSnapshotStoreError:
         return JSONResponse(
             {"status": "error", "message": "research market could not be frozen"},
             status_code=503,
-        )
-    except PricingServiceError as exc:
-        return JSONResponse({"status": "error", "message": str(exc)}, status_code=503)
-    except Exception:
-        return JSONResponse(
-            {"status": "error", "message": "research market pricing failed"},
-            status_code=500,
         )
 
 
@@ -964,164 +873,110 @@ def research_market_snapshot(snapshot_id: str):
 
 
 @router.post("/products/phoenix/scenario/term-structure")
+@api_errors("scenario calculation failed")
 def scenario_phoenix_term_structure(req: PhoenixTermStructureScenarioRequest):
-    try:
-        result = run_phoenix_term_structure_scenario(
-            market=req.market.to_domain(),
-            terms=req.terms.model_dump(),
-            shock=req.shock.to_service(),
-            n_paths=req.n_paths,
-            seed=req.seed,
-        )
-        run_id = _save_analysis_run(
-            request_payload=req.model_dump(mode="json", exclude_none=True),
-            result=result,
-            run_type="scenario",
-        )
-        return {"status": "success", "run_id": run_id, "result": result}
-    except RiskAnalyticsError as exc:
-        return _risk_error_response(exc)
-    except MarketDataValidationError as exc:
-        return JSONResponse({"status": "error", "message": str(exc)}, status_code=422)
-    except Exception:
-        return JSONResponse(
-            {"status": "error", "message": "scenario calculation failed"},
-            status_code=500,
-        )
+    result = run_phoenix_term_structure_scenario(
+        market=req.market.to_domain(),
+        terms=req.terms.model_dump(),
+        shock=req.shock.to_service(),
+        n_paths=req.n_paths,
+        seed=req.seed,
+    )
+    run_id = _save_analysis_run(
+        request_payload=req.model_dump(mode="json", exclude_none=True),
+        result=result,
+        run_type="scenario",
+    )
+    return {"status": "success", "run_id": run_id, "result": result}
 
 
 @router.post("/products/phoenix/scenario/research-market")
+@api_errors("research scenario calculation failed")
 def scenario_phoenix_research_market(req: ResearchPhoenixScenarioRequest):
-    try:
-        built = get_research_market_data_service().build_term_structure(
-            symbol=req.market.symbol,
-            underlier_type=req.market.underlier_type,
-            maturity_years=req.terms.maturity_years,
-        )
-        result = run_phoenix_term_structure_scenario(
-            market=built.market,
-            terms=req.terms.model_dump(),
-            shock=req.shock.to_service(),
-            n_paths=req.n_paths,
-            seed=req.seed,
-            market_calibration=built.calibration,
-        )
-        request_payload = req.model_dump(mode="json", exclude_none=True)
-        request_payload["frozen_market"] = built.market.to_dict()
-        request_payload["market_calibration_id"] = built.calibration.get(
-            "calibration_id"
-        )
-        run_id = _save_analysis_run(
-            request_payload=request_payload,
-            result=result,
-            run_type="scenario",
-        )
-        return {"status": "success", "run_id": run_id, "result": result}
-    except LiveMarketDataError as exc:
-        return _market_data_error_response(exc)
-    except RiskAnalyticsError as exc:
-        return _risk_error_response(exc)
-    except MarketDataValidationError as exc:
-        return JSONResponse({"status": "error", "message": str(exc)}, status_code=422)
-    except Exception:
-        return JSONResponse(
-            {"status": "error", "message": "research scenario calculation failed"},
-            status_code=500,
-        )
+    built = get_research_market_data_service().build_term_structure(
+        symbol=req.market.symbol,
+        underlier_type=req.market.underlier_type,
+        maturity_years=req.terms.maturity_years,
+    )
+    result = run_phoenix_term_structure_scenario(
+        market=built.market,
+        terms=req.terms.model_dump(),
+        shock=req.shock.to_service(),
+        n_paths=req.n_paths,
+        seed=req.seed,
+        market_calibration=built.calibration,
+    )
+    request_payload = req.model_dump(mode="json", exclude_none=True)
+    request_payload["frozen_market"] = built.market.to_dict()
+    request_payload["market_calibration_id"] = built.calibration.get("calibration_id")
+    run_id = _save_analysis_run(
+        request_payload=request_payload,
+        result=result,
+        run_type="scenario",
+    )
+    return {"status": "success", "run_id": run_id, "result": result}
 
 
 @router.post("/products/phoenix/risk/term-structure")
+@api_errors("risk calculation failed")
 def risk_phoenix_term_structure(req: PhoenixTermStructureRiskRequest):
-    try:
-        result = calculate_phoenix_term_structure_risk(
-            market=req.market.to_domain(),
-            terms=req.terms.model_dump(),
-            bumps=req.bumps.model_dump(),
-            n_paths=req.n_paths,
-            seed=req.seed,
-        )
-        run_id = _save_analysis_run(
-            request_payload=req.model_dump(mode="json"),
-            result=result,
-            run_type="risk",
-        )
-        return {"status": "success", "run_id": run_id, "result": result}
-    except RiskAnalyticsError as exc:
-        return _risk_error_response(exc)
-    except MarketDataValidationError as exc:
-        return JSONResponse({"status": "error", "message": str(exc)}, status_code=422)
-    except Exception:
-        return JSONResponse(
-            {"status": "error", "message": "risk calculation failed"},
-            status_code=500,
-        )
+    result = calculate_phoenix_term_structure_risk(
+        market=req.market.to_domain(),
+        terms=req.terms.model_dump(),
+        bumps=req.bumps.model_dump(),
+        n_paths=req.n_paths,
+        seed=req.seed,
+    )
+    run_id = _save_analysis_run(
+        request_payload=req.model_dump(mode="json"),
+        result=result,
+        run_type="risk",
+    )
+    return {"status": "success", "run_id": run_id, "result": result}
 
 
 @router.post("/products/phoenix/risk/research-market")
+@api_errors("research risk calculation failed")
 def risk_phoenix_research_market(req: ResearchPhoenixRiskRequest):
-    try:
-        built = get_research_market_data_service().build_term_structure(
-            symbol=req.market.symbol,
-            underlier_type=req.market.underlier_type,
-            maturity_years=req.terms.maturity_years,
-        )
-        result = calculate_phoenix_term_structure_risk(
-            market=built.market,
-            terms=req.terms.model_dump(),
-            bumps=req.bumps.model_dump(),
-            n_paths=req.n_paths,
-            seed=req.seed,
-            market_calibration=built.calibration,
-        )
-        request_payload = req.model_dump(mode="json")
-        request_payload["frozen_market"] = built.market.to_dict()
-        request_payload["market_calibration_id"] = built.calibration.get(
-            "calibration_id"
-        )
-        run_id = _save_analysis_run(
-            request_payload=request_payload,
-            result=result,
-            run_type="risk",
-        )
-        return {"status": "success", "run_id": run_id, "result": result}
-    except LiveMarketDataError as exc:
-        return _market_data_error_response(exc)
-    except RiskAnalyticsError as exc:
-        return _risk_error_response(exc)
-    except MarketDataValidationError as exc:
-        return JSONResponse({"status": "error", "message": str(exc)}, status_code=422)
-    except Exception:
-        return JSONResponse(
-            {"status": "error", "message": "research risk calculation failed"},
-            status_code=500,
-        )
+    built = get_research_market_data_service().build_term_structure(
+        symbol=req.market.symbol,
+        underlier_type=req.market.underlier_type,
+        maturity_years=req.terms.maturity_years,
+    )
+    result = calculate_phoenix_term_structure_risk(
+        market=built.market,
+        terms=req.terms.model_dump(),
+        bumps=req.bumps.model_dump(),
+        n_paths=req.n_paths,
+        seed=req.seed,
+        market_calibration=built.calibration,
+    )
+    request_payload = req.model_dump(mode="json")
+    request_payload["frozen_market"] = built.market.to_dict()
+    request_payload["market_calibration_id"] = built.calibration.get("calibration_id")
+    run_id = _save_analysis_run(
+        request_payload=request_payload,
+        result=result,
+        run_type="risk",
+    )
+    return {"status": "success", "run_id": run_id, "result": result}
 
 
 @router.get("/runs")
+@api_errors("run history unavailable")
 def recent_analysis_runs(limit: int = Query(default=20, ge=1, le=100)):
-    try:
-        return {"status": "success", "runs": list_recent_runs(limit=limit)}
-    except Exception:
-        return JSONResponse(
-            {"status": "error", "message": "run history unavailable"},
-            status_code=500,
-        )
+    return {"status": "success", "runs": list_recent_runs(limit=limit)}
 
 
 @router.get("/runs/{run_id}")
+@api_errors("run history unavailable")
 def analysis_run(run_id: str):
-    try:
-        stored = get_run(run_id)
-        if stored is None:
-            return JSONResponse(
-                {"status": "error", "message": "run not found"}, status_code=404
-            )
-        return {"status": "success", "run": stored}
-    except Exception:
+    stored = get_run(run_id)
+    if stored is None:
         return JSONResponse(
-            {"status": "error", "message": "run history unavailable"},
-            status_code=500,
+            {"status": "error", "message": "run not found"}, status_code=404
         )
+    return {"status": "success", "run": stored}
 
 
 @router.get("/products")
@@ -1158,9 +1013,14 @@ def surrogate_shadow_metrics(limit: int = Query(default=1000, ge=1, le=100_000))
         )
 
 
+READINESS_EVIDENCE_WINDOW = 100_000
+
+
 @router.get("/surrogate-shadow/promotion-readiness")
 def surrogate_shadow_promotion_readiness(
-    limit: int = Query(default=100_000, ge=1, le=100_000),
+    limit: int = Query(
+        default=READINESS_EVIDENCE_WINDOW, ge=1, le=READINESS_EVIDENCE_WINDOW
+    ),
 ):
     try:
         return {
@@ -1191,12 +1051,18 @@ def surrogate_shadow_evidence(
                 "expansion_experiments": get_expanded_surrogate_evidence(),
                 "monitoring": get_surrogate_monitoring_summary(limit=monitoring_limit),
                 "series": get_surrogate_monitoring_series(limit=series_limit),
-                "readiness": get_surrogate_promotion_readiness(limit=monitoring_limit),
+                # Readiness is a decision, so it always uses the full evidence
+                # window rather than the display limit of the monitoring view.
+                "readiness": get_surrogate_promotion_readiness(
+                    limit=READINESS_EVIDENCE_WINDOW
+                ),
                 "expanded_shadow": {
                     "runtime": get_expanded_shadow_status(),
                     "monitoring": get_expanded_shadow_summary(limit=monitoring_limit),
                     "series": get_expanded_shadow_series(limit=series_limit),
-                    "readiness": get_expanded_shadow_readiness(limit=monitoring_limit),
+                    "readiness": get_expanded_shadow_readiness(
+                        limit=READINESS_EVIDENCE_WINDOW
+                    ),
                 },
             },
         }

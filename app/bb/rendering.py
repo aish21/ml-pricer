@@ -52,31 +52,27 @@ pre {{ font-family: monospace; white-space: pre-wrap; margin: 0; }}
     return HTMLResponse(html)
 
 
-def product_rows(
-    products: Iterable[dict], cache_status: dict[str, bool] | None = None
-) -> str:
-    cache_status = cache_status or {}
+def product_terminal_state(product: dict) -> str:
+    """Compact availability state shared by the HTML and plain-text terminals."""
+    artifacts = product["artifacts"]
+    if not product.get("enabled_for_bb"):
+        return "NO-BB"
+    if (
+        product.get("reference_pricing_available")
+        and not artifacts["ready_for_surrogate"]
+    ):
+        return "REF"
+    if not artifacts["ready_for_surrogate"]:
+        return "UNAVAIL"
+    return "READY"
+
+
+def product_rows(products: Iterable[dict]) -> str:
     rows = []
     for product in products:
-        artifacts = product["artifacts"]
-        if not product.get("enabled_for_bb"):
-            state = "NO-BB"
-        elif (
-            product.get("reference_pricing_available")
-            and not artifacts["ready_for_surrogate"]
-        ):
-            state = "REF"
-        elif not artifacts["ready_for_surrogate"]:
-            state = "UNAVAIL"
-        else:
-            state = "READY"
-
-        cache = "CACHED" if cache_status.get(product["key"]) else "COLD"
-        if state != "READY":
-            cache = "-"
-
+        state = product_terminal_state(product)
         label = escape(product.get("terminal_label") or product["key"].upper())
-        rows.append(f"{label:<10} {state:<8} {cache:<6}")
+        rows.append(f"{label:<10} {state:<8}")
     return "\n".join(rows)
 
 

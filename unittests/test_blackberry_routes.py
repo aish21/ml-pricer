@@ -16,7 +16,6 @@ os.environ.setdefault(
 os.environ.setdefault("MODEL_RUN_STORE_FILE", str(RUN_DB_PATH))
 
 from app.backend import app
-from app.services.model_cache import clear_model_cache
 from app.services.product_registry import (
     get_bb_product_definitions,
     get_product_definition,
@@ -68,11 +67,9 @@ BASE_RESULT = {
 
 @pytest.fixture(autouse=True)
 def reset_run_db():
-    clear_model_cache()
     if RUN_DB_PATH.exists():
         RUN_DB_PATH.unlink()
     yield
-    clear_model_cache()
     if RUN_DB_PATH.exists():
         RUN_DB_PATH.unlink()
 

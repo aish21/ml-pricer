@@ -1,3 +1,4 @@
+import logging
 import math
 import time
 from pathlib import Path
@@ -34,6 +35,8 @@ from app.services.product_registry import (
     get_bb_product_definitions,
     get_product_definition,
 )
+
+logger = logging.getLogger(__name__)
 
 
 class PricingServiceError(Exception):
@@ -72,9 +75,11 @@ def _attach_expanded_shadow(
     """Attach best-effort ML evidence without changing the reference result."""
     try:
         from app.services.expanded_shadow_monitoring import (
+            expanded_telemetry_enabled,
             record_expanded_shadow_observation,
         )
         from app.services.expanded_shadow_service import evaluate_expanded_shadow
+        from app.services.shadow_runtime import telemetry_writer
 
         shadow = evaluate_expanded_shadow(
             product_key=product_key,
@@ -84,26 +89,38 @@ def _attach_expanded_shadow(
             reference_standard_error=result["standard_error"],
             reference_latency_ms=result["latency_ms"],
         )
-        shadow["telemetry_recorded"] = record_expanded_shadow_observation(
-            product_key=product_key,
-            market=market,
-            contract=contract,
-            reference_price=result["price"],
-            reference_standard_error=result["standard_error"],
-            reference_latency_ms=result["latency_ms"],
-            shadow_result=shadow,
-            reference_paths=int(result["n_paths"]),
-            reference_seed=int(result["seed"]),
-        )
+        if not expanded_telemetry_enabled() or shadow.get("status") in {
+            "disabled",
+            "not_sampled",
+        }:
+            shadow["telemetry_status"] = "disabled"
+        else:
+            # SQLite writes happen on a background worker, never in the request.
+            queued = telemetry_writer.submit(
+                record_expanded_shadow_observation,
+                product_key=product_key,
+                market=market,
+                contract=contract,
+                reference_price=result["price"],
+                reference_standard_error=result["standard_error"],
+                reference_latency_ms=result["latency_ms"],
+                shadow_result=dict(shadow),
+                reference_paths=int(result["n_paths"]),
+                reference_seed=int(result["seed"]),
+            )
+            shadow["telemetry_status"] = "queued" if queued else "dropped"
         result["surrogate_shadow"] = shadow
     except Exception:
+        logger.warning(
+            "shadow evaluation failed; reference price unaffected", exc_info=True
+        )
         result["surrogate_shadow"] = {
             "status": "error",
             "mode": "shadow-only",
             "used_for_price": False,
             "runtime_approved": False,
             "reason": "expanded shadow integration failed safely",
-            "telemetry_recorded": False,
+            "telemetry_status": "disabled",
         }
 
 
@@ -127,6 +144,8 @@ def _raw_value(params: Dict[str, Any], field: ProductField) -> Any:
 
 def _parse_float(params: Dict[str, Any], field: ProductField) -> float:
     raw_value = _raw_value(params, field)
+    if isinstance(raw_value, bool):
+        raise InvalidPricingInputError(f"invalid numeric parameter: {field.name}")
     try:
         value = float(raw_value)
     except (TypeError, ValueError) as exc:
@@ -144,12 +163,18 @@ def _parse_float(params: Dict[str, Any], field: ProductField) -> float:
 
 def _parse_int(params: Dict[str, Any], field: ProductField) -> int:
     raw_value = _raw_value(params, field)
+    if isinstance(raw_value, bool):
+        raise InvalidPricingInputError(f"invalid integer parameter: {field.name}")
     try:
-        value = int(raw_value)
+        # Accept 6, 6.0 and "6"; reject 2.9 rather than silently truncating it.
+        numeric = float(str(raw_value).strip())
     except (TypeError, ValueError) as exc:
         raise InvalidPricingInputError(
             f"invalid integer parameter: {field.name}"
         ) from exc
+    if not math.isfinite(numeric) or not numeric.is_integer():
+        raise InvalidPricingInputError(f"invalid integer parameter: {field.name}")
+    value = int(numeric)
     if field.min_value is not None and value < field.min_value:
         raise InvalidPricingInputError(f"{field.name} must be >= {field.min_value}")
     if field.max_value is not None and value > field.max_value:
@@ -381,6 +406,11 @@ def price_product(
         raise UnsupportedProductError(f"unknown product: {product_key}")
     if not product.validated_for_pricing or not product.reference_pricing_enabled:
         raise UnsupportedProductError(f"unsupported product: {product_key}")
+    if not product.legacy_price_route_enabled:
+        raise UnsupportedProductError(
+            f"{product_key} is priced only through its versioned "
+            "term-structure endpoint"
+        )
 
     n_paths_int = validate_reference_path_count(n_paths)
     normalized_params = normalize_pricing_params(product.key, params)
@@ -482,23 +512,39 @@ def price_phoenix_with_term_structure(
         )
         if shadow is not None:
             try:
+                from app.services.shadow_runtime import telemetry_writer
                 from app.services.surrogate_monitoring import (
+                    SurrogateMonitoringSettings,
                     record_surrogate_shadow_observation,
                 )
 
-                shadow["telemetry_recorded"] = record_surrogate_shadow_observation(
-                    market=market,
-                    terms=normalized_terms,
-                    contract_reference_spot=market.spot,
-                    reference_price=result["price"],
-                    reference_standard_error=result["standard_error"],
-                    shadow_result=shadow,
-                    reference_latency_ms=result["latency_ms"],
-                )
+                monitoring = SurrogateMonitoringSettings.from_env()
+                if not monitoring.enabled:
+                    shadow["telemetry_status"] = "disabled"
+                else:
+                    queued = telemetry_writer.submit(
+                        record_surrogate_shadow_observation,
+                        market=market,
+                        terms=dict(normalized_terms),
+                        contract_reference_spot=market.spot,
+                        reference_price=result["price"],
+                        reference_standard_error=result["standard_error"],
+                        shadow_result=dict(shadow),
+                        reference_latency_ms=result["latency_ms"],
+                        settings=monitoring,
+                    )
+                    shadow["telemetry_status"] = "queued" if queued else "dropped"
             except Exception:
-                shadow["telemetry_recorded"] = False
+                logger.warning(
+                    "shadow telemetry could not be queued; reference unaffected",
+                    exc_info=True,
+                )
+                shadow["telemetry_status"] = "dropped"
             result["surrogate_shadow"] = shadow
     except Exception:
+        logger.warning(
+            "shadow evaluation failed; reference price unaffected", exc_info=True
+        )
         result["surrogate_shadow"] = {
             "status": "error",
             "mode": "shadow-only",

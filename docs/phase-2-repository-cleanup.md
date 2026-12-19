@@ -25,14 +25,24 @@ Dependabot checks are enabled to make that work visible.
 
 ## Existing generated files
 
-The repository still contains tracked datasets, tuner output, plots, and model
-artifacts from earlier experiments. They remain visible to Git even though the
-paths are now ignored, because ignore rules do not affect files already
-tracked.
+**Status (December 2026): steps 1 and 5 below are done.** 682 generated files
+(about 235 MB: datasets, model binaries, tuner output, plots) were removed from
+the Git index. Local copies were left in place, and the ignore rules now cover
+every one of those paths.
 
-Do not remove those files until there is a verified durable copy. In
-particular, the models under `final/results/` are already incompatible with
-`phoenix-single-v1`, but they may still be useful for research provenance.
+- [`untracked-artifacts-2026-12.json`](untracked-artifacts-2026-12.json)
+  inventories each file with its size and SHA-256. It also records the commit
+  from which any file can be restored byte-for-byte:
+  `git checkout <restore_from_commit> -- <path>`.
+- Git history is therefore the durable copy for now. **Do not rewrite history**
+  (step 6) until retained files have been uploaded to object storage (steps 2-4)
+  and verified against the inventory checksums.
+
+The legacy training pipeline that produced `final/results/` (`run.py`,
+`pipeline.py`, `evaluator.py`, `model_trainer.py`, the `DataGenerator` class),
+the unused `src/simulation`, `src/training` and `src/visualization` scripts,
+and the never-populated `app/services/model_cache.py` were deleted in the same
+change. They remain in Git history.
 
 ## Target ownership
 

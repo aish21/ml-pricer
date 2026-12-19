@@ -7,7 +7,7 @@ from app.services.expanded_shadow_monitoring import (
     _region,
     get_expanded_shadow_summary,
 )
-from src.final.expanded_shadow_campaign import (
+from app.jobs.expanded_shadow_campaign import (
     CONTRACT_GRID_VERSION,
     DEFAULT_UNDERLIERS,
     CampaignConfig,
@@ -111,7 +111,7 @@ def test_campaign_freezes_market_records_reliable_evidence_and_is_idempotent(
         snapshot_db=tmp_path / "snapshots.sqlite3",
     )
     monkeypatch.setattr(
-        "src.final.expanded_shadow_campaign._price_case",
+        "app.jobs.expanded_shadow_campaign._price_case",
         lambda *_args, **_kwargs: {
             "price": 0.97,
             "standard_error": 0.002,

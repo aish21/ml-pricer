@@ -35,4 +35,4 @@ docker compose logs --tail 200 backend
 Write-Host "Tailing frontend logs (last 200 lines):" -ForegroundColor Cyan
 docker compose logs --tail 200 frontend
 
-Write-Host "If containers failed to start, examine the logs above and ensure requirements.txt includes FastAPI, uvicorn and streamlit and that final/results contains model artifacts." -ForegroundColor Green
+Write-Host "If containers failed to start, examine the logs above. Dependencies come from pyproject.toml and the pinned shadow models from final/shadow_artifacts." -ForegroundColor Green

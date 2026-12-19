@@ -1,28 +1,34 @@
 import json
-import os
 import sqlite3
+import threading
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from app.services.product_registry import REPO_ROOT
+from app import settings
 
-
-DEFAULT_RUN_STORE = REPO_ROOT / "data" / "pricing_runs.sqlite3"
+_INITIALIZED_PATHS: set[str] = set()
+_INIT_LOCK = threading.Lock()
 
 
 def get_run_store_path() -> Path:
-    configured = os.getenv("MODEL_RUN_STORE_FILE")
-    return Path(configured) if configured else DEFAULT_RUN_STORE
+    return settings.run_store_file()
 
 
 def _connect(db_path: Optional[Path] = None) -> sqlite3.Connection:
     path = Path(db_path) if db_path else get_run_store_path()
     path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(path)
+    existed = path.exists()
+    conn = sqlite3.connect(path, timeout=5.0)
     conn.row_factory = sqlite3.Row
-    init_db(conn)
+    conn.execute("PRAGMA busy_timeout = 5000")
+    key = str(path.resolve())
+    with _INIT_LOCK:
+        if key not in _INITIALIZED_PATHS or not existed:
+            conn.execute("PRAGMA journal_mode = WAL")
+            init_db(conn)
+            _INITIALIZED_PATHS.add(key)
     return conn
 
 
@@ -51,7 +57,27 @@ def init_db(conn: sqlite3.Connection) -> None:
         )
     if "parent_run_id" not in columns:
         conn.execute("ALTER TABLE pricing_runs ADD COLUMN parent_run_id TEXT")
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS pricing_runs_created_at "
+        "ON pricing_runs (created_at DESC)"
+    )
     conn.commit()
+
+
+def prune_runs(conn: sqlite3.Connection, max_rows: int) -> int:
+    """Keep the newest ``max_rows`` runs and delete the rest."""
+    cursor = conn.execute(
+        """
+        DELETE FROM pricing_runs
+        WHERE run_id IN (
+            SELECT run_id FROM pricing_runs
+            ORDER BY created_at DESC, rowid DESC
+            LIMIT -1 OFFSET ?
+        )
+        """,
+        (int(max_rows),),
+    )
+    return cursor.rowcount
 
 
 def _new_run_id(now: Optional[datetime] = None) -> str:
@@ -103,6 +129,7 @@ def save_run(
                 parent_run_id,
             ),
         )
+        prune_runs(conn, settings.run_store_max_rows())
         conn.commit()
     finally:
         conn.close()
@@ -143,7 +170,7 @@ def list_recent_runs(
         rows = conn.execute(
             """
             SELECT * FROM pricing_runs
-            ORDER BY created_at DESC, run_id DESC
+            ORDER BY created_at DESC, rowid DESC
             LIMIT ?
             """,
             (int(limit),),

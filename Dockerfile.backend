@@ -11,16 +11,18 @@ WORKDIR /srv/app
 
 RUN adduser --disabled-password --gecos "" appuser
 
+# Dependencies first, from the hash-checked lockfile, so this layer is reused
+# until the lock changes. Training libraries are deliberately not in it.
+COPY requirements/api.lock ./requirements/api.lock
+RUN python -m pip install --upgrade pip \
+    && python -m pip install --require-hashes --no-deps -r requirements/api.lock
+
 COPY pyproject.toml README.md ./
 COPY app ./app
 COPY src ./src
 COPY final/research_candidates ./final/research_candidates
 COPY final/shadow_artifacts ./final/shadow_artifacts
-
-# The validated API installs its pricing and market-data dependencies only.
-# Training libraries remain deliberately excluded from this image.
-RUN python -m pip install --upgrade pip \
-    && python -m pip install ".[api]"
+RUN python -m pip install --no-deps .
 
 RUN mkdir -p /srv/app/data /srv/app/final/results \
     && chown -R appuser:appuser /srv/app
@@ -32,4 +34,6 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=2)"
 
-CMD ["uvicorn", "app.backend:app", "--host", "0.0.0.0", "--port", "8000"]
+# --proxy-headers makes request.client the real caller behind the platform
+# proxy, which the per-client rate limiter relies on.
+CMD ["uvicorn", "app.backend:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips=*"]

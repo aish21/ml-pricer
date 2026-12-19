@@ -5,7 +5,6 @@ import os
 import statistics
 import time
 import xml.etree.ElementTree as ET
-from collections import OrderedDict
 from dataclasses import dataclass, replace
 from datetime import date, datetime, time as datetime_time, timedelta, timezone
 from threading import Lock
@@ -15,7 +14,6 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 import requests
 import yfinance as yf
-from yfinance.exceptions import YFException, YFRateLimitError
 
 from src.final.market import (
     EQUITY_RESEARCH_MARKET_VERSION,
@@ -27,10 +25,14 @@ from app.services.live_market_data import (
     LiveMarketDataError,
     MarketDataConfigurationError,
     MarketDataInvalidResponseError,
-    MarketDataRateLimitError,
     MarketDataRequestError,
     MarketDataUpstreamError,
     get_live_market_data_service,
+)
+from app.services.market_data_common import (
+    TTLCache,
+    call_with_retries,
+    yfinance_translator,
 )
 
 
@@ -244,8 +246,8 @@ class TreasuryCurveProvider:
         self._monotonic_clock = monotonic_clock
         self._sleeper = sleeper
         self.feed_url = feed_url
-        self._cache: dict[int, tuple[float, _TreasuryYearData]] = {}
-        self._cache_lock = Lock()
+        # A handful of calendar years; bounded anyway so it cannot grow forever.
+        self._cache: TTLCache[_TreasuryYearData] = TTLCache(max_entries=16)
 
     def get_curve(self, valuation_time: datetime) -> TreasuryCurveObservation:
         normalized_time = _normalize_aware_time(valuation_time, "valuation_time")
@@ -271,16 +273,11 @@ class TreasuryCurveProvider:
 
     def _get_year(self, year: int) -> tuple[_TreasuryYearData, bool]:
         now = self._monotonic_clock()
-        with self._cache_lock:
-            cached = self._cache.get(year)
-            if cached and cached[0] > now:
-                return cached[1], True
-            if cached:
-                del self._cache[year]
-
+        hit, cached = self._cache.get(year, now)
+        if hit:
+            return cached, True
         data = self._request_year(year)
-        with self._cache_lock:
-            self._cache[year] = (now + self.settings.cache_ttl_seconds, data)
+        self._cache.put(year, data, now + self.settings.cache_ttl_seconds)
         return data, False
 
     def _request_year(self, year: int) -> _TreasuryYearData:
@@ -288,39 +285,40 @@ class TreasuryCurveProvider:
             "data": "daily_treasury_yield_curve",
             "field_tdr_date_value": str(year),
         }
-        for attempt in range(self.settings.max_attempts):
-            try:
-                response = self._http_get(
-                    self.feed_url,
-                    params=params,
-                    timeout=self.settings.request_timeout_seconds,
-                    headers={"User-Agent": "ml-pricer-research/0.6"},
-                )
-                response.raise_for_status()
-                content = bytes(response.content)
-                if len(content) > self.settings.max_response_bytes:
-                    raise ResearchMarketInvalidResponseError(
-                        "USD Treasury feed response exceeded the size limit"
-                    )
-                return self._parse_year(content, year)
-            except LiveMarketDataError:
-                raise
-            except requests.RequestException as exc:
-                if attempt + 1 == self.settings.max_attempts:
-                    raise MarketDataUpstreamError(
-                        "USD Treasury curve is unavailable"
-                    ) from exc
-            except (ET.ParseError, TypeError, ValueError) as exc:
+
+        def request() -> _TreasuryYearData:
+            response = self._http_get(
+                self.feed_url,
+                params=params,
+                timeout=self.settings.request_timeout_seconds,
+                headers={"User-Agent": "ml-pricer-research/0.6"},
+            )
+            response.raise_for_status()
+            content = bytes(response.content)
+            if len(content) > self.settings.max_response_bytes:
                 raise ResearchMarketInvalidResponseError(
-                    "USD Treasury feed returned invalid XML"
-                ) from exc
-            except Exception as exc:
-                if attempt + 1 == self.settings.max_attempts:
-                    raise MarketDataUpstreamError(
-                        "USD Treasury curve is unavailable"
-                    ) from exc
-            self._sleeper(min(0.25 * (2**attempt), 2.0))
-        raise MarketDataUpstreamError("USD Treasury curve is unavailable")
+                    "USD Treasury feed response exceeded the size limit"
+                )
+            return self._parse_year(content, year)
+
+        def translate(exc: Exception) -> tuple[LiveMarketDataError, bool]:
+            if isinstance(exc, (ET.ParseError, TypeError, ValueError)) and not (
+                isinstance(exc, requests.RequestException)
+            ):
+                return (
+                    ResearchMarketInvalidResponseError(
+                        "USD Treasury feed returned invalid XML"
+                    ),
+                    False,
+                )
+            return MarketDataUpstreamError("USD Treasury curve is unavailable"), True
+
+        return call_with_retries(
+            request,
+            attempts=self.settings.max_attempts,
+            sleeper=self._sleeper,
+            translate=translate,
+        )
 
     def _parse_year(self, content: bytes, year: int) -> _TreasuryYearData:
         upper_content = content.upper()
@@ -374,10 +372,8 @@ class TreasuryCurveProvider:
                     ),
                 )
             )
-        if not observations:
-            raise ResearchMarketInvalidResponseError(
-                "USD Treasury feed contained no complete curve observations"
-            )
+        # An empty year is normal in early January before the first curve is
+        # published; get_curve then falls back to the previous year's feed.
         return _TreasuryYearData(
             feed_updated_time=feed_updated_time,
             observations=tuple(observations),
@@ -457,10 +453,9 @@ class YFinanceDividendProvider:
         self._ticker_factory = ticker_factory
         self._monotonic_clock = monotonic_clock
         self._sleeper = sleeper
-        self._cache: OrderedDict[
-            tuple[str, date], tuple[float, _DividendCashObservation]
-        ] = OrderedDict()
-        self._cache_lock = Lock()
+        self._cache: TTLCache[_DividendCashObservation] = TTLCache(
+            max_entries=self.settings.max_cache_entries
+        )
 
     def get_yield(
         self, symbol: str, spot: float, valuation_time: datetime
@@ -468,62 +463,40 @@ class YFinanceDividendProvider:
         normalized_time = _normalize_aware_time(valuation_time, "valuation_time")
         key = (symbol.upper(), normalized_time.date())
         now = self._monotonic_clock()
-        with self._cache_lock:
-            cached = self._cache.get(key)
-            if cached and cached[0] > now:
-                self._cache.move_to_end(key)
-                return self._to_yield(cached[1], spot, cache_hit=True)
-            if cached:
-                del self._cache[key]
-
+        hit, cached = self._cache.get(key, now)
+        if hit:
+            return self._to_yield(cached, spot, cache_hit=True)
         cash_observation = self._request_history(symbol, normalized_time)
-        with self._cache_lock:
-            self._cache[key] = (
-                now + self.settings.cache_ttl_seconds,
-                cash_observation,
-            )
-            self._cache.move_to_end(key)
-            while len(self._cache) > self.settings.max_cache_entries:
-                self._cache.popitem(last=False)
+        self._cache.put(key, cash_observation, now + self.settings.cache_ttl_seconds)
         return self._to_yield(cash_observation, spot, cache_hit=False)
 
     def _request_history(
         self, symbol: str, valuation_time: datetime
     ) -> _DividendCashObservation:
-        for attempt in range(self.settings.max_attempts):
-            try:
-                ticker = self._ticker_factory(symbol)
-                history = ticker.history(
-                    period="1y",
-                    interval="1d",
-                    prepost=False,
-                    actions=True,
-                    auto_adjust=False,
-                    repair=True,
-                    keepna=False,
-                    timeout=self.settings.request_timeout_seconds,
-                    raise_errors=True,
-                )
-                return self._parse_history(history, valuation_time)
-            except YFRateLimitError as exc:
-                if attempt + 1 == self.settings.max_attempts:
-                    raise MarketDataRateLimitError(
-                        "Yahoo Finance dividend-history rate limit reached"
-                    ) from exc
-            except LiveMarketDataError:
-                raise
-            except YFException as exc:
-                if attempt + 1 == self.settings.max_attempts:
-                    raise MarketDataUpstreamError(
-                        "Yahoo Finance dividend history is unavailable"
-                    ) from exc
-            except Exception as exc:
-                if attempt + 1 == self.settings.max_attempts:
-                    raise MarketDataUpstreamError(
-                        "Yahoo Finance dividend history is unavailable"
-                    ) from exc
-            self._sleeper(min(0.25 * (2**attempt), 2.0))
-        raise MarketDataUpstreamError("Yahoo Finance dividend history is unavailable")
+        def request() -> _DividendCashObservation:
+            ticker = self._ticker_factory(symbol)
+            history = ticker.history(
+                period="1y",
+                interval="1d",
+                prepost=False,
+                actions=True,
+                auto_adjust=False,
+                repair=True,
+                keepna=False,
+                timeout=self.settings.request_timeout_seconds,
+                raise_errors=True,
+            )
+            return self._parse_history(history, valuation_time)
+
+        return call_with_retries(
+            request,
+            attempts=self.settings.max_attempts,
+            sleeper=self._sleeper,
+            translate=yfinance_translator(
+                rate_limit_message="Yahoo Finance dividend-history rate limit reached",
+                unavailable_message="Yahoo Finance dividend history is unavailable",
+            ),
+        )
 
     @staticmethod
     def _parse_history(
@@ -664,10 +637,7 @@ class YFinanceOptionProvider:
         self._ticker_factory = ticker_factory
         self._monotonic_clock = monotonic_clock
         self._sleeper = sleeper
-        self._chain_cache: OrderedDict[tuple[str, str], tuple[float, Any]] = (
-            OrderedDict()
-        )
-        self._cache_lock = Lock()
+        self._chain_cache: TTLCache[Any] = TTLCache(max_entries=256)
 
     def get_points(
         self,
@@ -676,30 +646,15 @@ class YFinanceOptionProvider:
         valuation_time: datetime,
         target_tenors: Sequence[float],
     ) -> tuple[OptionMarketPoint, ...]:
-        for attempt in range(self.settings.max_attempts):
-            try:
-                return self._get_points_once(
-                    symbol, spot, valuation_time, target_tenors
-                )
-            except YFRateLimitError as exc:
-                if attempt + 1 == self.settings.max_attempts:
-                    raise MarketDataRateLimitError(
-                        "Yahoo Finance option-chain rate limit reached"
-                    ) from exc
-            except LiveMarketDataError:
-                raise
-            except YFException as exc:
-                if attempt + 1 == self.settings.max_attempts:
-                    raise MarketDataUpstreamError(
-                        "Yahoo Finance option chains are unavailable"
-                    ) from exc
-            except Exception as exc:
-                if attempt + 1 == self.settings.max_attempts:
-                    raise MarketDataUpstreamError(
-                        "Yahoo Finance option chains are unavailable"
-                    ) from exc
-            self._sleeper(min(0.25 * (2**attempt), 2.0))
-        raise MarketDataUpstreamError("Yahoo Finance option chains are unavailable")
+        return call_with_retries(
+            lambda: self._get_points_once(symbol, spot, valuation_time, target_tenors),
+            attempts=self.settings.max_attempts,
+            sleeper=self._sleeper,
+            translate=yfinance_translator(
+                rate_limit_message="Yahoo Finance option-chain rate limit reached",
+                unavailable_message="Yahoo Finance option chains are unavailable",
+            ),
+        )
 
     def _get_points_once(
         self,
@@ -769,23 +724,11 @@ class YFinanceOptionProvider:
     def _get_chain(self, ticker: Any, symbol: str, expiry: str) -> tuple[Any, bool]:
         key = (symbol.upper(), expiry)
         now = self._monotonic_clock()
-        with self._cache_lock:
-            cached = self._chain_cache.get(key)
-            if cached and cached[0] > now:
-                self._chain_cache.move_to_end(key)
-                return cached[1], True
-            if cached:
-                del self._chain_cache[key]
-
+        hit, cached = self._chain_cache.get(key, now)
+        if hit:
+            return cached, True
         chain = ticker.option_chain(expiry)
-        with self._cache_lock:
-            self._chain_cache[key] = (
-                now + self.settings.cache_ttl_seconds,
-                chain,
-            )
-            self._chain_cache.move_to_end(key)
-            while len(self._chain_cache) > 256:
-                self._chain_cache.popitem(last=False)
+        self._chain_cache.put(key, chain, now + self.settings.cache_ttl_seconds)
         return chain, False
 
     def _calibrate_point(
@@ -1022,9 +965,18 @@ class ResearchMarketDataService:
             "cache_hit": quote_cache_hit,
             "quote_age_seconds": quote_age_seconds,
         }
+        # Identity covers the calibrated market content, not the moment of the
+        # request: term_structure_id hashes valuation_time, which made every
+        # call a new snapshot even when the upstream data had not changed.
+        market_content = {
+            key: value
+            for key, value in market.to_dict().items()
+            if key not in {"valuation_time", "term_structure_id", "age_seconds"}
+        }
         canonical_payload = {
             "calibration_version": EQUITY_RESEARCH_MARKET_VERSION,
-            "term_structure_id": market.term_structure_id,
+            "identity_scheme": "market-content-v2",
+            "market": market_content,
             "treasury": {
                 "as_of_date": curve.as_of_date.isoformat(),
                 "points": [point.to_dict() for point in curve.points],

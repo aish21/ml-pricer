@@ -1,57 +1,54 @@
-"""Public interfaces for the validated pricer and optional research tooling.
+"""Public interfaces for the validated reference pricer.
 
-Exports are resolved lazily so importing the NumPy reference pricer does not
-also import the optional LightGBM/Optuna training stack.
+Exports are resolved lazily so importing one piece of the pricer does not
+import the rest, and never imports an optional training stack.
 """
 
 from importlib import import_module
 from typing import Dict, Tuple
 
-__all__ = [
-    "BasePayoff",
-    "PhoenixPayoff",
-    "AccumulatorPayoff",
-    "BarrierOptionPayoff",
-    "DecumulatorPayoff",
-    "DataGenerator",
-    "ModelTrainer",
-    "Evaluator",
-    "PricingPipeline",
-    "price_reference",
-    "EquityMarketSnapshot",
-    "EquityMarketSegment",
-    "EquityMarketTermStructure",
-    "EquityMarketDataProvider",
-    "MarketDataValidationError",
-    "PhoenixSingleV2Contract",
-    "PhoenixContractValidationError",
-]
-
 _EXPORTS: Dict[str, Tuple[str, str]] = {
     "BasePayoff": (".payoffs", "BasePayoff"),
     "PhoenixPayoff": (".payoffs", "PhoenixPayoff"),
-    "AccumulatorPayoff": (".payoffs", "AccumulatorPayoff"),
-    "BarrierOptionPayoff": (".payoffs", "BarrierOptionPayoff"),
-    "DecumulatorPayoff": (".payoffs", "DecumulatorPayoff"),
-    "DataGenerator": (".data_generator", "DataGenerator"),
-    "ModelTrainer": (".model_trainer", "ModelTrainer"),
-    "Evaluator": (".evaluator", "Evaluator"),
-    "PricingPipeline": (".pipeline", "PricingPipeline"),
-    "price_reference": (".reference_pricer", "price_reference"),
+    "BarrierReverseConvertiblePayoff": (
+        ".barrier_reverse_convertible",
+        "BarrierReverseConvertiblePayoff",
+    ),
+    "BarrierReverseConvertibleV1Contract": (
+        ".barrier_reverse_convertible",
+        "BarrierReverseConvertibleV1Contract",
+    ),
+    "PhoenixSingleV2Contract": (".phoenix_contract", "PhoenixSingleV2Contract"),
+    "PhoenixSingleV3Contract": (".phoenix_contract", "PhoenixSingleV3Contract"),
+    "PhoenixContractValidationError": (
+        ".phoenix_contract",
+        "PhoenixContractValidationError",
+    ),
     "EquityMarketSnapshot": (".market", "EquityMarketSnapshot"),
     "EquityMarketSegment": (".market", "EquityMarketSegment"),
     "EquityMarketTermStructure": (".market", "EquityMarketTermStructure"),
     "EquityMarketDataProvider": (".market", "EquityMarketDataProvider"),
     "MarketDataValidationError": (".market", "MarketDataValidationError"),
-    "PhoenixSingleV2Contract": (
-        ".phoenix_contract",
-        "PhoenixSingleV2Contract",
+    "price_reference": (".reference_pricer", "price_reference"),
+    "price_phoenix_piecewise_reference": (
+        ".reference_pricer",
+        "price_phoenix_piecewise_reference",
     ),
-    "PhoenixContractValidationError": (
-        ".phoenix_contract",
-        "PhoenixContractValidationError",
+    "price_phoenix_v2_piecewise_reference": (
+        ".reference_pricer",
+        "price_phoenix_v2_piecewise_reference",
+    ),
+    "price_phoenix_v3_piecewise_reference": (
+        ".reference_pricer",
+        "price_phoenix_v3_piecewise_reference",
+    ),
+    "price_barrier_reverse_convertible_reference": (
+        ".reference_pricer",
+        "price_barrier_reverse_convertible_reference",
     ),
 }
+
+__all__ = list(_EXPORTS)
 
 
 def __getattr__(name: str):

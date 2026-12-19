@@ -7,6 +7,7 @@ from typing import Any, Callable, List
 import numpy as np
 
 from .payoffs import BasePayoff
+from .time_grid import locate_event_indices
 
 
 BARRIER_REVERSE_CONVERTIBLE_V1 = "barrier-reverse-convertible-v1"
@@ -194,7 +195,13 @@ class BarrierReverseConvertiblePayoff(BasePayoff):
         n_steps = paths.shape[1] - 1
         path_times = np.linspace(0.0, T, n_steps + 1)
         count = int(params.get("obs_count", 1))
-        coupon_times = tuple(float(T) * index / count for index in range(1, count + 1))
+        if count < 1 or count > n_steps:
+            raise ValueError("obs_count must be between 1 and the path step count")
+        # This flat-GBM interface receives a uniform grid, so coupon dates snap
+        # to grid points exactly as Phoenix v1 does. Versioned contracts use
+        # build_simulation_time_grid to place exact dates on the grid instead.
+        coupon_indices = np.linspace(0, n_steps, count + 1, dtype=int)[1:]
+        coupon_times = tuple(float(path_times[index]) for index in coupon_indices)
         ledger = self.compute_event_ledger(
             paths=paths,
             params=params,
@@ -232,14 +239,7 @@ class BarrierReverseConvertiblePayoff(BasePayoff):
             or np.any(np.diff(path_times) <= 0.0)
         ):
             raise ValueError("path_times_years must start at zero and increase")
-        coupon_indices = []
-        for coupon_time in coupon_times:
-            index = int(np.searchsorted(path_times, coupon_time))
-            if index >= len(path_times) or not math.isclose(
-                float(path_times[index]), float(coupon_time), abs_tol=1e-12
-            ):
-                raise ValueError("every coupon time must be present in the path grid")
-            coupon_indices.append(index)
+        coupon_indices = locate_event_indices(path_times, coupon_times, label="coupon")
         if not isinstance(prior_knock_in_breached, bool):
             raise ValueError("prior_knock_in_breached must be boolean")
 

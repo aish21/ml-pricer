@@ -12,7 +12,7 @@ from app.services.surrogate_promotion_policy import (
     ShadowPromotionPolicy,
 )
 from src.final.market import EquityMarketSegment, EquityMarketTermStructure
-from src.final import surrogate_shadow_readiness
+from app.jobs import surrogate_shadow_readiness
 
 
 ARTIFACT_ID = f"sha256:{'a' * 64}"

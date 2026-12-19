@@ -174,24 +174,28 @@ class FakeQuoteService:
 
 
 class FakeTreasuryProvider:
-    def __init__(self, curve=None):
+    def __init__(self, curve=None, expected_time=VALUATION_TIME):
         self.curve = curve or make_curve()
+        self.expected_time = expected_time
 
     def get_curve(self, valuation_time):
-        assert valuation_time == VALUATION_TIME
+        assert valuation_time == self.expected_time
         return self.curve
 
 
 class FakeOptionProvider:
-    def __init__(self, cache_hit=False, volatilities=None):
+    def __init__(
+        self, cache_hit=False, volatilities=None, expected_time=VALUATION_TIME
+    ):
         self.cache_hit = cache_hit
         self.volatilities = volatilities
         self.targets = None
+        self.expected_time = expected_time
 
     def get_points(self, symbol, spot, valuation_time, target_tenors):
         assert symbol == "SPY"
         assert spot == 100.0
-        assert valuation_time == VALUATION_TIME
+        assert valuation_time == self.expected_time
         self.targets = tuple(target_tenors)
         return tuple(
             OptionMarketPoint(
@@ -211,14 +215,17 @@ class FakeOptionProvider:
 
 
 class FakeDividendProvider:
-    def __init__(self, cache_hit=False, continuous_yield=0.01):
+    def __init__(
+        self, cache_hit=False, continuous_yield=0.01, expected_time=VALUATION_TIME
+    ):
         self.cache_hit = cache_hit
         self.continuous_yield = continuous_yield
+        self.expected_time = expected_time
 
     def get_yield(self, symbol, spot, valuation_time):
         assert symbol == "SPY"
         assert spot == 100.0
-        assert valuation_time == VALUATION_TIME
+        assert valuation_time == self.expected_time
         return DividendYieldObservation(
             period_start=date(2025, 7, 15),
             period_end=date(2026, 7, 15),
@@ -258,6 +265,35 @@ def test_treasury_provider_selects_latest_non_lookahead_curve_and_caches():
     expected_rate = 2.0 * math.log1p(0.04 / 2.0)
     assert first.continuous_zero_rate(1.0) == pytest.approx(expected_rate)
     assert first.discount_factor(1.0) == pytest.approx(math.exp(-expected_rate))
+
+
+def test_treasury_provider_falls_back_to_previous_year_in_early_january():
+    requested_years = []
+
+    def http_get(url, *, params, **kwargs):
+        year = int(params["field_tdr_date_value"])
+        requested_years.append(year)
+        if year == 2027:
+            return FakeResponse(treasury_xml())
+        return FakeResponse(treasury_xml((1, "2026-12-31", 4.0)))
+
+    provider = TreasuryCurveProvider(
+        TreasuryCurveSettings(max_curve_age_days=10), http_get=http_get
+    )
+
+    curve = provider.get_curve(datetime(2027, 1, 2, 15, 0, tzinfo=timezone.utc))
+
+    assert curve.as_of_date == date(2026, 12, 31)
+    assert requested_years == [2027, 2026]
+
+
+def test_treasury_provider_fails_clearly_when_no_year_has_a_curve():
+    provider = TreasuryCurveProvider(
+        http_get=lambda *args, **kwargs: FakeResponse(treasury_xml())
+    )
+
+    with pytest.raises(ResearchMarketInvalidResponseError, match="no curve"):
+        provider.get_curve(VALUATION_TIME)
 
 
 def test_treasury_provider_retries_transport_errors_and_sanitizes_failure():
@@ -527,6 +563,38 @@ def test_research_calibration_identity_ignores_operational_cache_hits():
 
     assert first.market.term_structure_id == cached.market.term_structure_id
     assert first.calibration["calibration_id"] == cached.calibration["calibration_id"]
+
+
+def test_research_calibration_identity_ignores_the_request_time(tmp_path):
+    from datetime import timedelta
+
+    from app.services.market_snapshot_store import (
+        list_research_market_snapshots,
+        save_research_market_snapshot,
+    )
+
+    def build(clock_time):
+        return ResearchMarketDataService(
+            quote_service=FakeQuoteService(),
+            treasury_provider=FakeTreasuryProvider(expected_time=clock_time),
+            dividend_provider=FakeDividendProvider(expected_time=clock_time),
+            option_provider=FakeOptionProvider(expected_time=clock_time),
+            clock=lambda: clock_time,
+        ).build_term_structure("SPY", "etf", 1.0)
+
+    first = build(VALUATION_TIME)
+    later = build(VALUATION_TIME + timedelta(minutes=5))
+    database = tmp_path / "snapshots.sqlite3"
+    for built in (first, later):
+        save_research_market_snapshot(
+            market=built.market.to_dict(),
+            calibration=built.calibration,
+            db_path=database,
+        )
+
+    assert first.market.term_structure_id != later.market.term_structure_id
+    assert first.calibration["calibration_id"] == later.calibration["calibration_id"]
+    assert len(list_research_market_snapshots(db_path=database)) == 1
 
 
 def test_research_service_rejects_non_usd_or_type_mismatch():

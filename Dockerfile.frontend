@@ -7,17 +7,24 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
     PIP_NO_CACHE_DIR=1
 
+# Deployed default backend. docker-compose overrides this for local stacks;
+# a platform-level API_URL variable takes precedence over both.
+ENV API_URL=https://aish-ml-pricer-backend.up.railway.app
+
 WORKDIR /srv/app
 
 RUN adduser --disabled-password --gecos "" streamuser
 
-COPY pyproject.toml README.md ./
-COPY app ./app
-COPY src ./src
-COPY .streamlit ./.streamlit
-
+COPY requirements/frontend.lock ./requirements/frontend.lock
 RUN python -m pip install --upgrade pip \
-    && python -m pip install ".[frontend]"
+    && python -m pip install --require-hashes --no-deps -r requirements/frontend.lock
+
+COPY pyproject.toml README.md ./
+# The UI talks to the API over HTTP only, so the pricing library (src/) is
+# deliberately not part of this image.
+COPY app ./app
+COPY .streamlit ./.streamlit
+RUN python -m pip install --no-deps .
 
 RUN chown -R streamuser:streamuser /srv/app
 

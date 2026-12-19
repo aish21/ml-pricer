@@ -135,23 +135,31 @@ positive. Rate bounds are enforced by the versioned product validation.
 The shock mapping for Phoenix is:
 `spot_pct` changes `S0`, `vol_abs` changes `sigma`, and `rate_bps` changes `r`.
 
-## Pricing status and legacy model cache
+## Enabling the terminal
 
-`app/services/model_cache.py` remains available for future compatible
-surrogates. Phase 1 does not load the committed legacy artifacts: compatibility
-requires matching contract-version and feature-order metadata.
+The terminal is a trusted-local-network demo and is **off by default**. Both
+`/bb` and `/api/bb` return 404 unless the backend runs with
+`BB_TERMINAL_ENABLED=true`:
+
+```powershell
+$env:BB_TERMINAL_ENABLED="true"; docker compose up --build
+```
+
+Do not enable it on a public deployment: it has no authentication and shows
+recent runs from every user.
+
+## Pricing status
 
 `GET /bb/model-status` shows:
 
 - `REF`: validated Monte Carlo reference pricing is active without a compatible
   surrogate.
 - `READY`: a compatible surrogate is present and enabled.
-- `COLD`: artifacts are present, but the model has not been loaded in this
-  backend process yet.
-- `CACHED`: the model/scaler bundle is loaded in memory.
 - `UNAVAIL`: required artifacts are missing.
 
-The cache is intentionally simple and clears when the backend process restarts.
+The legacy model cache and its `COLD`/`CACHED` column were removed in December
+2026; no compatible legacy artifact was ever loadable. `/api/bb/model-status`
+still emits `LABEL=STATE,-` so the Java ME client's parser is unchanged.
 
 ## Physical BlackBerry Test
 

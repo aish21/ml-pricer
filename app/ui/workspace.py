@@ -1,4 +1,4 @@
-﻿import os
+import os
 from dataclasses import replace
 
 import streamlit as st
@@ -9,10 +9,9 @@ from app.ui.payloads import PricingConfiguration, diagnostic_grids
 from app.ui.results import render_pricing_results
 
 
-API_URL = os.getenv(
-    "API_URL",
-    "https://aish-ml-pricer-backend.up.railway.app",
-)
+# Local runs talk to a local backend. The production URL is set by the
+# deployment (Dockerfile.frontend / platform env), never assumed by code.
+API_URL = os.getenv("API_URL", "http://127.0.0.1:8000")
 
 
 def _initialize_state() -> None:

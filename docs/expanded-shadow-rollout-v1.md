@@ -20,6 +20,17 @@ joblib, LightGBM, or scikit-learn. At load time it checks the registry pin,
 artifact ID, contract version, feature order, tree shape, size limits, runtime
 policy, and SHA-256 checksum.
 
+The artifact ID covers the model but not the rest of the manifest, so the
+registry (schema `expanded-shadow-registry-v2`) also pins `manifest_checksum`:
+the SHA-256 of the manifest's canonical JSON. Editing the feature domain,
+schedule policy or audit record without re-pinning makes the artifact
+`unavailable`. Canonical JSON keeps the check stable across line-ending
+conversion on checkout.
+
+The verification, feature and domain code lives in
+`src/final/expanded_shadow_runtime.py`, so the API and offline research score
+the same verified model with the same features.
+
 ## Rollout controls
 
 Each product has an independent kill switch and sample rate. Defaults are
@@ -49,6 +60,31 @@ inside the numeric training ranges recorded in each runtime manifest. Phoenix v3
 requires evenly spaced observations and a linear autocall step-down. The reverse
 convertible requires evenly spaced coupon dates. Other valid contracts remain
 fully supported by Monte Carlo and are simply excluded from ML evidence.
+
+"Evenly spaced" allows each date to sit up to 7 calendar days or 10% of one
+period (whichever is smaller) from the even grid, with the last date on
+maturity. That admits term-sheet schedules rolled to business days without
+admitting a differently shaped schedule.
+
+## Production-teacher re-audit
+
+The pinned artifacts were audited in expanded experiment v2 on flat markets
+and 64-step labels. `python -m src.final.expanded_shadow_reaudit` scores them
+on 400 fresh cases per product: piecewise curves, the 252-step production grid
+with exact event dates, 16,384 Sobol paths per label, and the runtime tree
+walker. All 400 cases fell inside the runtime domain.
+
+| Product | Original MAE / P95 | Re-audit MAE (95% CI) | Re-audit P95 (95% CI) | Runtime P95 latency |
+| --- | --- | --- | --- | --- |
+| Phoenix v3 | 0.0141 / 0.0385 | 0.0147 (0.0134-0.0161) | 0.0410 (0.0363-0.0468) | 2.7 ms |
+| Reverse convertible | 0.0133 / 0.0352 | 0.0147 (0.0128-0.0168) | 0.0390 (0.0307-0.0466) | 2.8 ms |
+
+The teacher change costs little in point accuracy, but neither artifact clears
+the 0.015 MAE and 0.040 P95 gates once the interval is counted. The largest
+single reverse-convertible error was 0.23. These are shadow-collection
+artifacts and remain so. A successor should be selected on Phase 2 data and
+judged on its upper bounds. The re-audit sets are recorded in the audit ledger
+against these artifact IDs and cannot be reused to tune that successor.
 
 ## Evidence and replay
 
@@ -95,19 +131,19 @@ run fails the workflow instead of being accepted as a complete evidence day.
 Preview the immutable plan without using the network:
 
 ```powershell
-python -m src.final.expanded_shadow_campaign --plan-only
+python -m app.jobs.expanded_shadow_campaign --plan-only
 ```
 
 Run the complete campaign:
 
 ```powershell
-python -m src.final.expanded_shadow_campaign
+python -m app.jobs.expanded_shadow_campaign
 ```
 
 For a smaller operational check, explicitly override the universe:
 
 ```powershell
-python -m src.final.expanded_shadow_campaign `
+python -m app.jobs.expanded_shadow_campaign `
   --underlier SPY:etf `
   --underlier AAPL:equity
 ```
@@ -132,10 +168,20 @@ Each product must independently collect at least 2,000 observations, including
 1,800 successful evaluations backed by at least 4,096 Monte Carlo paths, 10
 symbols, 10 market dates spanning 14 days, a single matching pinned artifact,
 and at least 100
-examples in every required market-regime and payoff-region slice. Live MAE must
-be at most 0.015, P95 absolute error at most 0.040, P95 inference latency at most
-5 ms, mean reference standard error at most 0.010, and the success rate at least
-99.5%.
+examples in every required market-regime and payoff-region slice. The upper
+bound of a 95% bootstrap interval, resampling whole symbols because rows on the
+same underlier are correlated, must be at most 0.015 for live MAE and at most
+0.040 for P95 absolute error. A point estimate that passes while its interval
+straddles the threshold is reported as `ambiguous` and does not pass. P95
+inference latency must be at most 5 ms, mean reference standard error at most
+0.010, and the operational failure rate at most 0.5%.
+
+The failure rate counts only requests inside the trained domain that then
+timed out or errored. Requests outside the trained domain are reported
+separately as `domain_coverage`, which is shown to the reviewer but not gated:
+how much of the campaign the model should cover is a product decision, not an
+accuracy one. The readiness decision always uses the full 100,000-row evidence
+window, including inside the combined evidence endpoint.
 
 Passing every gate produces only `ready_for_human_review`. It leaves
 `runtime_eligible` and `automatic_promotion_permitted` false. A pricing-role

@@ -35,7 +35,7 @@ def test_run_price_selects_price_or_shocked_price():
     assert run_price(scenario_run) == "0.910000"
 
 
-def test_product_rows_show_terminal_cache_states():
+def test_product_rows_show_terminal_states():
     rows = product_rows(
         [
             {
@@ -51,12 +51,11 @@ def test_product_rows_show_terminal_cache_states():
                 "artifacts": {"ready_for_surrogate": False},
             },
         ],
-        {"phoenix": True},
     )
 
     assert "PHOENIX" in rows
     assert "READY" in rows
-    assert "CACHED" in rows
+    assert "CACHED" not in rows
     assert "BARRIER" in rows
     assert "UNAVAIL" in rows
 

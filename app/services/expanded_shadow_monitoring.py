@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+import logging
 import json
 import math
-import os
 import sqlite3
 import uuid
 from contextlib import closing
@@ -14,10 +14,14 @@ from typing import Any, Mapping
 
 import numpy as np
 
+from app import settings
 from app.services.product_registry import REPO_ROOT
 from src.final.barrier_reverse_convertible import BarrierReverseConvertibleV1Contract
+from src.final.evaluation_stats import absolute_error_intervals, gate_with_uncertainty
 from src.final.market import EquityMarketSegment, EquityMarketTermStructure
 from src.final.phoenix_contract import PhoenixSingleV3Contract
+
+logger = logging.getLogger(__name__)
 
 
 SCHEMA_VERSION = "expanded-shadow-observation-v2"
@@ -29,26 +33,26 @@ class ExpandedShadowMonitoringError(RuntimeError):
     pass
 
 
+def expanded_telemetry_enabled() -> bool:
+    """Whether interactive shadow observations should be persisted."""
+    return _enabled()
+
+
 def _enabled() -> bool:
-    return os.getenv(
-        "EXPANDED_SURROGATE_TELEMETRY_ENABLED", "false"
-    ).strip().lower() in {
-        "1",
-        "true",
-        "yes",
-        "on",
-    }
+    return settings.env_flag("EXPANDED_SURROGATE_TELEMETRY_ENABLED", False)
 
 
 def _db_path(configured: Path | None = None) -> Path:
     if configured is not None:
         return Path(configured)
-    return Path(os.getenv("EXPANDED_SURROGATE_TELEMETRY_DB", str(DEFAULT_DB)))
+    return settings.env_path("EXPANDED_SURROGATE_TELEMETRY_DB", DEFAULT_DB)
 
 
 def _max_rows() -> int:
     try:
-        value = int(os.getenv("EXPANDED_SURROGATE_TELEMETRY_MAX_ROWS", "100000"))
+        value = int(
+            settings.env_text("EXPANDED_SURROGATE_TELEMETRY_MAX_ROWS", "100000")
+        )
     except ValueError as exc:
         raise ExpandedShadowMonitoringError(
             "telemetry max rows must be an integer"
@@ -295,6 +299,7 @@ def record_expanded_shadow_observation(
             )
         return cursor.rowcount == 1
     except Exception:
+        logger.warning("expanded shadow telemetry write failed", exc_info=True)
         return False
 
 
@@ -436,24 +441,62 @@ def _slice_counts(rows: list[sqlite3.Row], field: str) -> dict[str, int]:
     return values
 
 
+# Statuses that mean "the model was not asked", as opposed to "the model was
+# asked and failed". They count against domain coverage, not reliability.
+OUT_OF_SCOPE_STATUSES = frozenset({"out_of_domain", "not_applicable"})
+READINESS_BOOTSTRAP_RESAMPLES = 500
+
+
+def _load_rows(limit: int, db_path: Path | None) -> list[sqlite3.Row] | None:
+    if not _db_path(db_path).exists():
+        return None
+    with closing(_connect(db_path)) as connection:
+        return connection.execute(
+            "SELECT * FROM expanded_shadow_observations ORDER BY created_at DESC LIMIT ?",
+            (max(1, min(int(limit), 100_000)),),
+        ).fetchall()
+
+
+def _reliable_rows(rows: list[sqlite3.Row], product_key: str) -> list[sqlite3.Row]:
+    return [
+        row
+        for row in rows
+        if row["product_key"] == product_key
+        and row["status"] == "success"
+        and row["observation_source"] == "out_of_time_campaign"
+        and row["reference_paths"] is not None
+        and int(row["reference_paths"]) >= 4_096
+        and row["absolute_error"] is not None
+    ]
+
+
+def _campaign_reliability(rows: list[sqlite3.Row]) -> dict[str, Any]:
+    """Separate "outside the trained domain" from "failed while in domain"."""
+    total = len(rows)
+    in_scope = [row for row in rows if row["status"] not in OUT_OF_SCOPE_STATUSES]
+    failures = [row for row in in_scope if row["status"] != "success"]
+    return {
+        "requests": total,
+        "in_domain_requests": len(in_scope),
+        "domain_coverage": len(in_scope) / total if total else None,
+        "operational_failures": len(failures),
+        "operational_failure_rate": (
+            len(failures) / len(in_scope) if in_scope else None
+        ),
+    }
+
+
 def get_expanded_shadow_summary(
     limit: int = 5_000, *, db_path: Path | None = None
 ) -> dict[str, Any]:
     limit = max(1, min(int(limit), 100_000))
-    if not _db_path(db_path).exists():
+    rows = _load_rows(limit, db_path)
+    if rows is None:
         return {
             "available": False,
             "reason": "no expanded shadow observations yet",
             "products": {},
         }
-    try:
-        with closing(_connect(db_path)) as connection:
-            rows = connection.execute(
-                "SELECT * FROM expanded_shadow_observations ORDER BY created_at DESC LIMIT ?",
-                (limit,),
-            ).fetchall()
-    except ExpandedShadowMonitoringError:
-        raise
     products: dict[str, Any] = {}
     for key in PRODUCTS:
         product_rows = [row for row in rows if row["product_key"] == key]
@@ -514,12 +557,28 @@ def _check(
     return result
 
 
+def _interval_check(
+    intervals: Mapping[str, Any] | None, metric: str, *, maximum: float
+) -> dict[str, Any]:
+    if not intervals:
+        return {"value": None, "upper_bound": None, "maximum": maximum, "passed": False}
+    gate = gate_with_uncertainty(intervals[metric], maximum)
+    return {
+        "value": gate["estimate"],
+        "upper_bound": gate["upper_bound"],
+        "maximum": maximum,
+        "passed": bool(gate["passed"]),
+        "ambiguous": bool(gate["ambiguous"]),
+    }
+
+
 def get_expanded_shadow_readiness(
     limit: int = 100_000, *, db_path: Path | None = None
 ) -> dict[str, Any]:
     from app.services.expanded_shadow_service import get_expanded_shadow_status
 
     summary = get_expanded_shadow_summary(limit, db_path=db_path)
+    rows = _load_rows(limit, db_path) or []
     runtime_products = get_expanded_shadow_status().get("products") or {}
     decisions: dict[str, Any] = {}
     required_regions = {
@@ -538,9 +597,25 @@ def get_expanded_shadow_readiness(
         reliable = observed.get("reliable_reference") or {}
         regions = observed.get("reliable_payoff_regions") or {}
         regimes = observed.get("reliable_market_regimes") or {}
-        observation_count = int(campaign.get("n_observations") or 0)
-        non_success = observation_count - int(campaign.get("n_success") or 0)
-        failure_rate = non_success / observation_count if observation_count else None
+        campaign_rows = [
+            row
+            for row in rows
+            if row["product_key"] == key
+            and row["observation_source"] == "out_of_time_campaign"
+        ]
+        reliability = _campaign_reliability(campaign_rows)
+        reliable_rows = _reliable_rows(rows, key)
+        intervals = (
+            absolute_error_intervals(
+                [float(row["absolute_error"]) for row in reliable_rows],
+                # Rows on the same underlier share market moves and model
+                # bias, so the symbol is the independent unit.
+                clusters=[str(row["symbol"]) for row in reliable_rows],
+                resamples=READINESS_BOOTSTRAP_RESAMPLES,
+            )
+            if reliable_rows
+            else None
+        )
         artifact_ids = observed.get("campaign_artifact_ids") or []
         current_artifact_id = (runtime_products.get(key) or {}).get("artifact_id")
         checks = {
@@ -557,16 +632,17 @@ def get_expanded_shadow_readiness(
             "pinned_artifact_integrity": _check(
                 int(artifact_ids == [current_artifact_id]), minimum=1
             ),
-            "mae": _check(reliable.get("mae"), maximum=0.015),
-            "p95_absolute_error": _check(
-                reliable.get("p95_absolute_error"), maximum=0.04
+            "mae": _interval_check(intervals, "mae", maximum=0.015),
+            "p95_absolute_error": _interval_check(
+                intervals, "p95_absolute_error", maximum=0.04
             ),
             "mean_reference_standard_error": _check(
                 reliable.get("mean_reference_standard_error"), maximum=0.01
             ),
             "p95_latency_ms": _check(campaign.get("p95_latency_ms"), maximum=5.0),
-            "success_rate": _check(campaign.get("success_rate"), minimum=0.995),
-            "failure_rate": _check(failure_rate, maximum=0.005),
+            "operational_failure_rate": _check(
+                reliability["operational_failure_rate"], maximum=0.005
+            ),
             "market_regime_coverage": _check(
                 min(
                     (
@@ -591,9 +667,17 @@ def get_expanded_shadow_readiness(
             "runtime_eligible": False,
             "automatic_promotion_permitted": False,
             "checks": checks,
+            # Reported, not gated: how much of the campaign the model could
+            # price at all is a product-scope question for the reviewer.
+            "domain_coverage": reliability,
+            "error_intervals": intervals,
         }
     return {
-        "policy_version": "expanded-shadow-readiness-v1",
+        "policy_version": "expanded-shadow-readiness-v2",
+        "accuracy_gate": (
+            "upper bound of a 95% symbol-clustered bootstrap interval "
+            "must clear each error threshold"
+        ),
         "automatic_promotion_permitted": False,
         "products": decisions,
     }

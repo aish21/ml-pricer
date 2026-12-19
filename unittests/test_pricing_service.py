@@ -8,7 +8,6 @@ from src.final.market import (
     EquityMarketTermStructure,
 )
 from src.final.phoenix_contract import PhoenixSingleV2Contract
-from app.services.model_cache import clear_model_cache
 from app.services.pricing_service import (
     InvalidPricingInputError,
     UnsupportedProductError,
@@ -85,13 +84,6 @@ def make_term_structure(segments=None, spot=100.0):
         day_count="ACT/365F",
         source="test-fixture",
     )
-
-
-@pytest.fixture(autouse=True)
-def reset_model_cache():
-    clear_model_cache()
-    yield
-    clear_model_cache()
 
 
 def default_params_for(product):

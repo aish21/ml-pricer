@@ -1,6 +1,5 @@
 import json
 import math
-import os
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -54,6 +53,8 @@ from src.final.surrogate_price_first_contract import (
     PHOENIX_PRICE_FIRST_OUTPUT_NAMES,
 )
 
+from app import settings as settings_module
+from app.services.shadow_runtime import ShadowTimeoutError, run_with_timeout
 from app.services.product_registry import REPO_ROOT
 
 
@@ -89,16 +90,14 @@ class SurrogateSettings:
 
     @classmethod
     def from_env(cls) -> "SurrogateSettings":
-        enabled = os.getenv("PHOENIX_SURROGATE_SHADOW_ENABLED", "false").strip().lower()
-        allow_unapproved = (
-            os.getenv("PHOENIX_SURROGATE_ALLOW_UNAPPROVED", "false").strip().lower()
-        )
         return cls(
-            enabled=enabled in {"1", "true", "yes", "on"},
-            artifact_root=Path(
-                os.getenv("PHOENIX_SURROGATE_DIR", str(DEFAULT_SURROGATE_ROOT))
+            enabled=settings_module.env_flag("PHOENIX_SURROGATE_SHADOW_ENABLED", False),
+            artifact_root=settings_module.env_path(
+                "PHOENIX_SURROGATE_DIR", DEFAULT_SURROGATE_ROOT
             ),
-            allow_unapproved=allow_unapproved in {"1", "true", "yes", "on"},
+            allow_unapproved=settings_module.env_flag(
+                "PHOENIX_SURROGATE_ALLOW_UNAPPROVED", False
+            ),
         )
 
 
@@ -658,6 +657,10 @@ def _validation_metrics(manifest: Mapping[str, Any]) -> dict[str, Any] | None:
     }
 
 
+def _predict_with_outputs(model: Any, features: np.ndarray) -> tuple[float, Any]:
+    return float(model.predict(features)[0]), model.predict_outputs(features)[0]
+
+
 def evaluate_surrogate_shadow(
     *,
     market: EquityMarketTermStructure,
@@ -702,11 +705,24 @@ def evaluate_surrogate_shadow(
             terms=terms,
             contract_reference_spot=contract_reference_spot,
         )
-        prediction = float(bundle.model.predict(features)[0])
-        output_values = bundle.model.predict_outputs(features)[0]
+        prediction, output_values = run_with_timeout(
+            _predict_with_outputs,
+            settings_module.phoenix_surrogate_timeout_ms() / 1_000.0,
+            bundle.model,
+            features,
+        )
         standardized_distances = np.abs(
             (features - bundle.model.feature_mean) / bundle.model.feature_scale
         )
+    except ShadowTimeoutError:
+        return {
+            "status": "timeout",
+            "mode": "shadow-only",
+            "artifact_id": bundle.artifact_id,
+            "target_artifact_id": bundle.artifact_id,
+            "model_version": bundle.manifest["model_version"],
+            "reason": "shadow inference exceeded its latency budget",
+        }
     except (SurrogateContractError, SurrogateModelError) as exc:
         return {
             "status": "error",
