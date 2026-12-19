@@ -43,7 +43,7 @@ from app.services.shadow_runtime import telemetry_writer
 configure_logging()
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="ML Pricer API", version="0.6.0")
+app = FastAPI(title="ML Pricer API", version="0.7.0")
 app.include_router(api_v1_router)
 app.include_router(legacy_router)
 # The BlackBerry terminal is a trusted-LAN demo; BB_TERMINAL_ENABLED opts in.
