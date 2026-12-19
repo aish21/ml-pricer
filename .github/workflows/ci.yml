@@ -27,7 +27,11 @@ jobs:
       - name: Lockfiles match pyproject.toml
         run: |
           python -m pip install uv==0.5.11
+          # Seed the resolver with the committed lock so uv keeps its pins: the
+          # check fails when pyproject.toml and the lock disagree, not whenever
+          # a dependency publishes a new release.
           for extra in api frontend; do
+            grep -v '^#' "requirements/$extra.lock" > "requirements/$extra.lock.check"
             uv pip compile pyproject.toml --extra "$extra" --python-version 3.11 \
               --python-platform x86_64-manylinux_2_28 --generate-hashes --no-header \
               --annotation-style line -q -o "requirements/$extra.lock.check"
