@@ -660,11 +660,12 @@ def _plain_regression_metrics(
 
 def train_phoenix_price_first_candidate(
     dataset: PhoenixHazardDataset,
-    config: PhoenixPriceFirstTrainingConfig = PhoenixPriceFirstTrainingConfig(),
+    config: PhoenixPriceFirstTrainingConfig | None = None,
     *,
     verbose: bool = True,
 ) -> tuple[PhoenixPriceFirstSurrogate, dict[str, Any]]:
     """Fit a price-dominant, masked multi-task candidate on development data."""
+    config = config or PhoenixPriceFirstTrainingConfig()
     base = dataset.base
     if base.metadata.get("dataset_role") != "development":
         raise SurrogateTrainingError(

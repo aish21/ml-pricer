@@ -870,17 +870,17 @@ def _repeated_group_validation(
                 dataset.label_standard_error[mask],
             )
 
-            def worst_mae(labels: np.ndarray) -> float:
+            def worst_mae(labels: np.ndarray, fold_mask: np.ndarray) -> float:
                 return max(
                     float(
                         np.mean(
                             np.abs(
-                                predictions[mask & (labels == label)]
-                                - dataset.y[mask & (labels == label)]
+                                predictions[fold_mask & (labels == label)]
+                                - dataset.y[fold_mask & (labels == label)]
                             )
                         )
                     )
-                    for label in np.unique(labels[mask])
+                    for label in np.unique(labels[fold_mask])
                 )
 
             joint_labels = np.asarray(
@@ -892,9 +892,9 @@ def _repeated_group_validation(
                     )
                 ]
             )
-            worst_regime = worst_mae(dataset.regime_names)
-            worst_moneyness = worst_mae(dataset.moneyness_region_names)
-            worst_joint = worst_mae(joint_labels)
+            worst_regime = worst_mae(dataset.regime_names, mask)
+            worst_moneyness = worst_mae(dataset.moneyness_region_names, mask)
+            worst_joint = worst_mae(joint_labels, mask)
             score = (
                 base["mae"]
                 + config.selection_worst_regime_weight * worst_regime

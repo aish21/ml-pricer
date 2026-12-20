@@ -9,7 +9,6 @@ step integrates and monitors it.
 import argparse
 import hashlib
 import json
-import math
 import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
