@@ -707,7 +707,7 @@ def _sample_brc_case(
     )
 
 
-def _sample_case(
+def sample_case(
     product_key: str,
     random: np.random.Generator,
     *,
@@ -1078,7 +1078,7 @@ def _load_cached_labels(
     return None
 
 
-def _dataset(
+def build_dataset(
     product_key: str,
     *,
     role: str,
@@ -1137,7 +1137,7 @@ def _dataset(
         random=random,
     )
     cases = [
-        _sample_case(
+        sample_case(
             product_key,
             random,
             case_index=index,
@@ -1180,7 +1180,7 @@ def _dataset(
     )
 
 
-def _save_dataset(dataset: Phase2Dataset, output_root: Path) -> dict[str, Any]:
+def save_dataset(dataset: Phase2Dataset, output_root: Path) -> dict[str, Any]:
     directory = output_root / dataset.product_key / "datasets"
     directory.mkdir(parents=True, exist_ok=True)
     stem = f"{dataset.role}-{dataset.dataset_id.removeprefix('sha256:')}"
@@ -1242,7 +1242,7 @@ def _save_dataset(dataset: Phase2Dataset, output_root: Path) -> dict[str, Any]:
     }
 
 
-def _balanced_l1_parameters(config: Phase2Config) -> dict[str, Any]:
+def balanced_l1_parameters(config: Phase2Config) -> dict[str, Any]:
     return {
         "objective": "regression_l1",
         "learning_rate": 0.025,
@@ -1301,7 +1301,7 @@ def _metrics(
     }
 
 
-def _sliced_metrics(
+def sliced_metrics(
     dataset: Phase2Dataset,
     predictions: np.ndarray,
 ) -> dict[str, Any]:
@@ -1445,7 +1445,7 @@ def _run_product(
     audit_ledger_path: Path,
 ) -> dict[str, Any]:
     LOGGER.info("Starting Phase 2 experiment for %s", product_key)
-    development = _dataset(
+    development = build_dataset(
         product_key,
         role="development",
         samples=config.development_samples,
@@ -1456,8 +1456,8 @@ def _run_product(
         label_seed=config.seed + product_offset + 10_001,
         output_root=output_root,
     )
-    stored_datasets = {development.role: _save_dataset(development, output_root)}
-    validation = _dataset(
+    stored_datasets = {development.role: save_dataset(development, output_root)}
+    validation = build_dataset(
         product_key,
         role="validation",
         samples=config.validation_samples,
@@ -1468,8 +1468,8 @@ def _run_product(
         label_seed=config.seed + product_offset + 30_001,
         output_root=output_root,
     )
-    stored_datasets[validation.role] = _save_dataset(validation, output_root)
-    evaluation = _dataset(
+    stored_datasets[validation.role] = save_dataset(validation, output_root)
+    evaluation = build_dataset(
         product_key,
         role="evaluation",
         samples=config.evaluation_samples,
@@ -1480,8 +1480,8 @@ def _run_product(
         label_seed=config.seed + product_offset + 60_001,
         output_root=output_root,
     )
-    stored_datasets[evaluation.role] = _save_dataset(evaluation, output_root)
-    audit = _dataset(
+    stored_datasets[evaluation.role] = save_dataset(evaluation, output_root)
+    audit = build_dataset(
         product_key,
         role="audit",
         samples=config.audit_samples,
@@ -1492,9 +1492,9 @@ def _run_product(
         label_seed=config.seed + product_offset + 90_001,
         output_root=output_root,
     )
-    stored_datasets[audit.role] = _save_dataset(audit, output_root)
+    stored_datasets[audit.role] = save_dataset(audit, output_root)
 
-    parameters = _balanced_l1_parameters(config)
+    parameters = balanced_l1_parameters(config)
     LOGGER.info("Training fixed flat and curve-aware ablation for %s", product_key)
     flat_control = LGBMRegressor(**parameters)
     flat_control.fit(development.flat_features, development.labels)
@@ -1524,7 +1524,7 @@ def _run_product(
                 "Predictions outside the incumbent domain are research "
                 "extrapolations and would fail closed in shadow runtime."
             ),
-            "validation": _sliced_metrics(
+            "validation": sliced_metrics(
                 validation,
                 _predict(incumbent, validation.flat_features),
             ),
@@ -1535,7 +1535,7 @@ def _run_product(
     ):
         validation_features = getattr(validation, feature_name)
         comparisons[name] = {
-            "validation": _sliced_metrics(
+            "validation": sliced_metrics(
                 validation,
                 _predict(model, validation_features),
             ),
@@ -1546,7 +1546,7 @@ def _run_product(
     # held-out evaluation set. Only the validation-selected candidate ever
     # sees the sealed audit, and the ledger refuses any other candidate.
     if incumbent is not None:
-        comparisons["incumbent_v2_extrapolation"]["evaluation"] = _sliced_metrics(
+        comparisons["incumbent_v2_extrapolation"]["evaluation"] = sliced_metrics(
             evaluation,
             _predict(incumbent, evaluation.flat_features),
         )
@@ -1558,7 +1558,7 @@ def _run_product(
         evaluation_features = getattr(evaluation, feature_name)
         comparisons[name].update(
             {
-                "evaluation": _sliced_metrics(
+                "evaluation": sliced_metrics(
                     evaluation,
                     _predict(model, evaluation_features),
                 ),
@@ -1578,7 +1578,7 @@ def _run_product(
         ledger_path=audit_ledger_path,
     )
     audit_predictions = _predict(selected_model, getattr(audit, selected_features))
-    comparisons[selected_name]["audit"] = _sliced_metrics(audit, audit_predictions)
+    comparisons[selected_name]["audit"] = sliced_metrics(audit, audit_predictions)
     audit_intervals = absolute_error_intervals(
         np.abs(audit_predictions - audit.labels),
         seed=config.seed,

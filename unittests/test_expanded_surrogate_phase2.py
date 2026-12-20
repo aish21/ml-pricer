@@ -15,7 +15,7 @@ from src.final.expanded_surrogate_phase2 import (
     ExpandedSurrogatePhase2Error,
     Phase2Config,
     _allocate_regimes,
-    _dataset,
+    build_dataset,
     _flat_phoenix_features,
     curve_feature_order_for,
     run_phase2_experiment,
@@ -151,7 +151,7 @@ def test_phase2_dataset_is_reproducible_and_stratified():
         label_replications=2,
         trees=5,
     )
-    first = _dataset(
+    first = build_dataset(
         "phoenix_v3",
         role="development",
         samples=12,
@@ -161,7 +161,7 @@ def test_phase2_dataset_is_reproducible_and_stratified():
         dataset_seed=101,
         label_seed=202,
     )
-    second = _dataset(
+    second = build_dataset(
         "phoenix_v3",
         role="development",
         samples=12,
