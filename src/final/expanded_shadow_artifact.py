@@ -67,7 +67,7 @@ PRODUCTS = {
 }
 
 
-def _canonical_bytes(value: Any) -> bytes:
+def canonical_bytes(value: Any) -> bytes:
     return json.dumps(value, sort_keys=True, separators=(",", ":")).encode("utf-8")
 
 
@@ -75,7 +75,7 @@ def _sha256(data: bytes) -> str:
     return f"sha256:{hashlib.sha256(data).hexdigest()}"
 
 
-def _compact_node(node: dict[str, Any]) -> dict[str, Any]:
+def compact_tree(node: dict[str, Any]) -> dict[str, Any]:
     if "leaf_value" in node:
         return {"leaf": float(node["leaf_value"])}
     if node.get("decision_type") != "<=":
@@ -86,8 +86,8 @@ def _compact_node(node: dict[str, Any]) -> dict[str, Any]:
         "feature": int(node["split_feature"]),
         "threshold": float(node["threshold"]),
         "default_left": bool(node["default_left"]),
-        "left": _compact_node(node["left_child"]),
-        "right": _compact_node(node["right_child"]),
+        "left": compact_tree(node["left_child"]),
+        "right": compact_tree(node["right_child"]),
     }
 
 
@@ -139,9 +139,9 @@ def package_product(
         "product_key": product_key,
         "contract_version": policy["contract_version"],
         "feature_order": feature_order,
-        "trees": [_compact_node(item["tree_structure"]) for item in dump["tree_info"]],
+        "trees": [compact_tree(item["tree_structure"]) for item in dump["tree_info"]],
     }
-    model_bytes = _canonical_bytes(payload)
+    model_bytes = canonical_bytes(payload)
     model_checksum = _sha256(model_bytes)
 
     rng = np.random.default_rng(20260722)
@@ -153,7 +153,7 @@ def package_product(
         raise ValueError(f"{product_key}: runtime export failed prediction parity")
 
     artifact_id = _sha256(
-        _canonical_bytes(
+        canonical_bytes(
             {
                 "schema_version": ARTIFACT_SCHEMA,
                 "experiment_id": policy["experiment_id"],
@@ -213,7 +213,7 @@ def package_all(output_root: Path = OUTPUT_ROOT) -> dict[str, Any]:
                 "contract_version": value["contract_version"],
                 # The artifact ID covers the model, not the manifest's domain,
                 # schedule policy or audit record. Pin those separately.
-                "manifest_checksum": _sha256(_canonical_bytes(value)),
+                "manifest_checksum": _sha256(canonical_bytes(value)),
             }
             for key, value in artifacts.items()
         },

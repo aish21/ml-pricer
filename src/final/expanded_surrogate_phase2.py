@@ -321,17 +321,36 @@ def _even_schedule(maturity: float, count: int) -> tuple[float, ...]:
     return tuple(values)
 
 
+def _validated_regime_weights(
+    regime_weights: Mapping[str, float] | None,
+) -> dict[str, float]:
+    """Extended-regime mixture weights; the Phase 2 mixture by default."""
+    if regime_weights is None:
+        return dict(EXTENDED_REGIME_WEIGHTS)
+    weights = {name: float(value) for name, value in regime_weights.items()}
+    if (
+        not weights
+        or not set(weights) <= set(EXTENDED_REGIME_WEIGHTS)
+        or any(not 0.0 < value <= 1.0 for value in weights.values())
+        or not math.isclose(sum(weights.values()), 1.0, abs_tol=1e-12)
+    ):
+        raise ExpandedSurrogatePhase2Error(
+            "regime weights must be positive extended regimes summing to one"
+        )
+    return weights
+
+
 def _allocate_regimes(
     samples: int,
     *,
     extended_fraction: float,
     random: np.random.Generator,
+    regime_weights: Mapping[str, float] = EXTENDED_REGIME_WEIGHTS,
 ) -> tuple[str, ...]:
     extended_samples = int(round(samples * extended_fraction))
     core_samples = samples - extended_samples
     weighted_counts = {
-        name: extended_samples * weight
-        for name, weight in EXTENDED_REGIME_WEIGHTS.items()
+        name: extended_samples * weight for name, weight in regime_weights.items()
     }
     counts = {name: int(math.floor(value)) for name, value in weighted_counts.items()}
     remainder = extended_samples - sum(counts.values())
@@ -339,14 +358,14 @@ def _allocate_regimes(
         weighted_counts,
         key=lambda name: (
             weighted_counts[name] - counts[name],
-            EXTENDED_REGIME_WEIGHTS[name],
+            regime_weights[name],
         ),
         reverse=True,
     )
     for name in priority[:remainder]:
         counts[name] += 1
     regimes = ["core"] * core_samples
-    for name in EXTENDED_REGIME_WEIGHTS:
+    for name in regime_weights:
         regimes.extend([name] * counts[name])
     random.shuffle(regimes)
     return tuple(regimes)
@@ -751,6 +770,7 @@ def _dataset_metadata(
     config: Phase2Config,
     dataset_seed: int,
     label_seed: int,
+    regime_weights: Mapping[str, float],
 ) -> dict[str, Any]:
     return {
         "schema_version": EXPERIMENT_VERSION,
@@ -773,7 +793,7 @@ def _dataset_metadata(
         "flat_feature_order": list(flat_feature_order_for(product_key)),
         "curve_feature_order": list(curve_feature_order_for(product_key)),
         "extended_fraction": extended_fraction,
-        "extended_regime_weights": EXTENDED_REGIME_WEIGHTS,
+        "extended_regime_weights": dict(regime_weights),
         "barrier_focus_probability": config.barrier_focus_probability,
         "expanded_market_domain": {
             name: list(bounds) for name, bounds in EXPANDED_MARKET_DOMAIN.items()
@@ -978,6 +998,8 @@ def _cache_matches(
     )
     if any(manifest.get(name) != expected.get(name) for name in exact_fields):
         return False
+    if manifest.get("extended_regime_weights") != expected["extended_regime_weights"]:
+        return False
     return math.isclose(
         float(
             manifest.get(
@@ -1089,7 +1111,9 @@ def build_dataset(
     dataset_seed: int,
     label_seed: int,
     output_root: Path | None = None,
+    regime_weights: Mapping[str, float] | None = None,
 ) -> Phase2Dataset:
+    weights = _validated_regime_weights(regime_weights)
     metadata = _dataset_metadata(
         product_key,
         role=role,
@@ -1099,6 +1123,7 @@ def build_dataset(
         config=config,
         dataset_seed=dataset_seed,
         label_seed=label_seed,
+        regime_weights=weights,
     )
     cached = (
         _load_cached_labels(
@@ -1135,6 +1160,7 @@ def build_dataset(
         samples,
         extended_fraction=extended_fraction,
         random=random,
+        regime_weights=weights,
     )
     cases = [
         sample_case(

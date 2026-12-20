@@ -34,6 +34,8 @@ SUPPORTED_PRODUCTS = {
 # One entry per artifact directory; a changed file replaces only its own entry.
 _CACHE: dict[tuple[Any, ...], "SafeTreeModel"] = {}
 _CACHE_MAX_ENTRIES = 16
+# Largest uncompressed tree payload the loader accepts.
+MAX_MODEL_BYTES = 32_000_000
 _CACHE_LOCK = Lock()
 
 
@@ -220,11 +222,11 @@ def load_pinned_model(product_key: str, artifact_root: Path) -> SafeTreeModel:
         raise ExpandedShadowArtifactError("shadow artifact identity checksum mismatch")
     try:
         with gzip.open(model_path, "rb") as handle:
-            model_bytes = handle.read(32_000_001)
+            model_bytes = handle.read(MAX_MODEL_BYTES + 1)
     except (OSError, EOFError) as exc:
         raise ExpandedShadowArtifactError("shadow model is unreadable") from exc
     if (
-        len(model_bytes) > 32_000_000
+        len(model_bytes) > MAX_MODEL_BYTES
         or _sha256(model_bytes) != manifest["model_checksum"]
     ):
         raise ExpandedShadowArtifactError("shadow model checksum mismatch")

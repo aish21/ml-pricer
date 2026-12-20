@@ -14,7 +14,6 @@ import logging
 import os
 import time
 import warnings
-from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict, dataclass, replace
 from datetime import datetime, timezone
 from pathlib import Path
@@ -26,12 +25,11 @@ from scipy.optimize import OptimizeWarning, curve_fit
 
 from src.final.atomic_io import write_json_atomic
 from src.final.evaluation_stats import bootstrap_interval, mean_statistic
+from src.final.surrogate_datasets import DatasetSpec, build_datasets, derive_seed
 from src.final.expanded_surrogate_phase2 import (
     Phase2Config,
     Phase2Dataset,
     balanced_l1_parameters,
-    build_dataset,
-    save_dataset,
     sliced_metrics,
 )
 
@@ -134,17 +132,11 @@ def budget_splits(config: DiagnosisConfig) -> list[tuple[int, int]]:
 
 
 def _seed(*keys: int) -> int:
-    sequence = np.random.SeedSequence([STUDY_SEED, *keys])
-    return int(sequence.generate_state(1, dtype=np.uint32)[0])
+    return derive_seed(STUDY_SEED, *keys)
 
 
-def _build(
-    product_key: str,
-    chunk: int | None,
-    config: DiagnosisConfig,
-    output_root: Path,
-) -> Phase2Dataset:
-    """Load or label one training-pool chunk, or the test set when chunk is None."""
+def _spec(product_key: str, chunk: int | None, config: DiagnosisConfig) -> DatasetSpec:
+    """One training-pool chunk, or the test set when chunk is None."""
     phase2 = _phase2_config(config)
     product = PRODUCTS.index(product_key)
     if chunk is None:
@@ -157,19 +149,16 @@ def _build(
         role, samples = "development", config.chunk_samples
         paths = config.pool_paths_per_replication
         extended = phase2.development_extended_fraction
-    dataset = build_dataset(
-        product_key,
+    return DatasetSpec(
+        product_key=product_key,
         role=role,
         samples=samples,
         paths_per_replication=paths,
+        label_replications=config.label_replications,
         extended_fraction=extended,
-        config=phase2,
         dataset_seed=_seed(product, role_code, part, 0),
         label_seed=_seed(product, role_code, part, 1),
-        output_root=output_root,
     )
-    save_dataset(dataset, output_root)
-    return dataset
 
 
 def _build_all(
@@ -183,19 +172,8 @@ def _build_all(
         for product in products
         for chunk in (*range(config.pool_chunks), None)
     ]
-    if workers == 1:
-        datasets = [_build(p, c, config, output_root) for p, c in tasks]
-    else:
-        with ProcessPoolExecutor(max_workers=workers) as executor:
-            datasets = list(
-                executor.map(
-                    _build,
-                    [product for product, _ in tasks],
-                    [chunk for _, chunk in tasks],
-                    [config] * len(tasks),
-                    [output_root] * len(tasks),
-                )
-            )
+    specs = [_spec(product, chunk, config) for product, chunk in tasks]
+    datasets = build_datasets(specs, _phase2_config(config), output_root, workers)
     return dict(zip(tasks, datasets))
 
 
