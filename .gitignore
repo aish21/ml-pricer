@@ -55,6 +55,7 @@ data/expanded_shadow_campaigns/
 data/expanded_surrogate_phase1/
 data/expanded_surrogate_phase2/
 data/surrogate_error_diagnosis/
+data/expanded_surrogate_phase3/
 .tmp/
 
 # Generated model artifacts and legacy research outputs
