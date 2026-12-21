@@ -620,6 +620,38 @@ def _flat_brc_features(
     )
 
 
+def curve_feature_values(
+    market: EquityMarketTermStructure,
+    contract: ExpandedContract,
+) -> np.ndarray:
+    """The curve-aware model inputs for one case: flat terms, then the curve."""
+    if isinstance(contract, PhoenixSingleV3Contract):
+        flat = _flat_phoenix_features(market, contract)
+    else:
+        flat = _flat_brc_features(market, contract)
+    return np.concatenate([flat, term_structure_feature_values(market, contract)])
+
+
+def _case(
+    product_key: str,
+    market: EquityMarketTermStructure,
+    contract: ExpandedContract,
+    market_regime: str,
+) -> Phase2Case:
+    features = curve_feature_values(market, contract)
+    return Phase2Case(
+        product_key=product_key,
+        market=market,
+        contract=contract,
+        flat_features=features[: len(flat_feature_order_for(product_key))],
+        curve_features=features,
+        market_regime=market_regime,
+        incumbent_market_domain=_is_in_incumbent_market_domain(
+            market, contract.maturity_years
+        ),
+    )
+
+
 def _sample_phoenix_case(
     random: np.random.Generator,
     *,
@@ -665,18 +697,7 @@ def _sample_phoenix_case(
         symbol=f"PHASE2-PHX-{case_index:06d}",
         regime=market_regime,
     )
-    flat = _flat_phoenix_features(market, contract)
-    return Phase2Case(
-        product_key="phoenix_v3",
-        market=market,
-        contract=contract,
-        flat_features=flat,
-        curve_features=np.concatenate(
-            [flat, term_structure_feature_values(market, contract)]
-        ),
-        market_regime=market_regime,
-        incumbent_market_domain=_is_in_incumbent_market_domain(market, maturity),
-    )
+    return _case("phoenix_v3", market, contract, market_regime)
 
 
 def _sample_brc_case(
@@ -712,18 +733,7 @@ def _sample_brc_case(
         symbol=f"PHASE2-BRC-{case_index:06d}",
         regime=market_regime,
     )
-    flat = _flat_brc_features(market, contract)
-    return Phase2Case(
-        product_key="barrier_reverse_convertible",
-        market=market,
-        contract=contract,
-        flat_features=flat,
-        curve_features=np.concatenate(
-            [flat, term_structure_feature_values(market, contract)]
-        ),
-        market_regime=market_regime,
-        incumbent_market_domain=_is_in_incumbent_market_domain(market, maturity),
-    )
+    return _case("barrier_reverse_convertible", market, contract, market_regime)
 
 
 def sample_case(
@@ -949,7 +959,7 @@ def _contract_from_payload(
     raise ExpandedSurrogatePhase2Error("unknown product")
 
 
-def _case_from_payloads(
+def case_from_payloads(
     product_key: str,
     *,
     market_payload: str,
@@ -958,24 +968,7 @@ def _case_from_payloads(
 ) -> Phase2Case:
     market = _market_from_payload(json.loads(market_payload))
     contract = _contract_from_payload(product_key, json.loads(contract_payload))
-    if isinstance(contract, PhoenixSingleV3Contract):
-        flat = _flat_phoenix_features(market, contract)
-    else:
-        flat = _flat_brc_features(market, contract)
-    return Phase2Case(
-        product_key=product_key,
-        market=market,
-        contract=contract,
-        flat_features=flat,
-        curve_features=np.concatenate(
-            [flat, term_structure_feature_values(market, contract)]
-        ),
-        market_regime=market_regime,
-        incumbent_market_domain=_is_in_incumbent_market_domain(
-            market,
-            contract.maturity_years,
-        ),
-    )
+    return _case(product_key, market, contract, market_regime)
 
 
 def _cache_matches(
@@ -1042,7 +1035,7 @@ def _load_cached_labels(
             )
             regimes = tuple(str(value) for value in stored["market_regimes"])
             cases = [
-                _case_from_payloads(
+                case_from_payloads(
                     product_key,
                     market_payload=market_payload,
                     contract_payload=contract_payload,

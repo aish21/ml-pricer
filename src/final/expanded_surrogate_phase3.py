@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 import numpy as np
-from lightgbm import LGBMRegressor
+from lightgbm import Booster, LGBMRegressor
 
 from src.final.atomic_io import write_json_atomic
 from src.final.audit_ledger import DEFAULT_AUDIT_LEDGER, open_sealed_audit
@@ -204,11 +204,13 @@ def _validation_summary(metrics: Mapping[str, Any]) -> dict[str, Any]:
     return summary
 
 
-def _export(model: LGBMRegressor, product_key: str) -> tuple[SafeTreeModel, bytes]:
+def export_serving_model(
+    booster: Booster, product_key: str
+) -> tuple[SafeTreeModel, bytes]:
     """The trees as production would load them, and their canonical payload."""
     trees = tuple(
         compact_tree(item["tree_structure"])
-        for item in model.booster_.dump_model()["tree_info"]
+        for item in booster.dump_model()["tree_info"]
     )
     serving = SafeTreeModel(
         product_key=product_key,
@@ -293,7 +295,8 @@ def _fit(
     predictions = model.predict(validation.curve_features)
     # Exported trees are large Python objects: measure them, then let them go.
     profile = _serving_profile(
-        *_export(model, product_key), validation.curve_features[: config.latency_rows]
+        *export_serving_model(model.booster_, product_key),
+        validation.curve_features[: config.latency_rows],
     )
     return _Fit(
         arm=arm,
@@ -383,7 +386,7 @@ def _audit(
         ledger_path=ledger_path,
     )
     predictions = selected.model.predict(audit.curve_features)
-    serving, _ = _export(selected.model, product_key)
+    serving, _ = export_serving_model(selected.model.booster_, product_key)
     parity = max(
         abs(serving.predict(row) - expected)
         for row, expected in zip(
