@@ -1,0 +1,1778 @@
+{
+  "config": {
+    "batch_repeats": 3,
+    "bootstrap_resamples": 2000,
+    "evaluation_samples": 1000,
+    "pseudo_random_budgets": [
+      125,
+      250,
+      500,
+      1000,
+      2000,
+      4000,
+      8000,
+      16000
+    ],
+    "quasi_monte_carlo_budgets": [
+      128,
+      256,
+      512,
+      1024,
+      2048,
+      4096,
+      8192,
+      16384
+    ],
+    "reference_paths_per_replication": 4096,
+    "reference_replications": 16,
+    "timing_cases": 200
+  },
+  "created_at": "2026-12-21T08:38:53.320632+00:00",
+  "design_doc": "docs/surrogate-vs-monte-carlo-v1.md",
+  "duration_seconds": {
+    "references_and_estimates": 1526.7576996000716,
+    "timing_and_analysis": 310.29171659995336
+  },
+  "machine": {
+    "cpu_count": 12,
+    "platform": "Windows-11-10.0.26300-SP0",
+    "processor": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD"
+  },
+  "phase3_report": "final/research_candidates/expanded_surrogate_phase3.json",
+  "products": {
+    "barrier_reverse_convertible": {
+      "c1_production_default": {
+        "paired_mae_difference": {
+          "confidence": 0.95,
+          "estimate": -0.0021783720220992613,
+          "high": -0.0018373520358221844,
+          "independent_units": 1000,
+          "low": -0.0025173954947179545,
+          "method": "iid_percentile_bootstrap",
+          "observations": 1000,
+          "resamples": 2000
+        },
+        "paths": 2000,
+        "reading": "monte_carlo_more_accurate"
+      },
+      "monte_carlo": {
+        "pseudo_random": {
+          "budgets": [
+            {
+              "accuracy": {
+                "mae": {
+                  "confidence": 0.95,
+                  "estimate": 0.01295109243387611,
+                  "high": 0.013783985481721746,
+                  "independent_units": 1000,
+                  "low": 0.012170104468726557,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                },
+                "mae_by_regime": {
+                  "core": 0.01060017848693592,
+                  "extended": 0.015302006380816297,
+                  "high_dividend": 0.011599224451005764,
+                  "high_volatility": 0.01809494546541353,
+                  "joint_high_volatility_dividend": 0.01975147122517134,
+                  "rate_tail_low_volatility": 0.0022635427560660924
+                },
+                "p95_absolute_error": {
+                  "confidence": 0.95,
+                  "estimate": 0.037934218590695935,
+                  "high": 0.04072689090733095,
+                  "independent_units": 1000,
+                  "low": 0.035112377440318795,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                }
+              },
+              "paired_mae_difference": {
+                "confidence": 0.95,
+                "estimate": 0.007671317313629537,
+                "high": 0.008532376453045117,
+                "independent_units": 1000,
+                "low": 0.006863619321921769,
+                "method": "iid_percentile_bootstrap",
+                "observations": 1000,
+                "resamples": 2000
+              },
+              "paths": 125,
+              "reading": "surrogate_more_accurate",
+              "time_ms": {
+                "p50": 1.9534500315785408,
+                "p95": 2.6140599802602074
+              }
+            },
+            {
+              "accuracy": {
+                "mae": {
+                  "confidence": 0.95,
+                  "estimate": 0.008953433832932749,
+                  "high": 0.009519749349313858,
+                  "independent_units": 1000,
+                  "low": 0.008398902306011927,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                },
+                "mae_by_regime": {
+                  "core": 0.007220076914698884,
+                  "extended": 0.010686790751166611,
+                  "high_dividend": 0.006995902551822416,
+                  "high_volatility": 0.013547635874453378,
+                  "joint_high_volatility_dividend": 0.01331072111330796,
+                  "rate_tail_low_volatility": 0.0019108048510266796
+                },
+                "p95_absolute_error": {
+                  "confidence": 0.95,
+                  "estimate": 0.02715383453729916,
+                  "high": 0.029581479077822603,
+                  "independent_units": 1000,
+                  "low": 0.024804137922680273,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                }
+              },
+              "paired_mae_difference": {
+                "confidence": 0.95,
+                "estimate": 0.0036736587126861777,
+                "high": 0.00427741061972076,
+                "independent_units": 1000,
+                "low": 0.003046548574373942,
+                "method": "iid_percentile_bootstrap",
+                "observations": 1000,
+                "resamples": 2000
+              },
+              "paths": 250,
+              "reading": "surrogate_more_accurate",
+              "time_ms": {
+                "p50": 2.5668999878689647,
+                "p95": 3.465205070096999
+              }
+            },
+            {
+              "accuracy": {
+                "mae": {
+                  "confidence": 0.95,
+                  "estimate": 0.006106305251358041,
+                  "high": 0.006504596314071265,
+                  "independent_units": 1000,
+                  "low": 0.005734165915517618,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                },
+                "mae_by_regime": {
+                  "core": 0.004766025943848325,
+                  "extended": 0.0074465845588677585,
+                  "high_dividend": 0.005779186142425174,
+                  "high_volatility": 0.008925488076866822,
+                  "joint_high_volatility_dividend": 0.009121632651998866,
+                  "rate_tail_low_volatility": 0.0015118462951501988
+                },
+                "p95_absolute_error": {
+                  "confidence": 0.95,
+                  "estimate": 0.017847873498564346,
+                  "high": 0.0195379601249408,
+                  "independent_units": 1000,
+                  "low": 0.016774092764585212,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                }
+              },
+              "paired_mae_difference": {
+                "confidence": 0.95,
+                "estimate": 0.0008265301311114705,
+                "high": 0.0013122827204022506,
+                "independent_units": 1000,
+                "low": 0.00035366620837802023,
+                "method": "iid_percentile_bootstrap",
+                "observations": 1000,
+                "resamples": 2000
+              },
+              "paths": 500,
+              "reading": "surrogate_more_accurate",
+              "time_ms": {
+                "p50": 4.218249989207834,
+                "p95": 6.100149994017556
+              }
+            },
+            {
+              "accuracy": {
+                "mae": {
+                  "confidence": 0.95,
+                  "estimate": 0.0042714721936195485,
+                  "high": 0.004525633411053607,
+                  "independent_units": 1000,
+                  "low": 0.004021430820855855,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                },
+                "mae_by_regime": {
+                  "core": 0.0035467913854803483,
+                  "extended": 0.004996153001758747,
+                  "high_dividend": 0.004023846138526291,
+                  "high_volatility": 0.006072399948736798,
+                  "joint_high_volatility_dividend": 0.005865763197626219,
+                  "rate_tail_low_volatility": 0.0009479068822590064
+                },
+                "p95_absolute_error": {
+                  "confidence": 0.95,
+                  "estimate": 0.01284024256341753,
+                  "high": 0.013695137467930404,
+                  "independent_units": 1000,
+                  "low": 0.011804429684243016,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                }
+              },
+              "paired_mae_difference": {
+                "confidence": 0.95,
+                "estimate": -0.0010083029266270234,
+                "high": -0.0006320449518474163,
+                "independent_units": 1000,
+                "low": -0.0013960548856981868,
+                "method": "iid_percentile_bootstrap",
+                "observations": 1000,
+                "resamples": 2000
+              },
+              "paths": 1000,
+              "reading": "monte_carlo_more_accurate",
+              "time_ms": {
+                "p50": 7.553350063972175,
+                "p95": 8.945415029302236
+              }
+            },
+            {
+              "accuracy": {
+                "mae": {
+                  "confidence": 0.95,
+                  "estimate": 0.00310140309814731,
+                  "high": 0.0032934718301264785,
+                  "independent_units": 1000,
+                  "low": 0.002913323179412071,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                },
+                "mae_by_regime": {
+                  "core": 0.0026006649482367057,
+                  "extended": 0.0036021412480579146,
+                  "high_dividend": 0.0026294299516517235,
+                  "high_volatility": 0.004380753158164322,
+                  "joint_high_volatility_dividend": 0.004576800059270198,
+                  "rate_tail_low_volatility": 0.00048282482061705155
+                },
+                "p95_absolute_error": {
+                  "confidence": 0.95,
+                  "estimate": 0.009353302408922385,
+                  "high": 0.010034413938585065,
+                  "independent_units": 1000,
+                  "low": 0.008852021863173824,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                }
+              },
+              "paired_mae_difference": {
+                "confidence": 0.95,
+                "estimate": -0.0021783720220992613,
+                "high": -0.0018373520358221844,
+                "independent_units": 1000,
+                "low": -0.0025173954947179545,
+                "method": "iid_percentile_bootstrap",
+                "observations": 1000,
+                "resamples": 2000
+              },
+              "paths": 2000,
+              "reading": "monte_carlo_more_accurate",
+              "time_ms": {
+                "p50": 13.853149954229593,
+                "p95": 15.431584999896579
+              }
+            },
+            {
+              "accuracy": {
+                "mae": {
+                  "confidence": 0.95,
+                  "estimate": 0.002176065234449223,
+                  "high": 0.0023053961234949403,
+                  "independent_units": 1000,
+                  "low": 0.002051809841650651,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                },
+                "mae_by_regime": {
+                  "core": 0.0017286724666740535,
+                  "extended": 0.002623458002224393,
+                  "high_dividend": 0.002051088886780364,
+                  "high_volatility": 0.0031863136144962213,
+                  "joint_high_volatility_dividend": 0.003178757611776773,
+                  "rate_tail_low_volatility": 0.00041470931786620203
+                },
+                "p95_absolute_error": {
+                  "confidence": 0.95,
+                  "estimate": 0.00634526722095947,
+                  "high": 0.006612860295774384,
+                  "independent_units": 1000,
+                  "low": 0.006066536676997081,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                }
+              },
+              "paired_mae_difference": {
+                "confidence": 0.95,
+                "estimate": -0.003103709885797348,
+                "high": -0.002786447195412759,
+                "independent_units": 1000,
+                "low": -0.0034285684918052973,
+                "method": "iid_percentile_bootstrap",
+                "observations": 1000,
+                "resamples": 2000
+              },
+              "paths": 4000,
+              "reading": "monte_carlo_more_accurate",
+              "time_ms": {
+                "p50": 26.502749940846115,
+                "p95": 30.385399988153946
+              }
+            },
+            {
+              "accuracy": {
+                "mae": {
+                  "confidence": 0.95,
+                  "estimate": 0.0015422994951629818,
+                  "high": 0.001641981197375997,
+                  "independent_units": 1000,
+                  "low": 0.0014427396485371309,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                },
+                "mae_by_regime": {
+                  "core": 0.0011820430866789173,
+                  "extended": 0.0019025559036470463,
+                  "high_dividend": 0.0013908650396682453,
+                  "high_volatility": 0.00232853867191615,
+                  "joint_high_volatility_dividend": 0.002392563410472633,
+                  "rate_tail_low_volatility": 0.00025283322345366567
+                },
+                "p95_absolute_error": {
+                  "confidence": 0.95,
+                  "estimate": 0.004759029024931263,
+                  "high": 0.005395450696702997,
+                  "independent_units": 1000,
+                  "low": 0.004378681560518543,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                }
+              },
+              "paired_mae_difference": {
+                "confidence": 0.95,
+                "estimate": -0.003737475625083589,
+                "high": -0.0034262464716145703,
+                "independent_units": 1000,
+                "low": -0.00405274353436021,
+                "method": "iid_percentile_bootstrap",
+                "observations": 1000,
+                "resamples": 2000
+              },
+              "paths": 8000,
+              "reading": "monte_carlo_more_accurate",
+              "time_ms": {
+                "p50": 52.696049970109016,
+                "p95": 56.95468497578986
+              }
+            },
+            {
+              "accuracy": {
+                "mae": {
+                  "confidence": 0.95,
+                  "estimate": 0.0011291925013593971,
+                  "high": 0.0011991841804471028,
+                  "independent_units": 1000,
+                  "low": 0.0010631647112942083,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                },
+                "mae_by_regime": {
+                  "core": 0.0009298965906282823,
+                  "extended": 0.001328488412090512,
+                  "high_dividend": 0.0011007490728741657,
+                  "high_volatility": 0.0015797715599985866,
+                  "joint_high_volatility_dividend": 0.0015813959704344027,
+                  "rate_tail_low_volatility": 0.00026043527263935217
+                },
+                "p95_absolute_error": {
+                  "confidence": 0.95,
+                  "estimate": 0.003381607289160936,
+                  "high": 0.003669800594566269,
+                  "independent_units": 1000,
+                  "low": 0.0030088134039703827,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                }
+              },
+              "paired_mae_difference": {
+                "confidence": 0.95,
+                "estimate": -0.004150582618887174,
+                "high": -0.0038505991273510673,
+                "independent_units": 1000,
+                "low": -0.004468538456402721,
+                "method": "iid_percentile_bootstrap",
+                "observations": 1000,
+                "resamples": 2000
+              },
+              "paths": 16000,
+              "reading": "monte_carlo_more_accurate",
+              "time_ms": {
+                "p50": 104.88115000771359,
+                "p95": 114.95651999139227
+              }
+            }
+          ],
+          "matched_budget": {
+            "paths": 1000,
+            "speedup": {
+              "native_batch": 45.54029683909507,
+              "native_single_row": 38.0809184808079,
+              "serving_path": 3.9689717167534653
+            },
+            "time_p50_ms": 7.553350063972175
+          }
+        },
+        "quasi_monte_carlo": {
+          "budgets": [
+            {
+              "accuracy": {
+                "mae": {
+                  "confidence": 0.95,
+                  "estimate": 0.0055949479475752425,
+                  "high": 0.005934795109420921,
+                  "independent_units": 1000,
+                  "low": 0.005261368370586399,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                },
+                "mae_by_regime": {
+                  "core": 0.004781800035498801,
+                  "extended": 0.006408095859651682,
+                  "high_dividend": 0.005423800744517008,
+                  "high_volatility": 0.0077934792460796045,
+                  "joint_high_volatility_dividend": 0.007367215260749672,
+                  "rate_tail_low_volatility": 0.0009295015990317102
+                },
+                "p95_absolute_error": {
+                  "confidence": 0.95,
+                  "estimate": 0.017106534436133317,
+                  "high": 0.017926237114357358,
+                  "independent_units": 1000,
+                  "low": 0.015417846546482313,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                }
+              },
+              "paired_mae_difference": {
+                "confidence": 0.95,
+                "estimate": 0.0003151728273286707,
+                "high": 0.0007527051489358036,
+                "independent_units": 1000,
+                "low": -9.783160453215699e-05,
+                "method": "iid_percentile_bootstrap",
+                "observations": 1000,
+                "resamples": 2000
+              },
+              "paths": 128,
+              "reading": "not_distinguishable",
+              "time_ms": {
+                "p50": 8.557249966543168,
+                "p95": 9.903775074053556
+              }
+            },
+            {
+              "accuracy": {
+                "mae": {
+                  "confidence": 0.95,
+                  "estimate": 0.0034023235611503155,
+                  "high": 0.0036194135922528944,
+                  "independent_units": 1000,
+                  "low": 0.0032015206916808144,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                },
+                "mae_by_regime": {
+                  "core": 0.0030127060855539857,
+                  "extended": 0.0037919410367466457,
+                  "high_dividend": 0.003293279023966086,
+                  "high_volatility": 0.0047004398197512285,
+                  "joint_high_volatility_dividend": 0.004162636139047676,
+                  "rate_tail_low_volatility": 0.00047786318092713387
+                },
+                "p95_absolute_error": {
+                  "confidence": 0.95,
+                  "estimate": 0.01031003953294429,
+                  "high": 0.011226829655146616,
+                  "independent_units": 1000,
+                  "low": 0.009629847417284853,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                }
+              },
+              "paired_mae_difference": {
+                "confidence": 0.95,
+                "estimate": -0.0018774515590962557,
+                "high": -0.0015191652906400438,
+                "independent_units": 1000,
+                "low": -0.002243298165812518,
+                "method": "iid_percentile_bootstrap",
+                "observations": 1000,
+                "resamples": 2000
+              },
+              "paths": 256,
+              "reading": "monte_carlo_more_accurate",
+              "time_ms": {
+                "p50": 9.797599981538951,
+                "p95": 11.026460019638757
+              }
+            },
+            {
+              "accuracy": {
+                "mae": {
+                  "confidence": 0.95,
+                  "estimate": 0.0023894344901563445,
+                  "high": 0.0025353971131368367,
+                  "independent_units": 1000,
+                  "low": 0.0022395697670535212,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                },
+                "mae_by_regime": {
+                  "core": 0.0019481362791512647,
+                  "extended": 0.0028307327011614244,
+                  "high_dividend": 0.002335745966258868,
+                  "high_volatility": 0.003424952780162033,
+                  "joint_high_volatility_dividend": 0.003325252828160942,
+                  "rate_tail_low_volatility": 0.0004550189049165865
+                },
+                "p95_absolute_error": {
+                  "confidence": 0.95,
+                  "estimate": 0.007405497394360893,
+                  "high": 0.007876591285952838,
+                  "independent_units": 1000,
+                  "low": 0.006731747006806176,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                }
+              },
+              "paired_mae_difference": {
+                "confidence": 0.95,
+                "estimate": -0.002890340630090227,
+                "high": -0.002575063716862324,
+                "independent_units": 1000,
+                "low": -0.0032171595562044577,
+                "method": "iid_percentile_bootstrap",
+                "observations": 1000,
+                "resamples": 2000
+              },
+              "paths": 512,
+              "reading": "monte_carlo_more_accurate",
+              "time_ms": {
+                "p50": 14.013849955517799,
+                "p95": 18.675059941597283
+              }
+            },
+            {
+              "accuracy": {
+                "mae": {
+                  "confidence": 0.95,
+                  "estimate": 0.0015984382610304505,
+                  "high": 0.001705569743542341,
+                  "independent_units": 1000,
+                  "low": 0.0014982892231282746,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                },
+                "mae_by_regime": {
+                  "core": 0.0014115264121503644,
+                  "extended": 0.0017853501099105364,
+                  "high_dividend": 0.0015162490105563994,
+                  "high_volatility": 0.0022660291056162025,
+                  "joint_high_volatility_dividend": 0.001873887130764253,
+                  "rate_tail_low_volatility": 0.0003140443233389245
+                },
+                "p95_absolute_error": {
+                  "confidence": 0.95,
+                  "estimate": 0.0050483366931183,
+                  "high": 0.005415847833678842,
+                  "independent_units": 1000,
+                  "low": 0.00448185314363598,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                }
+              },
+              "paired_mae_difference": {
+                "confidence": 0.95,
+                "estimate": -0.003681336859216121,
+                "high": -0.0033631609393611505,
+                "independent_units": 1000,
+                "low": -0.004002796989484972,
+                "method": "iid_percentile_bootstrap",
+                "observations": 1000,
+                "resamples": 2000
+              },
+              "paths": 1024,
+              "reading": "monte_carlo_more_accurate",
+              "time_ms": {
+                "p50": 21.3682500179857,
+                "p95": 23.264580091927197
+              }
+            },
+            {
+              "accuracy": {
+                "mae": {
+                  "confidence": 0.95,
+                  "estimate": 0.001108936545960659,
+                  "high": 0.0011795997954660656,
+                  "independent_units": 1000,
+                  "low": 0.0010393765417021793,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                },
+                "mae_by_regime": {
+                  "core": 0.0008801960751103113,
+                  "extended": 0.0013376770168110068,
+                  "high_dividend": 0.000955073114762655,
+                  "high_volatility": 0.0017576630517676234,
+                  "joint_high_volatility_dividend": 0.0014840584841522243,
+                  "rate_tail_low_volatility": 0.0002482889637523766
+                },
+                "p95_absolute_error": {
+                  "confidence": 0.95,
+                  "estimate": 0.003501693481505246,
+                  "high": 0.003870618125947356,
+                  "independent_units": 1000,
+                  "low": 0.0032656228647883253,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                }
+              },
+              "paired_mae_difference": {
+                "confidence": 0.95,
+                "estimate": -0.004170838574285913,
+                "high": -0.003868348432337423,
+                "independent_units": 1000,
+                "low": -0.004485628559827213,
+                "method": "iid_percentile_bootstrap",
+                "observations": 1000,
+                "resamples": 2000
+              },
+              "paths": 2048,
+              "reading": "monte_carlo_more_accurate",
+              "time_ms": {
+                "p50": 35.40554997744039,
+                "p95": 38.08385992888361
+              }
+            },
+            {
+              "accuracy": {
+                "mae": {
+                  "confidence": 0.95,
+                  "estimate": 0.000754447750378425,
+                  "high": 0.0008033540505354465,
+                  "independent_units": 1000,
+                  "low": 0.0007065611202680584,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                },
+                "mae_by_regime": {
+                  "core": 0.0006304571966083583,
+                  "extended": 0.0008784383041484916,
+                  "high_dividend": 0.0007066693952278698,
+                  "high_volatility": 0.001012849802357093,
+                  "joint_high_volatility_dividend": 0.0011462953635766695,
+                  "rate_tail_low_volatility": 0.00010057193504519501
+                },
+                "p95_absolute_error": {
+                  "confidence": 0.95,
+                  "estimate": 0.0023698052570850004,
+                  "high": 0.0025200795963995493,
+                  "independent_units": 1000,
+                  "low": 0.0021529441811523426,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                }
+              },
+              "paired_mae_difference": {
+                "confidence": 0.95,
+                "estimate": -0.004525327369868146,
+                "high": -0.004219793949688344,
+                "independent_units": 1000,
+                "low": -0.004835500081726672,
+                "method": "iid_percentile_bootstrap",
+                "observations": 1000,
+                "resamples": 2000
+              },
+              "paths": 4096,
+              "reading": "monte_carlo_more_accurate",
+              "time_ms": {
+                "p50": 63.88544995570555,
+                "p95": 69.20993506209925
+              }
+            },
+            {
+              "accuracy": {
+                "mae": {
+                  "confidence": 0.95,
+                  "estimate": 0.0005414585332763637,
+                  "high": 0.0005778259211082897,
+                  "independent_units": 1000,
+                  "low": 0.0005085701478481819,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                },
+                "mae_by_regime": {
+                  "core": 0.0004439045510132105,
+                  "extended": 0.0006390125155395171,
+                  "high_dividend": 0.0005449265263453684,
+                  "high_volatility": 0.0007620193547855225,
+                  "joint_high_volatility_dividend": 0.0007544987717390579,
+                  "rate_tail_low_volatility": 9.348449104201517e-05
+                },
+                "p95_absolute_error": {
+                  "confidence": 0.95,
+                  "estimate": 0.0016609170276631166,
+                  "high": 0.001786331525610474,
+                  "independent_units": 1000,
+                  "low": 0.0015205643297956468,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                }
+              },
+              "paired_mae_difference": {
+                "confidence": 0.95,
+                "estimate": -0.004738316586970207,
+                "high": -0.004439955791480991,
+                "independent_units": 1000,
+                "low": -0.005044641023592483,
+                "method": "iid_percentile_bootstrap",
+                "observations": 1000,
+                "resamples": 2000
+              },
+              "paths": 8192,
+              "reading": "monte_carlo_more_accurate",
+              "time_ms": {
+                "p50": 124.04790002619848,
+                "p95": 135.0822549778968
+              }
+            },
+            {
+              "accuracy": {
+                "mae": {
+                  "confidence": 0.95,
+                  "estimate": 0.00041337384896941975,
+                  "high": 0.00043771107075206574,
+                  "independent_units": 1000,
+                  "low": 0.0003873476683310692,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                },
+                "mae_by_regime": {
+                  "core": 0.0003214028336460435,
+                  "extended": 0.000505344864292796,
+                  "high_dividend": 0.0003859858439231214,
+                  "high_volatility": 0.0006360390447183867,
+                  "joint_high_volatility_dividend": 0.0005796857658472483,
+                  "rate_tail_low_volatility": 9.511343962848917e-05
+                },
+                "p95_absolute_error": {
+                  "confidence": 0.95,
+                  "estimate": 0.001257564706624586,
+                  "high": 0.0014084640864211462,
+                  "independent_units": 1000,
+                  "low": 0.0011606317100505692,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                }
+              },
+              "paired_mae_difference": {
+                "confidence": 0.95,
+                "estimate": -0.004866401271277152,
+                "high": -0.00456981238260036,
+                "independent_units": 1000,
+                "low": -0.005178399348854564,
+                "method": "iid_percentile_bootstrap",
+                "observations": 1000,
+                "resamples": 2000
+              },
+              "paths": 16384,
+              "reading": "monte_carlo_more_accurate",
+              "time_ms": {
+                "p50": 243.01174993161112,
+                "p95": 253.1890149868559
+              }
+            }
+          ],
+          "matched_budget": {
+            "paths": 128,
+            "speedup": {
+              "native_batch": 51.59296210319901,
+              "native_single_row": 43.14217342449746,
+              "serving_path": 4.4964794167819315
+            },
+            "time_p50_ms": 8.557249966543168
+          }
+        }
+      },
+      "reference": {
+        "cases": 1000,
+        "dataset_id": "sha256:5af772e1c4cf730689ecffdae63104df919184fc71b38c9c0cbffbf1e50880c0",
+        "mean_standard_error": 0.00022349680309061918,
+        "paths_per_case": 65536
+      },
+      "surrogate": {
+        "accuracy": {
+          "mae": {
+            "confidence": 0.95,
+            "estimate": 0.005279775120246572,
+            "high": 0.005591935908703378,
+            "independent_units": 1000,
+            "low": 0.004977248008482823,
+            "method": "iid_percentile_bootstrap",
+            "observations": 1000,
+            "resamples": 2000
+          },
+          "mae_by_regime": {
+            "core": 0.005004237643835538,
+            "extended": 0.005555312596657604,
+            "high_dividend": 0.005227836455647632,
+            "high_volatility": 0.005817875180913688,
+            "joint_high_volatility_dividend": 0.005798169217452573,
+            "rate_tail_low_volatility": 0.004716611060170779
+          },
+          "p95_absolute_error": {
+            "confidence": 0.95,
+            "estimate": 0.014433237419636211,
+            "high": 0.015727479435448943,
+            "independent_units": 1000,
+            "low": 0.013259898935245063,
+            "method": "iid_percentile_bootstrap",
+            "observations": 1000,
+            "resamples": 2000
+          }
+        },
+        "candidate_id": "sha256:9385e05d4558bc6dd60133ff6e37f49526b2ea4c0312e2dce8d2e99d14142a77",
+        "model_checksum": "sha256:8bd6a2b474660357936e6a24e5394aac8e84b8ce2448f143a47d4f097f7e8a3c",
+        "time_ms": {
+          "native_batch": {
+            "p50": 0.16586079995613545
+          },
+          "native_single_row": {
+            "p50": 0.1983499969355762,
+            "p95": 0.32362001948058605
+          },
+          "serving_path": {
+            "p50": 1.903099997434765,
+            "p95": 3.291585086844859
+          }
+        }
+      }
+    },
+    "phoenix_v3": {
+      "c1_production_default": {
+        "paired_mae_difference": {
+          "confidence": 0.95,
+          "estimate": -0.0022296224558096167,
+          "high": -0.001804281893616313,
+          "independent_units": 1000,
+          "low": -0.002665712176661972,
+          "method": "iid_percentile_bootstrap",
+          "observations": 1000,
+          "resamples": 2000
+        },
+        "paths": 2000,
+        "reading": "monte_carlo_more_accurate"
+      },
+      "monte_carlo": {
+        "pseudo_random": {
+          "budgets": [
+            {
+              "accuracy": {
+                "mae": {
+                  "confidence": 0.95,
+                  "estimate": 0.014316260106730658,
+                  "high": 0.015152428263614006,
+                  "independent_units": 1000,
+                  "low": 0.01347611862270298,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                },
+                "mae_by_regime": {
+                  "core": 0.011268205728989462,
+                  "extended": 0.017364314484471854,
+                  "high_dividend": 0.012406903635826267,
+                  "high_volatility": 0.021014778680871787,
+                  "joint_high_volatility_dividend": 0.021874539502403003,
+                  "rate_tail_low_volatility": 0.0038804222756582086
+                },
+                "p95_absolute_error": {
+                  "confidence": 0.95,
+                  "estimate": 0.04280590021371674,
+                  "high": 0.04532466274035278,
+                  "independent_units": 1000,
+                  "low": 0.0392199726369491,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                }
+              },
+              "paired_mae_difference": {
+                "confidence": 0.95,
+                "estimate": 0.008398580278141768,
+                "high": 0.009266012111363856,
+                "independent_units": 1000,
+                "low": 0.007495025781743762,
+                "method": "iid_percentile_bootstrap",
+                "observations": 1000,
+                "resamples": 2000
+              },
+              "paths": 125,
+              "reading": "surrogate_more_accurate",
+              "time_ms": {
+                "p50": 2.086650056298822,
+                "p95": 2.7885250339750196
+              }
+            },
+            {
+              "accuracy": {
+                "mae": {
+                  "confidence": 0.95,
+                  "estimate": 0.00937630550838891,
+                  "high": 0.009933312439193404,
+                  "independent_units": 1000,
+                  "low": 0.008846234456868508,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                },
+                "mae_by_regime": {
+                  "core": 0.007853161579053962,
+                  "extended": 0.010899449437723856,
+                  "high_dividend": 0.009711422691512657,
+                  "high_volatility": 0.012973623524586824,
+                  "joint_high_volatility_dividend": 0.012168164336896176,
+                  "rate_tail_low_volatility": 0.0024010327078691817
+                },
+                "p95_absolute_error": {
+                  "confidence": 0.95,
+                  "estimate": 0.028200611477173513,
+                  "high": 0.03031977407154978,
+                  "independent_units": 1000,
+                  "low": 0.026856722577942582,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                }
+              },
+              "paired_mae_difference": {
+                "confidence": 0.95,
+                "estimate": 0.0034586256798000187,
+                "high": 0.004083340777876845,
+                "independent_units": 1000,
+                "low": 0.002816459161624578,
+                "method": "iid_percentile_bootstrap",
+                "observations": 1000,
+                "resamples": 2000
+              },
+              "paths": 250,
+              "reading": "surrogate_more_accurate",
+              "time_ms": {
+                "p50": 2.7193999849259853,
+                "p95": 3.8602750340942285
+              }
+            },
+            {
+              "accuracy": {
+                "mae": {
+                  "confidence": 0.95,
+                  "estimate": 0.007152939578499772,
+                  "high": 0.007583007081425741,
+                  "independent_units": 1000,
+                  "low": 0.006734023668572751,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                },
+                "mae_by_regime": {
+                  "core": 0.005575972832698701,
+                  "extended": 0.008729906324300846,
+                  "high_dividend": 0.006993024135360539,
+                  "high_volatility": 0.009817084894341467,
+                  "joint_high_volatility_dividend": 0.011252032074370824,
+                  "rate_tail_low_volatility": 0.0024180831413141844
+                },
+                "p95_absolute_error": {
+                  "confidence": 0.95,
+                  "estimate": 0.021805998740282787,
+                  "high": 0.023581803046804982,
+                  "independent_units": 1000,
+                  "low": 0.019294809444694493,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                }
+              },
+              "paired_mae_difference": {
+                "confidence": 0.95,
+                "estimate": 0.0012352597499108817,
+                "high": 0.0017907953961598907,
+                "independent_units": 1000,
+                "low": 0.0007104322859722939,
+                "method": "iid_percentile_bootstrap",
+                "observations": 1000,
+                "resamples": 2000
+              },
+              "paths": 500,
+              "reading": "surrogate_more_accurate",
+              "time_ms": {
+                "p50": 4.296300001442432,
+                "p95": 5.506275099469348
+              }
+            },
+            {
+              "accuracy": {
+                "mae": {
+                  "confidence": 0.95,
+                  "estimate": 0.005292251182777814,
+                  "high": 0.005632956438216496,
+                  "independent_units": 1000,
+                  "low": 0.004963757941010716,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                },
+                "mae_by_regime": {
+                  "core": 0.004011733911931047,
+                  "extended": 0.00657276845362458,
+                  "high_dividend": 0.005125811476260105,
+                  "high_volatility": 0.00788644892055034,
+                  "joint_high_volatility_dividend": 0.008001111601885451,
+                  "rate_tail_low_volatility": 0.0013645811586805601
+                },
+                "p95_absolute_error": {
+                  "confidence": 0.95,
+                  "estimate": 0.015471449095217407,
+                  "high": 0.017127335706367486,
+                  "independent_units": 1000,
+                  "low": 0.013881733654217554,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                }
+              },
+              "paired_mae_difference": {
+                "confidence": 0.95,
+                "estimate": -0.0006254286458110772,
+                "high": -0.0001234429509650986,
+                "independent_units": 1000,
+                "low": -0.0010786270105985483,
+                "method": "iid_percentile_bootstrap",
+                "observations": 1000,
+                "resamples": 2000
+              },
+              "paths": 1000,
+              "reading": "monte_carlo_more_accurate",
+              "time_ms": {
+                "p50": 7.847200031392276,
+                "p95": 9.721015009563413
+              }
+            },
+            {
+              "accuracy": {
+                "mae": {
+                  "confidence": 0.95,
+                  "estimate": 0.0036880573727792747,
+                  "high": 0.003920759984724662,
+                  "independent_units": 1000,
+                  "low": 0.0034524102378661824,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                },
+                "mae_by_regime": {
+                  "core": 0.002793893171858714,
+                  "extended": 0.004582221573699837,
+                  "high_dividend": 0.003496188231811101,
+                  "high_volatility": 0.005545558705474616,
+                  "joint_high_volatility_dividend": 0.0055342603744529964,
+                  "rate_tail_low_volatility": 0.001063859399439655
+                },
+                "p95_absolute_error": {
+                  "confidence": 0.95,
+                  "estimate": 0.011475149504809355,
+                  "high": 0.012314604753588476,
+                  "independent_units": 1000,
+                  "low": 0.010670335629912408,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                }
+              },
+              "paired_mae_difference": {
+                "confidence": 0.95,
+                "estimate": -0.0022296224558096167,
+                "high": -0.001804281893616313,
+                "independent_units": 1000,
+                "low": -0.002665712176661972,
+                "method": "iid_percentile_bootstrap",
+                "observations": 1000,
+                "resamples": 2000
+              },
+              "paths": 2000,
+              "reading": "monte_carlo_more_accurate",
+              "time_ms": {
+                "p50": 14.267500024288893,
+                "p95": 15.23600001237355
+              }
+            },
+            {
+              "accuracy": {
+                "mae": {
+                  "confidence": 0.95,
+                  "estimate": 0.0025899594921092164,
+                  "high": 0.0027439491168910284,
+                  "independent_units": 1000,
+                  "low": 0.002435683248966768,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                },
+                "mae_by_regime": {
+                  "core": 0.002051487391329003,
+                  "extended": 0.00312843159288943,
+                  "high_dividend": 0.0023993194587059678,
+                  "high_volatility": 0.003972455364053942,
+                  "joint_high_volatility_dividend": 0.0035062911807471676,
+                  "rate_tail_low_volatility": 0.0006304678740456926
+                },
+                "p95_absolute_error": {
+                  "confidence": 0.95,
+                  "estimate": 0.007698136540371069,
+                  "high": 0.008265193046694597,
+                  "independent_units": 1000,
+                  "low": 0.00699465477440353,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                }
+              },
+              "paired_mae_difference": {
+                "confidence": 0.95,
+                "estimate": -0.0033277203364796746,
+                "high": -0.0029445491149714437,
+                "independent_units": 1000,
+                "low": -0.003738170511847065,
+                "method": "iid_percentile_bootstrap",
+                "observations": 1000,
+                "resamples": 2000
+              },
+              "paths": 4000,
+              "reading": "monte_carlo_more_accurate",
+              "time_ms": {
+                "p50": 26.972200023010373,
+                "p95": 29.656209965469316
+              }
+            },
+            {
+              "accuracy": {
+                "mae": {
+                  "confidence": 0.95,
+                  "estimate": 0.0018837796224492785,
+                  "high": 0.001998598911532991,
+                  "independent_units": 1000,
+                  "low": 0.0017623174167350996,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                },
+                "mae_by_regime": {
+                  "core": 0.001477761441348587,
+                  "extended": 0.0022897978035499697,
+                  "high_dividend": 0.0016369856077119219,
+                  "high_volatility": 0.002917993664315317,
+                  "joint_high_volatility_dividend": 0.0026442500891963776,
+                  "rate_tail_low_volatility": 0.0005229141359676825
+                },
+                "p95_absolute_error": {
+                  "confidence": 0.95,
+                  "estimate": 0.005706421575092014,
+                  "high": 0.006078580705808245,
+                  "independent_units": 1000,
+                  "low": 0.0053358717626076505,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                }
+              },
+              "paired_mae_difference": {
+                "confidence": 0.95,
+                "estimate": -0.004033900206139613,
+                "high": -0.003661122195165623,
+                "independent_units": 1000,
+                "low": -0.004412772677523876,
+                "method": "iid_percentile_bootstrap",
+                "observations": 1000,
+                "resamples": 2000
+              },
+              "paths": 8000,
+              "reading": "monte_carlo_more_accurate",
+              "time_ms": {
+                "p50": 54.101400019135326,
+                "p95": 60.65239496529102
+              }
+            },
+            {
+              "accuracy": {
+                "mae": {
+                  "confidence": 0.95,
+                  "estimate": 0.0013531219683171742,
+                  "high": 0.0014400810030706548,
+                  "independent_units": 1000,
+                  "low": 0.0012742992283214802,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                },
+                "mae_by_regime": {
+                  "core": 0.0010413526133602187,
+                  "extended": 0.0016648913232741296,
+                  "high_dividend": 0.0012168415353927741,
+                  "high_volatility": 0.002021725191276414,
+                  "joint_high_volatility_dividend": 0.002057010833902537,
+                  "rate_tail_low_volatility": 0.0003773815443973616
+                },
+                "p95_absolute_error": {
+                  "confidence": 0.95,
+                  "estimate": 0.004156493776334945,
+                  "high": 0.004454189837383437,
+                  "independent_units": 1000,
+                  "low": 0.003913300262960977,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                }
+              },
+              "paired_mae_difference": {
+                "confidence": 0.95,
+                "estimate": -0.004564557860271718,
+                "high": -0.004198147733374936,
+                "independent_units": 1000,
+                "low": -0.004922204679161907,
+                "method": "iid_percentile_bootstrap",
+                "observations": 1000,
+                "resamples": 2000
+              },
+              "paths": 16000,
+              "reading": "monte_carlo_more_accurate",
+              "time_ms": {
+                "p50": 107.30499995406717,
+                "p95": 120.11101999087259
+              }
+            }
+          ],
+          "matched_budget": {
+            "paths": 1000,
+            "speedup": {
+              "native_batch": 39.93305153207242,
+              "native_single_row": 34.357260397417555,
+              "serving_path": 3.6253262794108623
+            },
+            "time_p50_ms": 7.847200031392276
+          }
+        },
+        "quasi_monte_carlo": {
+          "budgets": [
+            {
+              "accuracy": {
+                "mae": {
+                  "confidence": 0.95,
+                  "estimate": 0.008581730728917535,
+                  "high": 0.009101204173235117,
+                  "independent_units": 1000,
+                  "low": 0.008046270174295702,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                },
+                "mae_by_regime": {
+                  "core": 0.006769977472618508,
+                  "extended": 0.010393483985216563,
+                  "high_dividend": 0.007411420934033505,
+                  "high_volatility": 0.013394119678276768,
+                  "joint_high_volatility_dividend": 0.01195813298537216,
+                  "rate_tail_low_volatility": 0.001934476340544402
+                },
+                "p95_absolute_error": {
+                  "confidence": 0.95,
+                  "estimate": 0.027036444354323928,
+                  "high": 0.029568473251455618,
+                  "independent_units": 1000,
+                  "low": 0.0250225582501582,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                }
+              },
+              "paired_mae_difference": {
+                "confidence": 0.95,
+                "estimate": 0.0026640509003286435,
+                "high": 0.0032928813824473794,
+                "independent_units": 1000,
+                "low": 0.00202030299595269,
+                "method": "iid_percentile_bootstrap",
+                "observations": 1000,
+                "resamples": 2000
+              },
+              "paths": 128,
+              "reading": "surrogate_more_accurate",
+              "time_ms": {
+                "p50": 8.595599967520684,
+                "p95": 9.94631007779389
+              }
+            },
+            {
+              "accuracy": {
+                "mae": {
+                  "confidence": 0.95,
+                  "estimate": 0.005149215619405518,
+                  "high": 0.005449228008244108,
+                  "independent_units": 1000,
+                  "low": 0.004841351115823236,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                },
+                "mae_by_regime": {
+                  "core": 0.004366123424526047,
+                  "extended": 0.00593230781428499,
+                  "high_dividend": 0.004470688655175545,
+                  "high_volatility": 0.007084461821709287,
+                  "joint_high_volatility_dividend": 0.007230387018081343,
+                  "rate_tail_low_volatility": 0.0017325416728705266
+                },
+                "p95_absolute_error": {
+                  "confidence": 0.95,
+                  "estimate": 0.01575380325417577,
+                  "high": 0.017045653130102645,
+                  "independent_units": 1000,
+                  "low": 0.01406923435511945,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                }
+              },
+              "paired_mae_difference": {
+                "confidence": 0.95,
+                "estimate": -0.0007684642091833738,
+                "high": -0.0002790411517733537,
+                "independent_units": 1000,
+                "low": -0.001270172461278793,
+                "method": "iid_percentile_bootstrap",
+                "observations": 1000,
+                "resamples": 2000
+              },
+              "paths": 256,
+              "reading": "monte_carlo_more_accurate",
+              "time_ms": {
+                "p50": 10.055649967398494,
+                "p95": 12.406774982810012
+              }
+            },
+            {
+              "accuracy": {
+                "mae": {
+                  "confidence": 0.95,
+                  "estimate": 0.0035478283475258677,
+                  "high": 0.0037623294243509277,
+                  "independent_units": 1000,
+                  "low": 0.0033251807968252317,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                },
+                "mae_by_regime": {
+                  "core": 0.0029183857457062597,
+                  "extended": 0.004177270949345476,
+                  "high_dividend": 0.0031257523867448144,
+                  "high_volatility": 0.005553279966791691,
+                  "joint_high_volatility_dividend": 0.004376395875588055,
+                  "rate_tail_low_volatility": 0.0008042189704558233
+                },
+                "p95_absolute_error": {
+                  "confidence": 0.95,
+                  "estimate": 0.011194241513682701,
+                  "high": 0.012006382851142194,
+                  "independent_units": 1000,
+                  "low": 0.009991832439290424,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                }
+              },
+              "paired_mae_difference": {
+                "confidence": 0.95,
+                "estimate": -0.0023698514810630237,
+                "high": -0.0019638692203146828,
+                "independent_units": 1000,
+                "low": -0.002770875363739277,
+                "method": "iid_percentile_bootstrap",
+                "observations": 1000,
+                "resamples": 2000
+              },
+              "paths": 512,
+              "reading": "monte_carlo_more_accurate",
+              "time_ms": {
+                "p50": 14.398399973288178,
+                "p95": 17.135779972886667
+              }
+            },
+            {
+              "accuracy": {
+                "mae": {
+                  "confidence": 0.95,
+                  "estimate": 0.0023744288465379166,
+                  "high": 0.002517897991333561,
+                  "independent_units": 1000,
+                  "low": 0.0022311358776466975,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                },
+                "mae_by_regime": {
+                  "core": 0.0019464061290635393,
+                  "extended": 0.002802451564012294,
+                  "high_dividend": 0.002077620123719978,
+                  "high_volatility": 0.0034417209825376503,
+                  "joint_high_volatility_dividend": 0.003387595648332652,
+                  "rate_tail_low_volatility": 0.0005945922798407621
+                },
+                "p95_absolute_error": {
+                  "confidence": 0.95,
+                  "estimate": 0.007212080707416934,
+                  "high": 0.007899517459290949,
+                  "independent_units": 1000,
+                  "low": 0.006709465163714729,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                }
+              },
+              "paired_mae_difference": {
+                "confidence": 0.95,
+                "estimate": -0.0035432509820509752,
+                "high": -0.0031623386669109204,
+                "independent_units": 1000,
+                "low": -0.003933152940055616,
+                "method": "iid_percentile_bootstrap",
+                "observations": 1000,
+                "resamples": 2000
+              },
+              "paths": 1024,
+              "reading": "monte_carlo_more_accurate",
+              "time_ms": {
+                "p50": 21.776149980723858,
+                "p95": 26.310530054615807
+              }
+            },
+            {
+              "accuracy": {
+                "mae": {
+                  "confidence": 0.95,
+                  "estimate": 0.0016977284548308673,
+                  "high": 0.0017992184408207412,
+                  "independent_units": 1000,
+                  "low": 0.001590941020177657,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                },
+                "mae_by_regime": {
+                  "core": 0.0013617057988483958,
+                  "extended": 0.0020337511108133384,
+                  "high_dividend": 0.0013519478340480635,
+                  "high_volatility": 0.00257988063074954,
+                  "joint_high_volatility_dividend": 0.0024482125803257856,
+                  "rate_tail_low_volatility": 0.0005175875492006066
+                },
+                "p95_absolute_error": {
+                  "confidence": 0.95,
+                  "estimate": 0.005102156047424442,
+                  "high": 0.005798553731426152,
+                  "independent_units": 1000,
+                  "low": 0.0046242484582350585,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                }
+              },
+              "paired_mae_difference": {
+                "confidence": 0.95,
+                "estimate": -0.004219951373758023,
+                "high": -0.0038458911128816,
+                "independent_units": 1000,
+                "low": -0.004593615342635952,
+                "method": "iid_percentile_bootstrap",
+                "observations": 1000,
+                "resamples": 2000
+              },
+              "paths": 2048,
+              "reading": "monte_carlo_more_accurate",
+              "time_ms": {
+                "p50": 36.17219999432564,
+                "p95": 40.40303508518262
+              }
+            },
+            {
+              "accuracy": {
+                "mae": {
+                  "confidence": 0.95,
+                  "estimate": 0.0011127619827057487,
+                  "high": 0.001179738197747112,
+                  "independent_units": 1000,
+                  "low": 0.0010473394255482553,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                },
+                "mae_by_regime": {
+                  "core": 0.0009200118972462756,
+                  "extended": 0.0013055120681652217,
+                  "high_dividend": 0.0010203369266550482,
+                  "high_volatility": 0.0016307066403959654,
+                  "joint_high_volatility_dividend": 0.0014510533344605676,
+                  "rate_tail_low_volatility": 0.0003538184672793165
+                },
+                "p95_absolute_error": {
+                  "confidence": 0.95,
+                  "estimate": 0.0033922296253010753,
+                  "high": 0.003625690528589675,
+                  "independent_units": 1000,
+                  "low": 0.003027092637095445,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                }
+              },
+              "paired_mae_difference": {
+                "confidence": 0.95,
+                "estimate": -0.004804917845883143,
+                "high": -0.0044388572527101966,
+                "independent_units": 1000,
+                "low": -0.005171742966618391,
+                "method": "iid_percentile_bootstrap",
+                "observations": 1000,
+                "resamples": 2000
+              },
+              "paths": 4096,
+              "reading": "monte_carlo_more_accurate",
+              "time_ms": {
+                "p50": 65.05854992428795,
+                "p95": 69.80739503633231
+              }
+            },
+            {
+              "accuracy": {
+                "mae": {
+                  "confidence": 0.95,
+                  "estimate": 0.0008186193692460593,
+                  "high": 0.0008683231539371823,
+                  "independent_units": 1000,
+                  "low": 0.0007726537939167369,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                },
+                "mae_by_regime": {
+                  "core": 0.0006467864544608917,
+                  "extended": 0.0009904522840312269,
+                  "high_dividend": 0.0007251595453784914,
+                  "high_volatility": 0.0012656367278123767,
+                  "joint_high_volatility_dividend": 0.0011148727124784266,
+                  "rate_tail_low_volatility": 0.00024189528442046803
+                },
+                "p95_absolute_error": {
+                  "confidence": 0.95,
+                  "estimate": 0.0022827226260335393,
+                  "high": 0.0024342059100774718,
+                  "independent_units": 1000,
+                  "low": 0.0021383873375713236,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                }
+              },
+              "paired_mae_difference": {
+                "confidence": 0.95,
+                "estimate": -0.005099060459342832,
+                "high": -0.0047364685465424525,
+                "independent_units": 1000,
+                "low": -0.00545683363192642,
+                "method": "iid_percentile_bootstrap",
+                "observations": 1000,
+                "resamples": 2000
+              },
+              "paths": 8192,
+              "reading": "monte_carlo_more_accurate",
+              "time_ms": {
+                "p50": 124.19129995396361,
+                "p95": 132.23907498759218
+              }
+            },
+            {
+              "accuracy": {
+                "mae": {
+                  "confidence": 0.95,
+                  "estimate": 0.0006063499956027907,
+                  "high": 0.0006415185173622748,
+                  "independent_units": 1000,
+                  "low": 0.0005704635402846676,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                },
+                "mae_by_regime": {
+                  "core": 0.0004624689282079377,
+                  "extended": 0.0007502310629976436,
+                  "high_dividend": 0.0005790514874996378,
+                  "high_volatility": 0.0009381996321363989,
+                  "joint_high_volatility_dividend": 0.0008461521525054225,
+                  "rate_tail_low_volatility": 0.00018650300141819008
+                },
+                "p95_absolute_error": {
+                  "confidence": 0.95,
+                  "estimate": 0.0017527111811381213,
+                  "high": 0.0019956977304394496,
+                  "independent_units": 1000,
+                  "low": 0.001624069233680075,
+                  "method": "iid_percentile_bootstrap",
+                  "observations": 1000,
+                  "resamples": 2000
+                }
+              },
+              "paired_mae_difference": {
+                "confidence": 0.95,
+                "estimate": -0.0053113298329861,
+                "high": -0.004949770495776448,
+                "independent_units": 1000,
+                "low": -0.005670627436929308,
+                "method": "iid_percentile_bootstrap",
+                "observations": 1000,
+                "resamples": 2000
+              },
+              "paths": 16384,
+              "reading": "monte_carlo_more_accurate",
+              "time_ms": {
+                "p50": 244.58250001771376,
+                "p95": 256.7612899991218
+              }
+            }
+          ],
+          "matched_budget": {
+            "paths": 256,
+            "speedup": {
+              "native_batch": 51.17147348483758,
+              "native_single_row": 44.026478618246266,
+              "serving_path": 4.645607597299743
+            },
+            "time_p50_ms": 10.055649967398494
+          }
+        }
+      },
+      "reference": {
+        "cases": 1000,
+        "dataset_id": "sha256:b4e421c2f3cdf0085b258550ffbdbe0638c5c3703d3a30550cf917da74a70f35",
+        "mean_standard_error": 0.0003464041238545731,
+        "paths_per_case": 65536
+      },
+      "surrogate": {
+        "accuracy": {
+          "mae": {
+            "confidence": 0.95,
+            "estimate": 0.005917679828588891,
+            "high": 0.0062802774627868044,
+            "independent_units": 1000,
+            "low": 0.005550363693572673,
+            "method": "iid_percentile_bootstrap",
+            "observations": 1000,
+            "resamples": 2000
+          },
+          "mae_by_regime": {
+            "core": 0.005430428208995787,
+            "extended": 0.006404931448181996,
+            "high_dividend": 0.007687724782774369,
+            "high_volatility": 0.005560477418606376,
+            "joint_high_volatility_dividend": 0.005764145939671045,
+            "rate_tail_low_volatility": 0.008177728001280913
+          },
+          "p95_absolute_error": {
+            "confidence": 0.95,
+            "estimate": 0.016866583228958034,
+            "high": 0.01875731102095251,
+            "independent_units": 1000,
+            "low": 0.0149781300708286,
+            "method": "iid_percentile_bootstrap",
+            "observations": 1000,
+            "resamples": 2000
+          }
+        },
+        "candidate_id": "sha256:f789994bb9239f91054ec7613d6dbf333dc17d7581f5e1aca5ac4aac73975807",
+        "model_checksum": "sha256:757310007c9108b76cae9a1e18eea23692701d77c8c95adc3a0fc00824593e15",
+        "time_ms": {
+          "native_batch": {
+            "p50": 0.19650890002958477
+          },
+          "native_single_row": {
+            "p50": 0.22840005112811923,
+            "p95": 0.37691007019020617
+          },
+          "serving_path": {
+            "p50": 2.1645500091835856,
+            "p95": 2.9383150162175298
+          }
+        }
+      }
+    }
+  },
+  "research_only": true,
+  "runtime_approved": false,
+  "schema_version": "surrogate-vs-monte-carlo-v1",
+  "study_seed": 20261222
+}

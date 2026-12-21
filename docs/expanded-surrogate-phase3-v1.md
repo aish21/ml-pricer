@@ -181,7 +181,7 @@ A smaller candidate gives up little accuracy. Phoenix standard 127 × 1,000 reac
 
 ### Conclusion
 
-**Yes, with the right training budget, gradient-boosted surrogates match the Monte Carlo teacher within the original gates.** On a fresh sealed audit of 2,000 cases per product, both products clear MAE and P95 with upper bounds below half of each threshold. They run at about 2–3 ms per single-row prediction in pure Python. Measuring that speed against Monte Carlo at matched accuracy is the next study.
+**Yes, with the right training budget, gradient-boosted surrogates match the Monte Carlo teacher within the original gates.** On a fresh sealed audit of 2,000 cases per product, both products clear MAE and P95 with upper bounds below half of each threshold. They run at about 2–3 ms per single-row prediction in pure Python. The [follow-up study](surrogate-vs-monte-carlo-v1.md) measures that speed against Monte Carlo at matched accuracy.
 
 The changes that got there came from the diagnosis:
 

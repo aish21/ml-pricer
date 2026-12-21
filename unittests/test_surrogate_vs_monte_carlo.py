@@ -1,4 +1,5 @@
 import json
+import xml.etree.ElementTree as ElementTree
 from dataclasses import replace
 from hashlib import sha256
 
@@ -18,6 +19,7 @@ from src.final.surrogate_vs_monte_carlo import (
     monte_carlo_seed,
     run_comparison,
 )
+from src.final.surrogate_vs_monte_carlo_chart import render
 
 PRODUCT = "barrier_reverse_convertible"
 TINY = ComparisonConfig(
@@ -145,6 +147,10 @@ def test_comparison_reports_every_budget_and_the_production_default(
         "not_distinguishable",
     }
     assert json.loads(report_path.read_text(encoding="utf-8"))["products"]
+
+    figure = ElementTree.fromstring(render(report))
+    lines = figure.findall("{http://www.w3.org/2000/svg}polyline")
+    assert len(lines) == len(TINY.budgets())
 
 
 def test_a_model_that_was_not_audited_is_refused_before_labelling(
