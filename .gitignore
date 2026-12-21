@@ -56,6 +56,7 @@ data/expanded_surrogate_phase1/
 data/expanded_surrogate_phase2/
 data/surrogate_error_diagnosis/
 data/expanded_surrogate_phase3/
+data/surrogate_vs_monte_carlo/
 .tmp/
 
 # Generated model artifacts and legacy research outputs
