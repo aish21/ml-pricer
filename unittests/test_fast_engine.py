@@ -11,6 +11,7 @@ from benchmarks.reference_values import DEFAULT_OUT, pool_chunks
 from src.final import fast_engine
 from src.final.evaluation_stats import wilson_interval
 from src.final.fast_engine import (
+    CONFIDENCE_Z,
     MAX_BATCH_PATHS,
     MAX_FAST_PATHS,
     _control_coefficient,
@@ -300,13 +301,12 @@ def coverage_runs(seeds, half_width):
     reference = REFERENCE["coverage"]
     contract, market = golden_contract_and_market(reference)
 
-    covered, batches = 0, []
+    covered, batches, stops = 0, [], []
     for seed in seeds:
         result = price_phoenix_fast(
             contract, market, seed=seed, half_width=half_width, deadline_ms=None
         )
-        # A run stopped by the path cap would not test the stopping rule.
-        assert result["stopped_by"] == "target"
+        stops.append(result["stopped_by"])
         error = abs(result["price"] - reference["price"])
         covered += error <= result["achieved_half_width"]
         batches.append(result["batches"])
@@ -318,6 +318,9 @@ def coverage_runs(seeds, half_width):
         f"coverage at +/-{half_width}: {covered}/{trials} = {share:.4f}, "
         f"Wilson 95% interval ({low:.4f}, {high:.4f})"
     )
+    # A run stopped by the path cap would not test the stopping rule. Checked
+    # after the print so a failure still shows the share and interval.
+    assert set(stops) == {"target"}
     return share, batches
 
 
@@ -358,3 +361,7 @@ def test_fast_engine_matches_frozen_golden_case():
     assert result["n_paths"] == expected["n_paths"]
     assert result["batches"] == expected["batches"]
     assert result["stopped_by"] == expected["stopped_by"]
+    assert result["achieved_half_width"] == pytest.approx(
+        CONFIDENCE_Z * expected["standard_error"], rel=0, abs=1e-12
+    )
+    assert result["target_met"] is True
