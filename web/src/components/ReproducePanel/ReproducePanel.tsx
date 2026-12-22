@@ -1,0 +1,82 @@
+import { useId, useRef } from "react";
+import { formatCount } from "../../domain/format";
+import type { PricedRun } from "../../pages/usePricerState";
+import styles from "./ReproducePanel.module.css";
+
+/** Saves the exact request body and the full response as one JSON file. */
+function download({ request, result }: PricedRun) {
+  const json = JSON.stringify({ request, response: result }, null, 2);
+  const url = URL.createObjectURL(new Blob([json], { type: "application/json" }));
+  const link = document.createElement("a");
+  link.href = url;
+  // Ids read "sha256:<hex>"; the name takes the hex, as a colon is not allowed in file names.
+  const hash = result.contract.contract_id.replace(/^\w+:/, "");
+  link.download = `ml-pricer-${hash.slice(0, 12)}.json`;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  // Revoked once the click has been handled, so the download has its URL.
+  setTimeout(() => URL.revokeObjectURL(url));
+}
+
+/**
+ * A link under the results that opens the identifiers of the run on screen,
+ * which are kept off the main screen, and a download of the run.
+ */
+export function ReproducePanel({ run }: { run: PricedRun | null }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const headingId = useId();
+
+  if (!run) return null;
+  const { result } = run;
+
+  return (
+    <>
+      <button
+        ref={trigger}
+        type="button"
+        className={styles.trigger}
+        onClick={() => dialog.current?.showModal()}
+      >
+        Reproduce this run
+      </button>
+      <dialog
+        ref={dialog}
+        className={styles.dialog}
+        aria-labelledby={headingId}
+        onClose={() => trigger.current?.focus()}
+      >
+        <h2 id={headingId} className={styles.heading}>
+          Reproduce this run
+        </h2>
+        <p className={styles.text}>
+          These values identify the run exactly: the same contract, market and seed give the same
+          price.
+        </p>
+        <dl className={styles.values}>
+          <dt>Contract id</dt>
+          <dd className="numeric">{result.contract.contract_id}</dd>
+          <dt>Market id</dt>
+          <dd className="numeric">{result.market_term_structure.term_structure_id}</dd>
+          <dt>Seed</dt>
+          <dd className="numeric">{result.seed}</dd>
+          <dt>Paths</dt>
+          <dd className="numeric">{formatCount(result.n_paths)}</dd>
+        </dl>
+        <div className={styles.actions}>
+          <button type="button" className={styles.primary} onClick={() => download(run)}>
+            Download JSON
+          </button>
+          <button
+            type="button"
+            className={styles.secondary}
+            onClick={() => dialog.current?.close()}
+          >
+            Close
+          </button>
+        </div>
+      </dialog>
+    </>
+  );
+}

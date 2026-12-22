@@ -77,6 +77,16 @@ describe("PricerPage", () => {
     expect(research).toEqual([]);
   });
 
+  it("offers to reproduce a run only once one is priced", async () => {
+    mockPricingApi();
+    renderPage();
+    const reproduce = () => screen.queryByRole("button", { name: "Reproduce this run" });
+    expect(reproduce()).not.toBeInTheDocument();
+
+    await screen.findByText("0.9820");
+    expect(reproduce()).toBeInTheDocument();
+  });
+
   it("prices risk for the run on screen only once the Risk tab opens", async () => {
     const calls = mockPricingApi();
     const risk = mockRiskApi();
@@ -94,7 +104,7 @@ describe("PricerPage", () => {
     ]);
   });
 
-  it("tabs from the results tabs into the open panel, then on to the form", async () => {
+  it("tabs from the results tabs into the open panel, past Reproduce, then on to the form", async () => {
     mockPricingApi();
     const user = userEvent.setup();
     renderPage();
@@ -102,6 +112,8 @@ describe("PricerPage", () => {
     await user.click(screen.getByRole("tab", { name: "Value breakdown" }));
     await user.tab();
     expect(screen.getByRole("tabpanel")).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole("button", { name: "Reproduce this run" })).toHaveFocus();
     await user.tab();
     const terms = screen.getByRole("region", { name: "Note terms" });
     expect(terms).toContainElement(document.activeElement as HTMLElement);

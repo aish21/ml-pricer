@@ -20,6 +20,23 @@ Object.defineProperty(HTMLElement.prototype, "clientWidth", {
   },
 });
 
+// jsdom has no modal dialogs. Do what a browser does: open, focus the first
+// button, cancel and close on Escape, and fire "close" when closed.
+HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
+  this.open = true;
+  this.querySelector("button")?.focus();
+  this.onkeydown ??= (event) => {
+    if (event.key === "Escape" && this.dispatchEvent(new Event("cancel", { cancelable: true }))) {
+      this.close();
+    }
+  };
+};
+HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
+  if (!this.open) return;
+  this.open = false;
+  this.dispatchEvent(new Event("close"));
+};
+
 beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
 afterEach(() => {
   cleanup();

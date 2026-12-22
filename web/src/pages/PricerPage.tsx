@@ -2,6 +2,7 @@ import { DetailTabs } from "../components/DetailTabs/DetailTabs";
 import { MarketLabel } from "../components/MarketLabel/MarketLabel";
 import { NoteForm } from "../components/NoteForm/NoteForm";
 import { PriceCard } from "../components/PriceCard/PriceCard";
+import { ReproducePanel } from "../components/ReproducePanel/ReproducePanel";
 import styles from "./PricerPage.module.css";
 import { usePricerState } from "./usePricerState";
 
@@ -42,7 +43,7 @@ export function PricerPage() {
             diagnosticsError={state.diagnostics.isError ? state.diagnostics.error.message : null}
             diagnosticsStale={state.diagnostics.isPlaceholderData}
           />
-          {/* "Reproduce this run" (Task 8) mounts here, fed by `state.run`. */}
+          <ReproducePanel run={state.run} />
         </section>
 
         <section className={styles.terms} aria-labelledby="terms-heading">

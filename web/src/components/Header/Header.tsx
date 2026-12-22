@@ -1,4 +1,4 @@
-import { Link } from "react-router";
+import { NavLink } from "react-router";
 import styles from "./Header.module.css";
 
 export function Header() {
@@ -6,13 +6,15 @@ export function Header() {
     <header className={styles.header}>
       <div className={styles.inner}>
         <div className={styles.brand}>
-          <Link to="/" className={styles.title}>
+          <NavLink to="/" end className={styles.title}>
             ML Pricer
-          </Link>
+          </NavLink>
           <span className={styles.subtitle}>Monte Carlo pricing for Phoenix autocallables</span>
         </div>
         <nav className={styles.nav} aria-label="Primary">
-          <Link to="/how-it-works">How it works</Link>
+          <NavLink to="/how-it-works" className={styles.link}>
+            How it works
+          </NavLink>
           <a href="https://github.com/aish21/ml-pricer" target="_blank" rel="noreferrer">
             GitHub
           </a>

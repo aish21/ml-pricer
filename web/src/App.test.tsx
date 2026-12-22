@@ -38,6 +38,19 @@ describe("App shell", () => {
     expect(github).toHaveAttribute("rel", expect.stringContaining("noreferrer"));
   });
 
+  it("marks the current page in the header", async () => {
+    await renderAt("/");
+    expect(screen.getByRole("link", { name: "ML Pricer" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "How it works" })).not.toHaveAttribute("aria-current");
+
+    await userEvent.click(screen.getByRole("link", { name: "How it works" }));
+    expect(screen.getByRole("link", { name: "How it works" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(screen.getByRole("link", { name: "ML Pricer" })).not.toHaveAttribute("aria-current");
+  });
+
   it("renders the pricer page at the root", async () => {
     await renderAt("/");
     expect(screen.getByRole("heading", { level: 1, name: "Price a Phoenix note" })).toBeInTheDocument();

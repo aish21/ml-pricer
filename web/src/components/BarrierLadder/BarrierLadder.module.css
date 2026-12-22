@@ -1,0 +1,37 @@
+.ladder {
+  display: block;
+  width: 100%;
+  max-width: 30rem;
+  height: auto;
+}
+
+.label {
+  fill: var(--color-text-muted);
+  font-family: var(--font-ui);
+  font-size: 14px;
+}
+
+.date {
+  stroke: var(--color-border);
+  stroke-width: 1;
+}
+
+.barrier {
+  stroke: var(--color-text-muted);
+  stroke-width: 1.5;
+}
+
+.path {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+/* A 2 px surface ring keeps each observed point clear of the lines beneath it. */
+.point {
+  fill: var(--color-accent);
+  stroke: var(--color-surface);
+  stroke-width: 2;
+}

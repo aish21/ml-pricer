@@ -39,3 +39,10 @@
   display: flex;
   gap: var(--space-6);
 }
+
+/* NavLink sets aria-current on the page in view; show it with a heavier weight, no underline. */
+.link[aria-current="page"] {
+  color: var(--color-text);
+  font-weight: 600;
+  text-decoration: none;
+}

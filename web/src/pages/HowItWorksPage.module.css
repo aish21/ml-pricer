@@ -1,0 +1,77 @@
+/* Prose holds a readable measure; the cost-study chart is wider so its labels stay legible. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+}
+
+.page > :not(.section),
+.section > :not(.wide) {
+  max-width: 68ch;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.lede {
+  margin: calc(var(--space-2) - var(--space-10)) 0 0;
+  color: var(--color-text-muted);
+}
+
+.section h2 {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.section p,
+.section ul {
+  margin: var(--space-3) 0 0;
+}
+
+.section ul {
+  padding-left: var(--space-6);
+}
+
+.section li + li {
+  margin-top: var(--space-1);
+}
+
+.figure {
+  margin: var(--space-6) 0 0;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+/* Sized to the diagram, so the card has no empty right-hand side. */
+.section > .ladder {
+  max-width: calc(30rem + 2 * var(--space-4) + 2px);
+}
+
+.figure img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.figure figcaption {
+  margin-top: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.back {
+  margin: 0;
+}
+
+@media (max-width: 480px) {
+  .figure {
+    padding: var(--space-3);
+  }
+}
