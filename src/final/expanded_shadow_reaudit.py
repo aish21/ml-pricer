@@ -45,7 +45,7 @@ from src.final.expanded_shadow_runtime import (
     shadow_features,
 )
 from src.final.expanded_surrogate_labels import replicated_price_label
-from src.final.expanded_surrogate_phase2 import _sample_case
+from src.final.expanded_surrogate_phase2 import sample_case
 from src.final.reference_pricer import DEFAULT_REFERENCE_STEPS
 
 LOGGER = logging.getLogger(__name__)
@@ -130,7 +130,7 @@ def reaudit_product(
     started = time.perf_counter()
 
     for index in range(samples):
-        case = _sample_case(
+        case = sample_case(
             product_key,
             random,
             case_index=index,

@@ -512,7 +512,6 @@ class AccumulatorPayoff(BasePayoff):
         n_paths, n_points = paths.shape
         n_steps = n_points - 1
 
-        S0 = params["S0"]
         upper_barrier = params["S0"] * params["upper_barrier_frac"]
         lower_barrier = params["S0"] * params["lower_barrier_frac"]
         participation_rate = params["participation_rate"]
@@ -645,7 +644,6 @@ class DecumulatorPayoff(BasePayoff):
         n_paths, n_points = paths.shape
         n_steps = n_points - 1
 
-        S0 = params["S0"]
         upper_barrier = params["S0"] * params["upper_barrier_frac"]
         lower_barrier = params["S0"] * params["lower_barrier_frac"]
         participation_rate = params["participation_rate"]

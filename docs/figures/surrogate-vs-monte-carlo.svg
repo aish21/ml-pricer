@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1130" height="444" viewBox="0 0 1130 444" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<rect width="1130" height="444" fill="#ffffff"/>
+<text x="70.0" y="22.0" font-size="15" fill="#191919" text-anchor="start" font-weight="bold">Error against cost per price: the surrogate versus Monte Carlo</text>
+<line x1="96.8" y1="62" x2="96.8" y2="362" stroke="#e6e6e6"/>
+<text x="96.8" y="380.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="normal">0.1</text>
+<line x1="96.8" y1="62" x2="96.8" y2="362" stroke="#e6e6e6"/>
+<text x="96.8" y="380.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="normal">0.1</text>
+<line x1="201.1" y1="62" x2="201.1" y2="362" stroke="#e6e6e6"/>
+<text x="201.1" y="380.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="normal">1</text>
+<line x1="201.1" y1="62" x2="201.1" y2="362" stroke="#e6e6e6"/>
+<text x="201.1" y="380.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="normal">1</text>
+<line x1="305.4" y1="62" x2="305.4" y2="362" stroke="#e6e6e6"/>
+<text x="305.4" y="380.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="normal">10</text>
+<line x1="305.4" y1="62" x2="305.4" y2="362" stroke="#e6e6e6"/>
+<text x="305.4" y="380.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="normal">10</text>
+<line x1="409.7" y1="62" x2="409.7" y2="362" stroke="#e6e6e6"/>
+<text x="409.7" y="380.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="normal">100</text>
+<line x1="409.7" y1="62" x2="409.7" y2="362" stroke="#e6e6e6"/>
+<text x="409.7" y="380.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="normal">100</text>
+<line x1="70" y1="321.0" x2="500" y2="321.0" stroke="#e6e6e6"/>
+<text x="62.0" y="325.0" font-size="12" fill="#666666" text-anchor="end" font-weight="normal">0.0005</text>
+<line x1="70" y1="273.2" x2="500" y2="273.2" stroke="#e6e6e6"/>
+<text x="62.0" y="277.2" font-size="12" fill="#666666" text-anchor="end" font-weight="normal">0.001</text>
+<line x1="70" y1="225.5" x2="500" y2="225.5" stroke="#e6e6e6"/>
+<text x="62.0" y="229.5" font-size="12" fill="#666666" text-anchor="end" font-weight="normal">0.002</text>
+<line x1="70" y1="162.4" x2="500" y2="162.4" stroke="#e6e6e6"/>
+<text x="62.0" y="166.4" font-size="12" fill="#666666" text-anchor="end" font-weight="normal">0.005</text>
+<line x1="70" y1="114.6" x2="500" y2="114.6" stroke="#e6e6e6"/>
+<text x="62.0" y="118.6" font-size="12" fill="#666666" text-anchor="end" font-weight="normal">0.01</text>
+<line x1="70" y1="66.9" x2="500" y2="66.9" stroke="#e6e6e6"/>
+<text x="62.0" y="70.9" font-size="12" fill="#666666" text-anchor="end" font-weight="normal">0.02</text>
+<text x="70.0" y="48.0" font-size="14" fill="#191919" text-anchor="start" font-weight="bold">Phoenix autocallable</text>
+<line x1="70" y1="150.8" x2="500" y2="150.8" stroke="#00b894" stroke-width="1" stroke-dasharray="4 4"/>
+<circle cx="236.1" cy="150.8" r="5" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<text x="236.1" y="170.8" font-size="11" fill="#666666" text-anchor="middle" font-weight="normal">pure Python</text>
+<circle cx="134.3" cy="150.8" r="5" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<text x="134.3" y="170.8" font-size="11" fill="#666666" text-anchor="middle" font-weight="normal">native</text>
+<circle cx="127.4" cy="150.8" r="5" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<text x="127.4" y="140.8" font-size="11" fill="#666666" text-anchor="middle" font-weight="normal">native batch</text>
+<text x="496.0" y="142.8" font-size="11" fill="#191919" text-anchor="end" font-weight="normal">Surrogate (MAE 0.0059)</text>
+<polyline points="234.5,89.9 246.5,119.1 267.2,137.7 294.5,158.5 321.5,183.3 350.4,207.7 381.9,229.6 412.9,252.4" fill="none" stroke="#257de0" stroke-width="2"/>
+<circle cx="234.5" cy="89.9" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="246.5" cy="119.1" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="267.2" cy="137.7" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="294.5" cy="158.5" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="321.5" cy="183.3" r="6" fill="#ffffff" stroke="#257de0" stroke-width="2"/>
+<text x="330.5" y="177.3" font-size="11" fill="#666666" text-anchor="start" font-weight="normal">production default</text>
+<circle cx="350.4" cy="207.7" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="381.9" cy="229.6" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="412.9" cy="252.4" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="226.5" y="93.9" font-size="11" fill="#666666" text-anchor="end" font-weight="normal">125</text>
+<text x="420.9" y="256.4" font-size="11" fill="#666666" text-anchor="start" font-weight="normal">16,000 paths</text>
+<text x="420.9" y="242.4" font-size="11" fill="#191919" text-anchor="start" font-weight="normal">Pseudo-random MC</text>
+<polyline points="298.6,125.2 305.7,160.4 321.9,186.0 340.7,213.7 363.7,236.8 390.3,265.9 419.5,287.0 450.2,307.7" fill="none" stroke="#f47230" stroke-width="2"/>
+<circle cx="298.6" cy="125.2" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="305.7" cy="160.4" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="321.9" cy="186.0" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="340.7" cy="213.7" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="363.7" cy="236.8" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="390.3" cy="265.9" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="419.5" cy="287.0" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="450.2" cy="307.7" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<text x="290.6" y="129.2" font-size="11" fill="#666666" text-anchor="end" font-weight="normal">128</text>
+<text x="458.2" y="311.7" font-size="11" fill="#666666" text-anchor="start" font-weight="normal">16,384 paths</text>
+<text x="458.2" y="297.7" font-size="11" fill="#191919" text-anchor="start" font-weight="normal">Quasi-MC (Sobol)</text>
+<line x1="616.8" y1="62" x2="616.8" y2="362" stroke="#e6e6e6"/>
+<text x="616.8" y="380.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="normal">0.1</text>
+<line x1="616.8" y1="62" x2="616.8" y2="362" stroke="#e6e6e6"/>
+<text x="616.8" y="380.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="normal">0.1</text>
+<line x1="721.1" y1="62" x2="721.1" y2="362" stroke="#e6e6e6"/>
+<text x="721.1" y="380.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="normal">1</text>
+<line x1="721.1" y1="62" x2="721.1" y2="362" stroke="#e6e6e6"/>
+<text x="721.1" y="380.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="normal">1</text>
+<line x1="825.4" y1="62" x2="825.4" y2="362" stroke="#e6e6e6"/>
+<text x="825.4" y="380.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="normal">10</text>
+<line x1="825.4" y1="62" x2="825.4" y2="362" stroke="#e6e6e6"/>
+<text x="825.4" y="380.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="normal">10</text>
+<line x1="929.7" y1="62" x2="929.7" y2="362" stroke="#e6e6e6"/>
+<text x="929.7" y="380.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="normal">100</text>
+<line x1="929.7" y1="62" x2="929.7" y2="362" stroke="#e6e6e6"/>
+<text x="929.7" y="380.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="normal">100</text>
+<line x1="590" y1="321.0" x2="1020" y2="321.0" stroke="#e6e6e6"/>
+<text x="582.0" y="325.0" font-size="12" fill="#666666" text-anchor="end" font-weight="normal">0.0005</text>
+<line x1="590" y1="273.2" x2="1020" y2="273.2" stroke="#e6e6e6"/>
+<text x="582.0" y="277.2" font-size="12" fill="#666666" text-anchor="end" font-weight="normal">0.001</text>
+<line x1="590" y1="225.5" x2="1020" y2="225.5" stroke="#e6e6e6"/>
+<text x="582.0" y="229.5" font-size="12" fill="#666666" text-anchor="end" font-weight="normal">0.002</text>
+<line x1="590" y1="162.4" x2="1020" y2="162.4" stroke="#e6e6e6"/>
+<text x="582.0" y="166.4" font-size="12" fill="#666666" text-anchor="end" font-weight="normal">0.005</text>
+<line x1="590" y1="114.6" x2="1020" y2="114.6" stroke="#e6e6e6"/>
+<text x="582.0" y="118.6" font-size="12" fill="#666666" text-anchor="end" font-weight="normal">0.01</text>
+<line x1="590" y1="66.9" x2="1020" y2="66.9" stroke="#e6e6e6"/>
+<text x="582.0" y="70.9" font-size="12" fill="#666666" text-anchor="end" font-weight="normal">0.02</text>
+<text x="590.0" y="48.0" font-size="14" fill="#191919" text-anchor="start" font-weight="bold">Barrier reverse convertible</text>
+<line x1="590" y1="158.6" x2="1020" y2="158.6" stroke="#00b894" stroke-width="1" stroke-dasharray="4 4"/>
+<circle cx="750.3" cy="158.6" r="5" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<text x="750.3" y="178.6" font-size="11" fill="#666666" text-anchor="middle" font-weight="normal">pure Python</text>
+<circle cx="647.9" cy="158.6" r="5" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<text x="647.9" y="178.6" font-size="11" fill="#666666" text-anchor="middle" font-weight="normal">native</text>
+<circle cx="639.8" cy="158.6" r="5" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<text x="639.8" y="148.6" font-size="11" fill="#666666" text-anchor="middle" font-weight="normal">native batch</text>
+<text x="1016.0" y="150.6" font-size="11" fill="#191919" text-anchor="end" font-weight="normal">Surrogate (MAE 0.0053)</text>
+<polyline points="751.5,96.8 763.8,122.3 786.3,148.6 812.7,173.2 840.2,195.3 869.6,219.7 900.7,243.4 931.9,264.9" fill="none" stroke="#257de0" stroke-width="2"/>
+<circle cx="751.5" cy="96.8" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="763.8" cy="122.3" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="786.3" cy="148.6" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="812.7" cy="173.2" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="840.2" cy="195.3" r="6" fill="#ffffff" stroke="#257de0" stroke-width="2"/>
+<text x="849.2" y="189.3" font-size="11" fill="#666666" text-anchor="start" font-weight="normal">production default</text>
+<circle cx="869.6" cy="219.7" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="900.7" cy="243.4" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="931.9" cy="264.9" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="743.5" y="100.8" font-size="11" fill="#666666" text-anchor="end" font-weight="normal">125</text>
+<text x="939.9" y="268.9" font-size="11" fill="#666666" text-anchor="start" font-weight="normal">16,000 paths</text>
+<text x="939.9" y="254.9" font-size="11" fill="#191919" text-anchor="start" font-weight="normal">Pseudo-random MC</text>
+<polyline points="818.4,154.6 824.5,188.9 840.7,213.2 859.8,240.9 882.7,266.1 909.4,292.6 939.5,315.5 969.9,334.1" fill="none" stroke="#f47230" stroke-width="2"/>
+<circle cx="818.4" cy="154.6" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="824.5" cy="188.9" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="840.7" cy="213.2" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="859.8" cy="240.9" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="882.7" cy="266.1" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="909.4" cy="292.6" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="939.5" cy="315.5" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="969.9" cy="334.1" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<text x="810.4" y="158.6" font-size="11" fill="#666666" text-anchor="end" font-weight="normal">128</text>
+<text x="977.9" y="338.1" font-size="11" fill="#666666" text-anchor="start" font-weight="normal">16,384 paths</text>
+<text x="977.9" y="324.1" font-size="11" fill="#191919" text-anchor="start" font-weight="normal">Quasi-MC (Sobol)</text>
+<text x="565.0" y="430.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="normal">Time per price, single-threaded (ms, log scale)</text>
+<text transform="translate(18 212.0) rotate(-90)" font-size="12" fill="#666666" text-anchor="middle">MAE against the 65,536-path reference (log scale)</text>
+</svg>

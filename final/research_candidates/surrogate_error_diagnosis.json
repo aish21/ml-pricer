@@ -1,0 +1,1039 @@
+{
+  "config": {
+    "bootstrap_resamples": 2000,
+    "capacity_variants": [
+      [
+        127,
+        1000
+      ],
+      [
+        127,
+        4000
+      ]
+    ],
+    "chunk_samples": 4000,
+    "label_replications": 8,
+    "learning_curve_sizes": [
+      1000,
+      2000,
+      4000,
+      8000,
+      16000,
+      32000
+    ],
+    "num_leaves": 31,
+    "pool_chunks": 8,
+    "pool_paths_per_replication": 128,
+    "reference_cases": 4000,
+    "repeats": 3,
+    "test_paths_per_replication": 512,
+    "test_samples": 2000,
+    "trees": 1000
+  },
+  "created_at": "2026-12-20T09:49:04.826846+00:00",
+  "design_doc": "docs/surrogate-error-diagnosis-v1.md",
+  "duration_seconds": {
+    "datasets": 860.654371200013,
+    "training": 251.9201630000025
+  },
+  "products": {
+    "barrier_reverse_convertible": {
+      "capacity": [
+        {
+          "by_regime_mae_mean": {
+            "core": 0.007105917057834618,
+            "high_dividend": 0.009004025164127981,
+            "high_volatility": 0.0077450500343044515,
+            "joint_high_volatility_dividend": 0.007861211405246267,
+            "rate_tail_low_volatility": 0.012460688445073968
+          },
+          "cases": 32000,
+          "core_mae_mean": 0.007105917057834618,
+          "extended_mae_mean": 0.008560398000572738,
+          "features": "curve",
+          "mae_mean": 0.00783315752920368,
+          "mae_range": 0.0001441818396118481,
+          "num_leaves": 31,
+          "p95_mean": 0.02129021353868665,
+          "paths_per_label": 1024,
+          "repeats": 3,
+          "train_mae_mean": 0.0063361534032576015,
+          "trees": 1000
+        },
+        {
+          "by_regime_mae_mean": {
+            "core": 0.006123515703185366,
+            "high_dividend": 0.007583055454938223,
+            "high_volatility": 0.007311619294018582,
+            "joint_high_volatility_dividend": 0.006824571972480417,
+            "rate_tail_low_volatility": 0.008861199994786224
+          },
+          "cases": 32000,
+          "core_mae_mean": 0.006123515703185366,
+          "extended_mae_mean": 0.0074126745739407154,
+          "features": "curve",
+          "mae_mean": 0.00676809513856304,
+          "mae_range": 0.0001816588157525726,
+          "num_leaves": 127,
+          "p95_mean": 0.018958889378641205,
+          "paths_per_label": 1024,
+          "repeats": 3,
+          "train_mae_mean": 0.0034749987450882875,
+          "trees": 1000
+        },
+        {
+          "by_regime_mae_mean": {
+            "core": 0.005828944480809014,
+            "high_dividend": 0.007111074223854756,
+            "high_volatility": 0.006943937516687011,
+            "joint_high_volatility_dividend": 0.00646075402466207,
+            "rate_tail_low_volatility": 0.008324934392829606
+          },
+          "cases": 32000,
+          "core_mae_mean": 0.005828944480809014,
+          "extended_mae_mean": 0.007003025508086971,
+          "features": "curve",
+          "mae_mean": 0.006415984994447993,
+          "mae_range": 0.00013164219287857635,
+          "num_leaves": 127,
+          "p95_mean": 0.017873151997994413,
+          "paths_per_label": 1024,
+          "repeats": 3,
+          "train_mae_mean": 0.00221977109617613,
+          "trees": 4000
+        }
+      ],
+      "data": {
+        "pool_cases": 32000,
+        "pool_dataset_ids": [
+          "sha256:b53cad0bb9c989028603fa387702b04e77d182759a4d92168cea99311b849c37",
+          "sha256:3fc311f6c3ecd85be3a1122afe2c6b957a4a22e776c4b156fd68ff9ab7731018",
+          "sha256:d753509092dbff2b8df828d9bd096e57b8fa4f3751f3a7270eca0503242b555f",
+          "sha256:a200a4d9751abe0d081c4c11c1a7183fe34711f7335974e7838f847e2046ca27",
+          "sha256:8e1721b64dd11ff8551986f30caf2293ff68b06e753fada9d47b74365ef42497",
+          "sha256:f65b457223cae5f1737618e9c7133f50c9397fac078d63f0142e2ab6ca404613",
+          "sha256:76d22211062f4955f2631d85b45d39e6ac72cee3f3fa4341f0cb025f16d747e1",
+          "sha256:2407394edec84ab369ad74120c9d5e43044003399f8b24269e961e253dcbaaa9"
+        ],
+        "pool_mean_label_standard_error": 0.002247234441923334,
+        "test_cases": 2000,
+        "test_dataset_id": "sha256:cb1f2b6b127a9ad83b3962ca4424118fb74a99db49642dacf9dca24ebeda790b",
+        "test_mean_label_standard_error": 0.0010271632118893086
+      },
+      "decisions": {
+        "H1_data_limited": {
+          "paired_mae_change": {
+            "confidence": 0.95,
+            "estimate": -0.005144945927947721,
+            "high": -0.004660624469482088,
+            "independent_units": 2000,
+            "low": -0.005641906614088286,
+            "method": "iid_percentile_bootstrap",
+            "observations": 2000,
+            "resamples": 2000
+          },
+          "relative_mae_improvement": 0.3962037522741354,
+          "supported": true
+        },
+        "H2_more_cases_beat_more_paths": {
+          "outcome": "supported",
+          "paired_mae_change": {
+            "confidence": 0.95,
+            "estimate": -0.004991527233568142,
+            "high": -0.004515992452290054,
+            "independent_units": 2000,
+            "low": -0.005484662202087716,
+            "method": "iid_percentile_bootstrap",
+            "observations": 2000,
+            "resamples": 2000
+          }
+        },
+        "H3_capacity_limited": {
+          "best_variant": {
+            "num_leaves": 127,
+            "trees": 4000
+          },
+          "paired_mae_change": {
+            "confidence": 0.95,
+            "estimate": -0.001448909276943882,
+            "high": -0.0011698379346823178,
+            "independent_units": 2000,
+            "low": -0.0017593100164364308,
+            "method": "iid_percentile_bootstrap",
+            "observations": 2000,
+            "resamples": 2000
+          },
+          "relative_mae_improvement": 0.18091970313020833,
+          "supported": true
+        },
+        "H4_flat_features_floor": {
+          "gap_growth": 0.08738638015030449,
+          "relative_gap_at_largest": 0.1163710886841558,
+          "relative_gap_at_reference": 0.028984708533851312,
+          "repeat_spread": 0.051931359363011076,
+          "supported": true
+        }
+      },
+      "fixed_budget": [
+        {
+          "by_regime_mae_mean": {
+            "core": 0.012115575635455155,
+            "high_dividend": 0.015100840315233852,
+            "high_volatility": 0.012341668272228495,
+            "joint_high_volatility_dividend": 0.012088272701476619,
+            "rate_tail_low_volatility": 0.020968392126458124
+          },
+          "cases": 4000,
+          "core_mae_mean": 0.012115575635455155,
+          "extended_mae_mean": 0.01383078477571483,
+          "features": "curve",
+          "mae_mean": 0.012973180205584993,
+          "mae_range": 0.0005029579693918793,
+          "num_leaves": 31,
+          "p95_mean": 0.03564488171653612,
+          "paths_per_label": 1024,
+          "repeats": 3,
+          "train_mae_mean": 0.005125582549131708,
+          "trees": 1000
+        },
+        {
+          "by_regime_mae_mean": {
+            "core": 0.009410631072979436,
+            "high_dividend": 0.0120018178345175,
+            "high_volatility": 0.010104018073467868,
+            "joint_high_volatility_dividend": 0.009833666350072866,
+            "rate_tail_low_volatility": 0.016452081034784172
+          },
+          "cases": 8000,
+          "core_mae_mean": 0.009410631072979436,
+          "extended_mae_mean": 0.011145686379013156,
+          "features": "curve",
+          "mae_mean": 0.010278158725996295,
+          "mae_range": 0.0003837094459034039,
+          "num_leaves": 31,
+          "p95_mean": 0.027988839116433354,
+          "paths_per_label": 512,
+          "repeats": 3,
+          "train_mae_mean": 0.005570083522714542,
+          "trees": 1000
+        },
+        {
+          "by_regime_mae_mean": {
+            "core": 0.008129010987495711,
+            "high_dividend": 0.010499696177856807,
+            "high_volatility": 0.008692839485798937,
+            "joint_high_volatility_dividend": 0.008468365764002707,
+            "rate_tail_low_volatility": 0.013642960732921455
+          },
+          "cases": 16000,
+          "core_mae_mean": 0.008129010987495711,
+          "extended_mae_mean": 0.0095834473530766,
+          "features": "curve",
+          "mae_mean": 0.008856229170286155,
+          "mae_range": 0.00024356593190630327,
+          "num_leaves": 31,
+          "p95_mean": 0.02379494398628182,
+          "paths_per_label": 256,
+          "repeats": 3,
+          "train_mae_mean": 0.006560012183035755,
+          "trees": 1000
+        },
+        {
+          "by_regime_mae_mean": {
+            "core": 0.007265349578314831,
+            "high_dividend": 0.009298802214615568,
+            "high_volatility": 0.008024284658208548,
+            "joint_high_volatility_dividend": 0.007816823436791487,
+            "rate_tail_low_volatility": 0.013016828156055349
+          },
+          "cases": 32000,
+          "core_mae_mean": 0.007265349578314831,
+          "extended_mae_mean": 0.00879030309174072,
+          "features": "curve",
+          "mae_mean": 0.008027826335027776,
+          "mae_range": 3.057983513782281e-05,
+          "num_leaves": 31,
+          "p95_mean": 0.02159289288039871,
+          "paths_per_label": 128,
+          "repeats": 3,
+          "train_mae_mean": 0.007870510221088776,
+          "trees": 1000
+        }
+      ],
+      "learning_curve": {
+        "by_size": [
+          {
+            "curve": {
+              "by_regime_mae_mean": {
+                "core": 0.018889913157138696,
+                "high_dividend": 0.02280460995701779,
+                "high_volatility": 0.01972872725509681,
+                "joint_high_volatility_dividend": 0.02072203285543806,
+                "rate_tail_low_volatility": 0.026833109871887004
+              },
+              "cases": 1000,
+              "core_mae_mean": 0.018889913157138696,
+              "extended_mae_mean": 0.021456462592341383,
+              "features": "curve",
+              "mae_mean": 0.02017318787474004,
+              "mae_range": 0.0028478778785700452,
+              "num_leaves": 31,
+              "p95_mean": 0.0563942809576052,
+              "paths_per_label": 1024,
+              "repeats": 3,
+              "train_mae_mean": 0.004832152246901021,
+              "trees": 1000
+            },
+            "flat": {
+              "by_regime_mae_mean": {
+                "core": 0.018972315297558634,
+                "high_dividend": 0.021635420634801644,
+                "high_volatility": 0.020757520957993228,
+                "joint_high_volatility_dividend": 0.02290127990657065,
+                "rate_tail_low_volatility": 0.02915542329274111
+              },
+              "cases": 1000,
+              "core_mae_mean": 0.018972315297558634,
+              "extended_mae_mean": 0.022352725847814475,
+              "features": "flat",
+              "mae_mean": 0.020662520572686558,
+              "mae_range": 0.001942752113082171,
+              "num_leaves": 31,
+              "p95_mean": 0.05640382991883714,
+              "paths_per_label": 1024,
+              "repeats": 3,
+              "train_mae_mean": 0.005012861903716643,
+              "trees": 1000
+            }
+          },
+          {
+            "curve": {
+              "by_regime_mae_mean": {
+                "core": 0.015461408171336644,
+                "high_dividend": 0.019056934442556007,
+                "high_volatility": 0.01619843150257926,
+                "joint_high_volatility_dividend": 0.01594290607765607,
+                "rate_tail_low_volatility": 0.023616374922098327
+              },
+              "cases": 2000,
+              "core_mae_mean": 0.015461408171336644,
+              "extended_mae_mean": 0.01759097022329455,
+              "features": "curve",
+              "mae_mean": 0.0165261891973156,
+              "mae_range": 0.0014094210426633356,
+              "num_leaves": 31,
+              "p95_mean": 0.045672020967676454,
+              "paths_per_label": 1024,
+              "repeats": 3,
+              "train_mae_mean": 0.0047128191134432895,
+              "trees": 1000
+            },
+            "flat": {
+              "by_regime_mae_mean": {
+                "core": 0.015973137679428637,
+                "high_dividend": 0.01727564280475512,
+                "high_volatility": 0.017044965564234234,
+                "joint_high_volatility_dividend": 0.016837233999806505,
+                "rate_tail_low_volatility": 0.02353564089887464
+              },
+              "cases": 2000,
+              "core_mae_mean": 0.015973137679428637,
+              "extended_mae_mean": 0.01769976951672157,
+              "features": "flat",
+              "mae_mean": 0.0168364535980751,
+              "mae_range": 0.0011772231548404927,
+              "num_leaves": 31,
+              "p95_mean": 0.046009078810268667,
+              "paths_per_label": 1024,
+              "repeats": 3,
+              "train_mae_mean": 0.0051385409508367215,
+              "trees": 1000
+            }
+          },
+          {
+            "curve": {
+              "by_regime_mae_mean": {
+                "core": 0.012115575635455155,
+                "high_dividend": 0.015100840315233852,
+                "high_volatility": 0.012341668272228495,
+                "joint_high_volatility_dividend": 0.012088272701476619,
+                "rate_tail_low_volatility": 0.020968392126458124
+              },
+              "cases": 4000,
+              "core_mae_mean": 0.012115575635455155,
+              "extended_mae_mean": 0.01383078477571483,
+              "features": "curve",
+              "mae_mean": 0.012973180205584993,
+              "mae_range": 0.0005029579693918793,
+              "num_leaves": 31,
+              "p95_mean": 0.03564488171653612,
+              "paths_per_label": 1024,
+              "repeats": 3,
+              "train_mae_mean": 0.005125582549131708,
+              "trees": 1000
+            },
+            "flat": {
+              "by_regime_mae_mean": {
+                "core": 0.012600469236839695,
+                "high_dividend": 0.014116075120149044,
+                "high_volatility": 0.013045214846120165,
+                "joint_high_volatility_dividend": 0.013257055851723086,
+                "rate_tail_low_volatility": 0.020809742608265083
+              },
+              "cases": 4000,
+              "core_mae_mean": 0.012600469236839695,
+              "extended_mae_mean": 0.014142342942242607,
+              "features": "flat",
+              "mae_mean": 0.01337140608954115,
+              "mae_range": 0.0012330118844007063,
+              "num_leaves": 31,
+              "p95_mean": 0.03588980736278647,
+              "paths_per_label": 1024,
+              "repeats": 3,
+              "train_mae_mean": 0.005686660685756882,
+              "trees": 1000
+            }
+          },
+          {
+            "curve": {
+              "by_regime_mae_mean": {
+                "core": 0.009504254591689746,
+                "high_dividend": 0.012046565930862932,
+                "high_volatility": 0.009855645147107161,
+                "joint_high_volatility_dividend": 0.009786858443443534,
+                "rate_tail_low_volatility": 0.01686811772358689
+              },
+              "cases": 8000,
+              "core_mae_mean": 0.009504254591689746,
+              "extended_mae_mean": 0.01108742592477817,
+              "features": "curve",
+              "mae_mean": 0.010295840258233957,
+              "mae_range": 0.00046141128068030897,
+              "num_leaves": 31,
+              "p95_mean": 0.028434389564733608,
+              "paths_per_label": 1024,
+              "repeats": 3,
+              "train_mae_mean": 0.005488738719967162,
+              "trees": 1000
+            },
+            "flat": {
+              "by_regime_mae_mean": {
+                "core": 0.010388771751228614,
+                "high_dividend": 0.011953659064522696,
+                "high_volatility": 0.010398872661747424,
+                "joint_high_volatility_dividend": 0.010448547214221171,
+                "rate_tail_low_volatility": 0.01739075359921755
+              },
+              "cases": 8000,
+              "core_mae_mean": 0.010388771751228614,
+              "extended_mae_mean": 0.011499175994306691,
+              "features": "flat",
+              "mae_mean": 0.010943973872767654,
+              "mae_range": 0.0004331286219590117,
+              "num_leaves": 31,
+              "p95_mean": 0.029702122703755728,
+              "paths_per_label": 1024,
+              "repeats": 3,
+              "train_mae_mean": 0.0062938860861772765,
+              "trees": 1000
+            }
+          },
+          {
+            "curve": {
+              "by_regime_mae_mean": {
+                "core": 0.008003954106651725,
+                "high_dividend": 0.010289334886316571,
+                "high_volatility": 0.008388775371345815,
+                "joint_high_volatility_dividend": 0.008507154221036555,
+                "rate_tail_low_volatility": 0.014486536727120164
+              },
+              "cases": 16000,
+              "core_mae_mean": 0.008003954106651725,
+              "extended_mae_mean": 0.009503286098088622,
+              "features": "curve",
+              "mae_mean": 0.008753620102370173,
+              "mae_range": 0.0004938033722003705,
+              "num_leaves": 31,
+              "p95_mean": 0.023368992140680448,
+              "paths_per_label": 1024,
+              "repeats": 3,
+              "train_mae_mean": 0.005960980342086068,
+              "trees": 1000
+            },
+            "flat": {
+              "by_regime_mae_mean": {
+                "core": 0.009162218337376403,
+                "high_dividend": 0.010069650488757015,
+                "high_volatility": 0.009338257754544915,
+                "joint_high_volatility_dividend": 0.00886380627807599,
+                "rate_tail_low_volatility": 0.014291631935268964
+              },
+              "cases": 16000,
+              "core_mae_mean": 0.009162218337376403,
+              "extended_mae_mean": 0.009897830487053115,
+              "features": "flat",
+              "mae_mean": 0.009530024412214759,
+              "mae_range": 0.0005672377788138259,
+              "num_leaves": 31,
+              "p95_mean": 0.026501676215565994,
+              "paths_per_label": 1024,
+              "repeats": 3,
+              "train_mae_mean": 0.006946514027595149,
+              "trees": 1000
+            }
+          },
+          {
+            "curve": {
+              "by_regime_mae_mean": {
+                "core": 0.007105917057834618,
+                "high_dividend": 0.009004025164127981,
+                "high_volatility": 0.0077450500343044515,
+                "joint_high_volatility_dividend": 0.007861211405246267,
+                "rate_tail_low_volatility": 0.012460688445073968
+              },
+              "cases": 32000,
+              "core_mae_mean": 0.007105917057834618,
+              "extended_mae_mean": 0.008560398000572738,
+              "features": "curve",
+              "mae_mean": 0.00783315752920368,
+              "mae_range": 0.0001441818396118481,
+              "num_leaves": 31,
+              "p95_mean": 0.02129021353868665,
+              "paths_per_label": 1024,
+              "repeats": 3,
+              "train_mae_mean": 0.0063361534032576015,
+              "trees": 1000
+            },
+            "flat": {
+              "by_regime_mae_mean": {
+                "core": 0.008481943385145439,
+                "high_dividend": 0.009110775198819152,
+                "high_volatility": 0.008801270336841931,
+                "joint_high_volatility_dividend": 0.008552322623252074,
+                "rate_tail_low_volatility": 0.013134620207782966
+              },
+              "cases": 32000,
+              "core_mae_mean": 0.008481943385145439,
+              "extended_mae_mean": 0.009249744611032876,
+              "features": "flat",
+              "mae_mean": 0.008865843998089156,
+              "mae_range": 0.00017911154295449823,
+              "num_leaves": 31,
+              "p95_mean": 0.02445527802037593,
+              "paths_per_label": 1024,
+              "repeats": 3,
+              "train_mae_mean": 0.007309860542384993,
+              "trees": 1000
+            }
+          }
+        ],
+        "power_law_curve_mae": {
+          "a": 0.315838883016946,
+          "b": 0.42717564380609396,
+          "c": 0.0038353081129020405
+        }
+      }
+    },
+    "phoenix_v3": {
+      "capacity": [
+        {
+          "by_regime_mae_mean": {
+            "core": 0.007718609324510948,
+            "high_dividend": 0.011052871732781445,
+            "high_volatility": 0.007118241261119204,
+            "joint_high_volatility_dividend": 0.007067022471356543,
+            "rate_tail_low_volatility": 0.018137099218574523
+          },
+          "cases": 32000,
+          "core_mae_mean": 0.007718609324510948,
+          "extended_mae_mean": 0.00919097997733963,
+          "features": "curve",
+          "mae_mean": 0.00845479465092529,
+          "mae_range": 9.762960220393267e-05,
+          "num_leaves": 31,
+          "p95_mean": 0.023188596726069922,
+          "paths_per_label": 1024,
+          "repeats": 3,
+          "train_mae_mean": 0.007193354753859468,
+          "trees": 1000
+        },
+        {
+          "by_regime_mae_mean": {
+            "core": 0.006725795078855024,
+            "high_dividend": 0.009056220795530461,
+            "high_volatility": 0.006376262586645369,
+            "joint_high_volatility_dividend": 0.006554303822097158,
+            "rate_tail_low_volatility": 0.014791321722858027
+          },
+          "cases": 32000,
+          "core_mae_mean": 0.006725795078855024,
+          "extended_mae_mean": 0.007932268361350855,
+          "features": "curve",
+          "mae_mean": 0.00732903172010294,
+          "mae_range": 0.00018196521575803738,
+          "num_leaves": 127,
+          "p95_mean": 0.021059114845047258,
+          "paths_per_label": 1024,
+          "repeats": 3,
+          "train_mae_mean": 0.0038889408812432017,
+          "trees": 1000
+        },
+        {
+          "by_regime_mae_mean": {
+            "core": 0.006337670900734127,
+            "high_dividend": 0.008262033191448517,
+            "high_volatility": 0.006084236016821478,
+            "joint_high_volatility_dividend": 0.006200569559599379,
+            "rate_tail_low_volatility": 0.013267742375384186
+          },
+          "cases": 32000,
+          "core_mae_mean": 0.006337670900734127,
+          "extended_mae_mean": 0.007376119332028984,
+          "features": "curve",
+          "mae_mean": 0.0068568951163815554,
+          "mae_range": 0.00013361249375841433,
+          "num_leaves": 127,
+          "p95_mean": 0.019532398478052854,
+          "paths_per_label": 1024,
+          "repeats": 3,
+          "train_mae_mean": 0.0024238700768933826,
+          "trees": 4000
+        }
+      ],
+      "data": {
+        "pool_cases": 32000,
+        "pool_dataset_ids": [
+          "sha256:c42fe62b84b76612ace9fc387ed04185c42bbf8116a31b1f609f30c17cc50c36",
+          "sha256:56c9e589fe97d7251b55b17dea7d10b555ad21bedb666c2dbc46988faee99a02",
+          "sha256:a6ba5a5cbfcc84fa918ec600581e5bd0b94e61e50bbf358f35a8bcdf2596e6d1",
+          "sha256:3e9bc507ebde0922b6c824ed1282d35ad47fc6b2cfc14ee416398ed08718189f",
+          "sha256:6f79abaa516a673434485c97ecab0c6d318aabc10fdea11b7dcdd070c2f78cec",
+          "sha256:d947e1fc05915a535a5e0c3dd8366d2620db9476abc2a747512d03522adceb3f",
+          "sha256:0f3def0f0c0d3f8a99e6fb7a99bbd61a4132d6987563f108051e31a5c0e9e316",
+          "sha256:74e5044d0d9f9aafc28b0978f9dbfef085ee93547194ab59975e42ae76652145"
+        ],
+        "pool_mean_label_standard_error": 0.003260423676789732,
+        "test_cases": 2000,
+        "test_dataset_id": "sha256:93169d6b85d57043f18a057bebb29cbf946857fbdd5eea1853b265168d12d8f3",
+        "test_mean_label_standard_error": 0.0015321757355909195
+      },
+      "decisions": {
+        "H1_data_limited": {
+          "paired_mae_change": {
+            "confidence": 0.95,
+            "estimate": -0.004760730206925066,
+            "high": -0.00431137770449772,
+            "independent_units": 2000,
+            "low": -0.005216221819681092,
+            "method": "iid_percentile_bootstrap",
+            "observations": 2000,
+            "resamples": 2000
+          },
+          "relative_mae_improvement": 0.35714745443642415,
+          "supported": true
+        },
+        "H2_more_cases_beat_more_paths": {
+          "outcome": "supported",
+          "paired_mae_change": {
+            "confidence": 0.95,
+            "estimate": -0.004419978909312385,
+            "high": -0.003954804737132133,
+            "independent_units": 2000,
+            "low": -0.004887009027011823,
+            "method": "iid_percentile_bootstrap",
+            "observations": 2000,
+            "resamples": 2000
+          }
+        },
+        "H3_capacity_limited": {
+          "best_variant": {
+            "num_leaves": 127,
+            "trees": 4000
+          },
+          "paired_mae_change": {
+            "confidence": 0.95,
+            "estimate": -0.0015854688466556328,
+            "high": -0.0012869372042988993,
+            "independent_units": 2000,
+            "low": -0.0018916982677286082,
+            "method": "iid_percentile_bootstrap",
+            "observations": 2000,
+            "resamples": 2000
+          },
+          "relative_mae_improvement": 0.18899329912984464,
+          "supported": true
+        },
+        "H4_flat_features_floor": {
+          "gap_growth": 0.058262743294589026,
+          "relative_gap_at_largest": 0.20241092450971987,
+          "relative_gap_at_reference": 0.14414818121513084,
+          "repeat_spread": 0.033593568385089256,
+          "supported": true
+        }
+      },
+      "fixed_budget": [
+        {
+          "by_regime_mae_mean": {
+            "core": 0.012341329638634753,
+            "high_dividend": 0.0159357138491053,
+            "high_volatility": 0.01149446598537684,
+            "joint_high_volatility_dividend": 0.01163239249926272,
+            "rate_tail_low_volatility": 0.024728510697271434
+          },
+          "cases": 4000,
+          "core_mae_mean": 0.012341329638634753,
+          "extended_mae_mean": 0.013962664050969886,
+          "features": "curve",
+          "mae_mean": 0.01315199684480232,
+          "mae_range": 0.0004589029138800556,
+          "num_leaves": 31,
+          "p95_mean": 0.03862389320864661,
+          "paths_per_label": 1024,
+          "repeats": 3,
+          "train_mae_mean": 0.005775859874957123,
+          "trees": 1000
+        },
+        {
+          "by_regime_mae_mean": {
+            "core": 0.01015023261242941,
+            "high_dividend": 0.013542166453189735,
+            "high_volatility": 0.009532337896064391,
+            "joint_high_volatility_dividend": 0.008961431734594254,
+            "rate_tail_low_volatility": 0.021695429473898395
+          },
+          "cases": 8000,
+          "core_mae_mean": 0.01015023261242941,
+          "extended_mae_mean": 0.011608377652761593,
+          "features": "curve",
+          "mae_mean": 0.010879305132595501,
+          "mae_range": 0.00041211072733174717,
+          "num_leaves": 31,
+          "p95_mean": 0.03174586715209947,
+          "paths_per_label": 512,
+          "repeats": 3,
+          "train_mae_mean": 0.006483880433875897,
+          "trees": 1000
+        },
+        {
+          "by_regime_mae_mean": {
+            "core": 0.008882677693668928,
+            "high_dividend": 0.012355619560868253,
+            "high_volatility": 0.008323234935514609,
+            "joint_high_volatility_dividend": 0.008255178033398135,
+            "rate_tail_low_volatility": 0.01939283839974026
+          },
+          "cases": 16000,
+          "core_mae_mean": 0.008882677693668928,
+          "extended_mae_mean": 0.010421277212746466,
+          "features": "curve",
+          "mae_mean": 0.009651977453207698,
+          "mae_range": 0.0003047534060925932,
+          "num_leaves": 31,
+          "p95_mean": 0.026891088967996617,
+          "paths_per_label": 256,
+          "repeats": 3,
+          "train_mae_mean": 0.007844325780119206,
+          "trees": 1000
+        },
+        {
+          "by_regime_mae_mean": {
+            "core": 0.00788555961320585,
+            "high_dividend": 0.011276612519738239,
+            "high_volatility": 0.007861741643249398,
+            "joint_high_volatility_dividend": 0.0075559635795689195,
+            "rate_tail_low_volatility": 0.017044091774748103
+          },
+          "cases": 32000,
+          "core_mae_mean": 0.00788555961320585,
+          "extended_mae_mean": 0.009557249859601357,
+          "features": "curve",
+          "mae_mean": 0.008721404736403605,
+          "mae_range": 0.00024248916834350084,
+          "num_leaves": 31,
+          "p95_mean": 0.02407337609180046,
+          "paths_per_label": 128,
+          "repeats": 3,
+          "train_mae_mean": 0.009728546883022854,
+          "trees": 1000
+        }
+      ],
+      "learning_curve": {
+        "by_size": [
+          {
+            "curve": {
+              "by_regime_mae_mean": {
+                "core": 0.018455166477652454,
+                "high_dividend": 0.022964244352373847,
+                "high_volatility": 0.01742050103666592,
+                "joint_high_volatility_dividend": 0.018600161348147893,
+                "rate_tail_low_volatility": 0.03644243082893373
+              },
+              "cases": 1000,
+              "core_mae_mean": 0.018455166477652454,
+              "extended_mae_mean": 0.021003544922690173,
+              "features": "curve",
+              "mae_mean": 0.019729355700171317,
+              "mae_range": 0.0010464200368500605,
+              "num_leaves": 31,
+              "p95_mean": 0.05878114502191214,
+              "paths_per_label": 1024,
+              "repeats": 3,
+              "train_mae_mean": 0.005188802374979212,
+              "trees": 1000
+            },
+            "flat": {
+              "by_regime_mae_mean": {
+                "core": 0.019695508537127846,
+                "high_dividend": 0.023418619611148928,
+                "high_volatility": 0.023654784086169806,
+                "joint_high_volatility_dividend": 0.02335390610575035,
+                "rate_tail_low_volatility": 0.037686416206766306
+              },
+              "cases": 1000,
+              "core_mae_mean": 0.019695508537127846,
+              "extended_mae_mean": 0.024923686684369378,
+              "features": "flat",
+              "mae_mean": 0.02230959761074861,
+              "mae_range": 0.0009237904626541067,
+              "num_leaves": 31,
+              "p95_mean": 0.06325425932979978,
+              "paths_per_label": 1024,
+              "repeats": 3,
+              "train_mae_mean": 0.005668487753610319,
+              "trees": 1000
+            }
+          },
+          {
+            "curve": {
+              "by_regime_mae_mean": {
+                "core": 0.014750505306648507,
+                "high_dividend": 0.01960523364662882,
+                "high_volatility": 0.01450320847758936,
+                "joint_high_volatility_dividend": 0.014865609817454557,
+                "rate_tail_low_volatility": 0.03033730447614667
+              },
+              "cases": 2000,
+              "core_mae_mean": 0.014750505306648507,
+              "extended_mae_mean": 0.017452724704671255,
+              "features": "curve",
+              "mae_mean": 0.01610161500565988,
+              "mae_range": 8.042021700408256e-05,
+              "num_leaves": 31,
+              "p95_mean": 0.04771770372772519,
+              "paths_per_label": 1024,
+              "repeats": 3,
+              "train_mae_mean": 0.005319036712407697,
+              "trees": 1000
+            },
+            "flat": {
+              "by_regime_mae_mean": {
+                "core": 0.01627740528362294,
+                "high_dividend": 0.020087387212947467,
+                "high_volatility": 0.01908144478530027,
+                "joint_high_volatility_dividend": 0.018571430956551702,
+                "rate_tail_low_volatility": 0.032337280808512565
+              },
+              "cases": 2000,
+              "core_mae_mean": 0.01627740528362294,
+              "extended_mae_mean": 0.02053101053734616,
+              "features": "flat",
+              "mae_mean": 0.01840420791048455,
+              "mae_range": 0.0008637399611469386,
+              "num_leaves": 31,
+              "p95_mean": 0.051803100144515994,
+              "paths_per_label": 1024,
+              "repeats": 3,
+              "train_mae_mean": 0.00586353019299297,
+              "trees": 1000
+            }
+          },
+          {
+            "curve": {
+              "by_regime_mae_mean": {
+                "core": 0.012341329638634753,
+                "high_dividend": 0.0159357138491053,
+                "high_volatility": 0.01149446598537684,
+                "joint_high_volatility_dividend": 0.01163239249926272,
+                "rate_tail_low_volatility": 0.024728510697271434
+              },
+              "cases": 4000,
+              "core_mae_mean": 0.012341329638634753,
+              "extended_mae_mean": 0.013962664050969886,
+              "features": "curve",
+              "mae_mean": 0.01315199684480232,
+              "mae_range": 0.0004589029138800556,
+              "num_leaves": 31,
+              "p95_mean": 0.03862389320864661,
+              "paths_per_label": 1024,
+              "repeats": 3,
+              "train_mae_mean": 0.005775859874957123,
+              "trees": 1000
+            },
+            "flat": {
+              "by_regime_mae_mean": {
+                "core": 0.013650448764834199,
+                "high_dividend": 0.016800264388307246,
+                "high_volatility": 0.01587157816751688,
+                "joint_high_volatility_dividend": 0.015061368703278975,
+                "rate_tail_low_volatility": 0.02779684573243597
+              },
+              "cases": 4000,
+              "core_mae_mean": 0.013650448764834199,
+              "extended_mae_mean": 0.017093724113146903,
+              "features": "flat",
+              "mae_mean": 0.01537208643899055,
+              "mae_range": 0.0008933325809798182,
+              "num_leaves": 31,
+              "p95_mean": 0.043081749513155944,
+              "paths_per_label": 1024,
+              "repeats": 3,
+              "train_mae_mean": 0.006702159518092222,
+              "trees": 1000
+            }
+          },
+          {
+            "curve": {
+              "by_regime_mae_mean": {
+                "core": 0.010203756577082662,
+                "high_dividend": 0.013796358157510702,
+                "high_volatility": 0.009658852419713855,
+                "joint_high_volatility_dividend": 0.009063224616375973,
+                "rate_tail_low_volatility": 0.021060605601751024
+              },
+              "cases": 8000,
+              "core_mae_mean": 0.010203756577082662,
+              "extended_mae_mean": 0.011684497221532314,
+              "features": "curve",
+              "mae_mean": 0.010944126899307488,
+              "mae_range": 0.00034671801662723885,
+              "num_leaves": 31,
+              "p95_mean": 0.031032660921723233,
+              "paths_per_label": 1024,
+              "repeats": 3,
+              "train_mae_mean": 0.006132305509628244,
+              "trees": 1000
+            },
+            "flat": {
+              "by_regime_mae_mean": {
+                "core": 0.01146423038902588,
+                "high_dividend": 0.014423468930726137,
+                "high_volatility": 0.013617452800544499,
+                "joint_high_volatility_dividend": 0.012581082910286423,
+                "rate_tail_low_volatility": 0.02430056445523424
+              },
+              "cases": 8000,
+              "core_mae_mean": 0.01146423038902588,
+              "extended_mae_mean": 0.014628175525994365,
+              "features": "flat",
+              "mae_mean": 0.01304620295751012,
+              "mae_range": 0.00032087558998534875,
+              "num_leaves": 31,
+              "p95_mean": 0.035505315163409636,
+              "paths_per_label": 1024,
+              "repeats": 3,
+              "train_mae_mean": 0.007580267686436634,
+              "trees": 1000
+            }
+          },
+          {
+            "curve": {
+              "by_regime_mae_mean": {
+                "core": 0.00861954905772242,
+                "high_dividend": 0.012081511384524672,
+                "high_volatility": 0.007949864989194548,
+                "joint_high_volatility_dividend": 0.007672439810932314,
+                "rate_tail_low_volatility": 0.01986375062475226
+              },
+              "cases": 16000,
+              "core_mae_mean": 0.00861954905772242,
+              "extended_mae_mean": 0.010104808857017292,
+              "features": "curve",
+              "mae_mean": 0.009362178957369856,
+              "mae_range": 0.0002680780580433407,
+              "num_leaves": 31,
+              "p95_mean": 0.02701239893209435,
+              "paths_per_label": 1024,
+              "repeats": 3,
+              "train_mae_mean": 0.006736433419682928,
+              "trees": 1000
+            },
+            "flat": {
+              "by_regime_mae_mean": {
+                "core": 0.010231947815312883,
+                "high_dividend": 0.012787896617742165,
+                "high_volatility": 0.012019134101228483,
+                "joint_high_volatility_dividend": 0.010760533923418579,
+                "rate_tail_low_volatility": 0.02130604391887427
+              },
+              "cases": 16000,
+              "core_mae_mean": 0.010231947815312883,
+              "extended_mae_mean": 0.012825365667669007,
+              "features": "flat",
+              "mae_mean": 0.011528656741490945,
+              "mae_range": 0.0001467781632598017,
+              "num_leaves": 31,
+              "p95_mean": 0.031307009462460435,
+              "paths_per_label": 1024,
+              "repeats": 3,
+              "train_mae_mean": 0.008294110005918476,
+              "trees": 1000
+            }
+          },
+          {
+            "curve": {
+              "by_regime_mae_mean": {
+                "core": 0.007718609324510948,
+                "high_dividend": 0.011052871732781445,
+                "high_volatility": 0.007118241261119204,
+                "joint_high_volatility_dividend": 0.007067022471356543,
+                "rate_tail_low_volatility": 0.018137099218574523
+              },
+              "cases": 32000,
+              "core_mae_mean": 0.007718609324510948,
+              "extended_mae_mean": 0.00919097997733963,
+              "features": "curve",
+              "mae_mean": 0.00845479465092529,
+              "mae_range": 9.762960220393267e-05,
+              "num_leaves": 31,
+              "p95_mean": 0.023188596726069922,
+              "paths_per_label": 1024,
+              "repeats": 3,
+              "train_mae_mean": 0.007193354753859468,
+              "trees": 1000
+            },
+            "flat": {
+              "by_regime_mae_mean": {
+                "core": 0.00929906048801319,
+                "high_dividend": 0.01173571830315368,
+                "high_volatility": 0.011141050188971107,
+                "joint_high_volatility_dividend": 0.009933183240402857,
+                "rate_tail_low_volatility": 0.020283118430571973
+              },
+              "cases": 32000,
+              "core_mae_mean": 0.00929906048801319,
+              "extended_mae_mean": 0.011901957304534772,
+              "features": "flat",
+              "mae_mean": 0.010600508896273982,
+              "mae_range": 0.00013703117641549606,
+              "num_leaves": 31,
+              "p95_mean": 0.029249170880753798,
+              "paths_per_label": 1024,
+              "repeats": 3,
+              "train_mae_mean": 0.008815443839979594,
+              "trees": 1000
+            }
+          }
+        ],
+        "power_law_curve_mae": {
+          "a": 0.29451569916800713,
+          "b": 0.4335142388732435,
+          "c": 0.005050809741016225
+        }
+      }
+    }
+  },
+  "research_only": true,
+  "schema_version": "surrogate-error-diagnosis-v1",
+  "sealed_audits_opened": 0,
+  "study_seed": 20261220
+}

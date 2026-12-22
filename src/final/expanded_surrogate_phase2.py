@@ -321,17 +321,36 @@ def _even_schedule(maturity: float, count: int) -> tuple[float, ...]:
     return tuple(values)
 
 
+def _validated_regime_weights(
+    regime_weights: Mapping[str, float] | None,
+) -> dict[str, float]:
+    """Extended-regime mixture weights; the Phase 2 mixture by default."""
+    if regime_weights is None:
+        return dict(EXTENDED_REGIME_WEIGHTS)
+    weights = {name: float(value) for name, value in regime_weights.items()}
+    if (
+        not weights
+        or not set(weights) <= set(EXTENDED_REGIME_WEIGHTS)
+        or any(not 0.0 < value <= 1.0 for value in weights.values())
+        or not math.isclose(sum(weights.values()), 1.0, abs_tol=1e-12)
+    ):
+        raise ExpandedSurrogatePhase2Error(
+            "regime weights must be positive extended regimes summing to one"
+        )
+    return weights
+
+
 def _allocate_regimes(
     samples: int,
     *,
     extended_fraction: float,
     random: np.random.Generator,
+    regime_weights: Mapping[str, float] = EXTENDED_REGIME_WEIGHTS,
 ) -> tuple[str, ...]:
     extended_samples = int(round(samples * extended_fraction))
     core_samples = samples - extended_samples
     weighted_counts = {
-        name: extended_samples * weight
-        for name, weight in EXTENDED_REGIME_WEIGHTS.items()
+        name: extended_samples * weight for name, weight in regime_weights.items()
     }
     counts = {name: int(math.floor(value)) for name, value in weighted_counts.items()}
     remainder = extended_samples - sum(counts.values())
@@ -339,14 +358,14 @@ def _allocate_regimes(
         weighted_counts,
         key=lambda name: (
             weighted_counts[name] - counts[name],
-            EXTENDED_REGIME_WEIGHTS[name],
+            regime_weights[name],
         ),
         reverse=True,
     )
     for name in priority[:remainder]:
         counts[name] += 1
     regimes = ["core"] * core_samples
-    for name in EXTENDED_REGIME_WEIGHTS:
+    for name in regime_weights:
         regimes.extend([name] * counts[name])
     random.shuffle(regimes)
     return tuple(regimes)
@@ -601,6 +620,38 @@ def _flat_brc_features(
     )
 
 
+def curve_feature_values(
+    market: EquityMarketTermStructure,
+    contract: ExpandedContract,
+) -> np.ndarray:
+    """The curve-aware model inputs for one case: flat terms, then the curve."""
+    if isinstance(contract, PhoenixSingleV3Contract):
+        flat = _flat_phoenix_features(market, contract)
+    else:
+        flat = _flat_brc_features(market, contract)
+    return np.concatenate([flat, term_structure_feature_values(market, contract)])
+
+
+def _case(
+    product_key: str,
+    market: EquityMarketTermStructure,
+    contract: ExpandedContract,
+    market_regime: str,
+) -> Phase2Case:
+    features = curve_feature_values(market, contract)
+    return Phase2Case(
+        product_key=product_key,
+        market=market,
+        contract=contract,
+        flat_features=features[: len(flat_feature_order_for(product_key))],
+        curve_features=features,
+        market_regime=market_regime,
+        incumbent_market_domain=_is_in_incumbent_market_domain(
+            market, contract.maturity_years
+        ),
+    )
+
+
 def _sample_phoenix_case(
     random: np.random.Generator,
     *,
@@ -646,18 +697,7 @@ def _sample_phoenix_case(
         symbol=f"PHASE2-PHX-{case_index:06d}",
         regime=market_regime,
     )
-    flat = _flat_phoenix_features(market, contract)
-    return Phase2Case(
-        product_key="phoenix_v3",
-        market=market,
-        contract=contract,
-        flat_features=flat,
-        curve_features=np.concatenate(
-            [flat, term_structure_feature_values(market, contract)]
-        ),
-        market_regime=market_regime,
-        incumbent_market_domain=_is_in_incumbent_market_domain(market, maturity),
-    )
+    return _case("phoenix_v3", market, contract, market_regime)
 
 
 def _sample_brc_case(
@@ -693,21 +733,10 @@ def _sample_brc_case(
         symbol=f"PHASE2-BRC-{case_index:06d}",
         regime=market_regime,
     )
-    flat = _flat_brc_features(market, contract)
-    return Phase2Case(
-        product_key="barrier_reverse_convertible",
-        market=market,
-        contract=contract,
-        flat_features=flat,
-        curve_features=np.concatenate(
-            [flat, term_structure_feature_values(market, contract)]
-        ),
-        market_regime=market_regime,
-        incumbent_market_domain=_is_in_incumbent_market_domain(market, maturity),
-    )
+    return _case("barrier_reverse_convertible", market, contract, market_regime)
 
 
-def _sample_case(
+def sample_case(
     product_key: str,
     random: np.random.Generator,
     *,
@@ -751,6 +780,7 @@ def _dataset_metadata(
     config: Phase2Config,
     dataset_seed: int,
     label_seed: int,
+    regime_weights: Mapping[str, float],
 ) -> dict[str, Any]:
     return {
         "schema_version": EXPERIMENT_VERSION,
@@ -773,7 +803,7 @@ def _dataset_metadata(
         "flat_feature_order": list(flat_feature_order_for(product_key)),
         "curve_feature_order": list(curve_feature_order_for(product_key)),
         "extended_fraction": extended_fraction,
-        "extended_regime_weights": EXTENDED_REGIME_WEIGHTS,
+        "extended_regime_weights": dict(regime_weights),
         "barrier_focus_probability": config.barrier_focus_probability,
         "expanded_market_domain": {
             name: list(bounds) for name, bounds in EXPANDED_MARKET_DOMAIN.items()
@@ -929,7 +959,7 @@ def _contract_from_payload(
     raise ExpandedSurrogatePhase2Error("unknown product")
 
 
-def _case_from_payloads(
+def case_from_payloads(
     product_key: str,
     *,
     market_payload: str,
@@ -938,24 +968,7 @@ def _case_from_payloads(
 ) -> Phase2Case:
     market = _market_from_payload(json.loads(market_payload))
     contract = _contract_from_payload(product_key, json.loads(contract_payload))
-    if isinstance(contract, PhoenixSingleV3Contract):
-        flat = _flat_phoenix_features(market, contract)
-    else:
-        flat = _flat_brc_features(market, contract)
-    return Phase2Case(
-        product_key=product_key,
-        market=market,
-        contract=contract,
-        flat_features=flat,
-        curve_features=np.concatenate(
-            [flat, term_structure_feature_values(market, contract)]
-        ),
-        market_regime=market_regime,
-        incumbent_market_domain=_is_in_incumbent_market_domain(
-            market,
-            contract.maturity_years,
-        ),
-    )
+    return _case(product_key, market, contract, market_regime)
 
 
 def _cache_matches(
@@ -977,6 +990,8 @@ def _cache_matches(
         "label_seed",
     )
     if any(manifest.get(name) != expected.get(name) for name in exact_fields):
+        return False
+    if manifest.get("extended_regime_weights") != expected["extended_regime_weights"]:
         return False
     return math.isclose(
         float(
@@ -1020,7 +1035,7 @@ def _load_cached_labels(
             )
             regimes = tuple(str(value) for value in stored["market_regimes"])
             cases = [
-                _case_from_payloads(
+                case_from_payloads(
                     product_key,
                     market_payload=market_payload,
                     contract_payload=contract_payload,
@@ -1078,7 +1093,7 @@ def _load_cached_labels(
     return None
 
 
-def _dataset(
+def build_dataset(
     product_key: str,
     *,
     role: str,
@@ -1089,7 +1104,9 @@ def _dataset(
     dataset_seed: int,
     label_seed: int,
     output_root: Path | None = None,
+    regime_weights: Mapping[str, float] | None = None,
 ) -> Phase2Dataset:
+    weights = _validated_regime_weights(regime_weights)
     metadata = _dataset_metadata(
         product_key,
         role=role,
@@ -1099,6 +1116,7 @@ def _dataset(
         config=config,
         dataset_seed=dataset_seed,
         label_seed=label_seed,
+        regime_weights=weights,
     )
     cached = (
         _load_cached_labels(
@@ -1135,9 +1153,10 @@ def _dataset(
         samples,
         extended_fraction=extended_fraction,
         random=random,
+        regime_weights=weights,
     )
     cases = [
-        _sample_case(
+        sample_case(
             product_key,
             random,
             case_index=index,
@@ -1180,7 +1199,7 @@ def _dataset(
     )
 
 
-def _save_dataset(dataset: Phase2Dataset, output_root: Path) -> dict[str, Any]:
+def save_dataset(dataset: Phase2Dataset, output_root: Path) -> dict[str, Any]:
     directory = output_root / dataset.product_key / "datasets"
     directory.mkdir(parents=True, exist_ok=True)
     stem = f"{dataset.role}-{dataset.dataset_id.removeprefix('sha256:')}"
@@ -1242,7 +1261,7 @@ def _save_dataset(dataset: Phase2Dataset, output_root: Path) -> dict[str, Any]:
     }
 
 
-def _balanced_l1_parameters(config: Phase2Config) -> dict[str, Any]:
+def balanced_l1_parameters(config: Phase2Config) -> dict[str, Any]:
     return {
         "objective": "regression_l1",
         "learning_rate": 0.025,
@@ -1301,7 +1320,7 @@ def _metrics(
     }
 
 
-def _sliced_metrics(
+def sliced_metrics(
     dataset: Phase2Dataset,
     predictions: np.ndarray,
 ) -> dict[str, Any]:
@@ -1445,7 +1464,7 @@ def _run_product(
     audit_ledger_path: Path,
 ) -> dict[str, Any]:
     LOGGER.info("Starting Phase 2 experiment for %s", product_key)
-    development = _dataset(
+    development = build_dataset(
         product_key,
         role="development",
         samples=config.development_samples,
@@ -1456,8 +1475,8 @@ def _run_product(
         label_seed=config.seed + product_offset + 10_001,
         output_root=output_root,
     )
-    stored_datasets = {development.role: _save_dataset(development, output_root)}
-    validation = _dataset(
+    stored_datasets = {development.role: save_dataset(development, output_root)}
+    validation = build_dataset(
         product_key,
         role="validation",
         samples=config.validation_samples,
@@ -1468,8 +1487,8 @@ def _run_product(
         label_seed=config.seed + product_offset + 30_001,
         output_root=output_root,
     )
-    stored_datasets[validation.role] = _save_dataset(validation, output_root)
-    evaluation = _dataset(
+    stored_datasets[validation.role] = save_dataset(validation, output_root)
+    evaluation = build_dataset(
         product_key,
         role="evaluation",
         samples=config.evaluation_samples,
@@ -1480,8 +1499,8 @@ def _run_product(
         label_seed=config.seed + product_offset + 60_001,
         output_root=output_root,
     )
-    stored_datasets[evaluation.role] = _save_dataset(evaluation, output_root)
-    audit = _dataset(
+    stored_datasets[evaluation.role] = save_dataset(evaluation, output_root)
+    audit = build_dataset(
         product_key,
         role="audit",
         samples=config.audit_samples,
@@ -1492,9 +1511,9 @@ def _run_product(
         label_seed=config.seed + product_offset + 90_001,
         output_root=output_root,
     )
-    stored_datasets[audit.role] = _save_dataset(audit, output_root)
+    stored_datasets[audit.role] = save_dataset(audit, output_root)
 
-    parameters = _balanced_l1_parameters(config)
+    parameters = balanced_l1_parameters(config)
     LOGGER.info("Training fixed flat and curve-aware ablation for %s", product_key)
     flat_control = LGBMRegressor(**parameters)
     flat_control.fit(development.flat_features, development.labels)
@@ -1524,7 +1543,7 @@ def _run_product(
                 "Predictions outside the incumbent domain are research "
                 "extrapolations and would fail closed in shadow runtime."
             ),
-            "validation": _sliced_metrics(
+            "validation": sliced_metrics(
                 validation,
                 _predict(incumbent, validation.flat_features),
             ),
@@ -1535,7 +1554,7 @@ def _run_product(
     ):
         validation_features = getattr(validation, feature_name)
         comparisons[name] = {
-            "validation": _sliced_metrics(
+            "validation": sliced_metrics(
                 validation,
                 _predict(model, validation_features),
             ),
@@ -1546,7 +1565,7 @@ def _run_product(
     # held-out evaluation set. Only the validation-selected candidate ever
     # sees the sealed audit, and the ledger refuses any other candidate.
     if incumbent is not None:
-        comparisons["incumbent_v2_extrapolation"]["evaluation"] = _sliced_metrics(
+        comparisons["incumbent_v2_extrapolation"]["evaluation"] = sliced_metrics(
             evaluation,
             _predict(incumbent, evaluation.flat_features),
         )
@@ -1558,7 +1577,7 @@ def _run_product(
         evaluation_features = getattr(evaluation, feature_name)
         comparisons[name].update(
             {
-                "evaluation": _sliced_metrics(
+                "evaluation": sliced_metrics(
                     evaluation,
                     _predict(model, evaluation_features),
                 ),
@@ -1578,7 +1597,7 @@ def _run_product(
         ledger_path=audit_ledger_path,
     )
     audit_predictions = _predict(selected_model, getattr(audit, selected_features))
-    comparisons[selected_name]["audit"] = _sliced_metrics(audit, audit_predictions)
+    comparisons[selected_name]["audit"] = sliced_metrics(audit, audit_predictions)
     audit_intervals = absolute_error_intervals(
         np.abs(audit_predictions - audit.labels),
         seed=config.seed,
