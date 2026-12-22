@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
+from fastapi.encoders import jsonable_encoder
 from fastapi.testclient import TestClient
 
 from src.final.market import EquityMarketSegment, EquityMarketTermStructure
@@ -18,6 +19,7 @@ os.environ.setdefault(
     str(Path(tempfile.gettempdir()) / "ml_pricer_test_market_snapshots.sqlite3"),
 )
 
+from app.api import v2
 from app.backend import app
 
 
@@ -454,3 +456,76 @@ def test_scenario_api_rejects_empty_or_invalid_shocks():
     assert "at least one" in empty_response.json()["message"]
     assert invalid_response.status_code == 422
     assert "outside" in invalid_response.json()["message"]
+
+
+def test_openapi_describes_every_field_the_web_app_reads():
+    schemas = app.openapi()["components"]["schemas"]
+
+    assert {
+        "price",
+        "standard_error",
+        "confidence_interval",
+        "latency_ms",
+        "contract",
+        "market_term_structure",
+    } <= set(schemas["PriceResult"]["properties"])
+    assert {"cashflows", "convergence", "surface"} <= set(
+        schemas["Diagnostics"]["properties"]
+    )
+    assert "units" in schemas["Sensitivity"]["properties"]
+    assert {"market_term_structure", "market_calibration"} <= set(
+        schemas["ResearchMarketEnvelope"]["properties"]
+    )
+
+
+def test_response_models_keep_undeclared_fields():
+    result = _price(SEASONED_REQUEST).json()["result"]
+
+    assert "reference" in result
+    assert "warnings" in result
+    assert "surrogate_shadow" in result
+    assert "autocall_stepdown" in result["contract"]
+    assert "age_seconds" in result["market_term_structure"]
+
+
+def test_response_models_drop_nothing_the_services_return(monkeypatch):
+    monkeypatch.setattr(
+        "app.api.v2.get_research_market_data_service",
+        FakeResearchMarketDataService,
+    )
+    diagnostics_request = {
+        **SEASONED_REQUEST,
+        "n_paths": 100,
+        "convergence_path_counts": [50, 100],
+        "spot_shocks_pct": [-10.0, 0.0],
+        "volatility_shocks_abs": [0.0],
+    }
+    routes = {
+        "/api/v2/phoenix/price": (SEASONED_REQUEST, v2.PhoenixPricingRequest),
+        "/api/v2/phoenix/diagnostics": (
+            diagnostics_request,
+            v2.PhoenixDiagnosticsRequest,
+        ),
+        "/api/v2/phoenix/risk": (RISK_REQUEST, v2.PhoenixRiskRequest),
+        "/api/v2/market-data/research-term-structure": (
+            RESEARCH_BUILD_REQUEST,
+            v2.ResearchTermStructureBuildRequest,
+        ),
+    }
+
+    def key_paths(value, prefix=""):
+        if isinstance(value, dict):
+            for key, child in value.items():
+                yield from key_paths(child, f"{prefix}/{key}")
+        elif isinstance(value, list) and value:
+            yield from key_paths(value[0], f"{prefix}[]")
+        else:
+            yield prefix
+
+    for path, (payload, request_model) in routes.items():
+        route = next(r for r in app.routes if getattr(r, "path", None) == path)
+        # The endpoint called directly: what the service built, no response model.
+        raw = jsonable_encoder(route.endpoint(request_model(**payload)))
+        served = client.post(path, json=payload).json()
+
+        assert set(key_paths(served)) == set(key_paths(raw)), path

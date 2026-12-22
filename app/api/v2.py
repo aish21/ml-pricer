@@ -20,6 +20,12 @@ from src.final.phoenix_contract import (
     PhoenixContractValidationError,
     PhoenixSingleV3Contract,
 )
+from app.api.responses import (
+    DiagnosticsEnvelope,
+    PriceEnvelope,
+    ResearchMarketEnvelope,
+    RiskEnvelope,
+)
 from app.services.diagnostics_service import (
     InvalidDiagnosticsInputError,
     get_phoenix_diagnostics,
@@ -318,7 +324,7 @@ def _unavailable(message: str) -> JSONResponse:
     return JSONResponse({"status": "error", "message": message}, status_code=503)
 
 
-@router.post("/phoenix/price")
+@router.post("/phoenix/price", response_model=PriceEnvelope)
 @api_errors("pricing failed")
 def price(req: PhoenixPricingRequest):
     result = price_phoenix(
@@ -330,7 +336,7 @@ def price(req: PhoenixPricingRequest):
     return {"status": "success", "result": result}
 
 
-@router.post("/phoenix/diagnostics")
+@router.post("/phoenix/diagnostics", response_model=DiagnosticsEnvelope)
 @api_errors("diagnostics failed")
 def diagnostics(req: PhoenixDiagnosticsRequest):
     result = get_phoenix_diagnostics(
@@ -358,7 +364,7 @@ def scenario(req: PhoenixScenarioRequest):
     return {"status": "success", "result": result}
 
 
-@router.post("/phoenix/risk")
+@router.post("/phoenix/risk", response_model=RiskEnvelope)
 @api_errors("risk calculation failed")
 def risk(req: PhoenixRiskRequest):
     result = calculate_phoenix_risk(
@@ -371,7 +377,9 @@ def risk(req: PhoenixRiskRequest):
     return {"status": "success", "result": result}
 
 
-@router.post("/market-data/research-term-structure")
+@router.post(
+    "/market-data/research-term-structure", response_model=ResearchMarketEnvelope
+)
 @api_errors("research market build failed")
 def build_research_term_structure(req: ResearchTermStructureBuildRequest):
     built = get_research_market_data_service().build_term_structure(
