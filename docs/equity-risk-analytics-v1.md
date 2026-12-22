@@ -131,7 +131,7 @@ sizes, base and shocked identifiers, values, and uncertainty estimates.
 
 ## Frontend
 
-The Streamlit frontend supports:
+The web app supports:
 
 - price plus scenario, including one optional segment shock;
 - price plus Delta, Gamma, Vega, Rho, and dividend rho;

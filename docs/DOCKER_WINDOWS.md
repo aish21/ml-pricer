@@ -23,8 +23,8 @@ If these commands print versions, Docker is available.
 
 Dependency groups and pins live in `pyproject.toml`. `requirements.txt` is only
 a compatibility entry point for installing the complete development stack.
-Do not replace it with `pip freeze`; Docker installs the scoped `api` and
-`frontend` groups directly.
+Do not replace it with `pip freeze`; Docker installs the scoped `api` group
+directly, and builds the web app from `web/package-lock.json`.
 
 4. Run the project's compose setup
 
@@ -57,7 +57,7 @@ docker compose down
 5. Verify services
 
 - Backend root: http://localhost:8000/ returns a JSON status.
-- Streamlit frontend: http://localhost:8501
+- Web app (nginx): http://localhost:8501
 
 6. If you see errors
 
