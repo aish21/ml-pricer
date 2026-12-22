@@ -70,6 +70,8 @@ export function usePrice(market: MarketInput, contract: ContractInput, paths: nu
     queryKey: ["price", request],
     queryFn: async ({ signal }) =>
       (await apiPost<{ result: PriceResult }>("/api/v2/phoenix/price", request, signal)).result,
+    // A fixed seed makes the answer final: coming back to the page reuses it.
+    staleTime: Infinity,
     placeholderData: keepPreviousData,
   });
 }
@@ -91,6 +93,7 @@ export function useDiagnostics(
           signal,
         )
       ).diagnostics,
+    staleTime: Infinity,
     placeholderData: keepPreviousData,
     enabled,
   });

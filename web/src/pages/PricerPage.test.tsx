@@ -77,6 +77,24 @@ describe("PricerPage", () => {
     expect(research).toEqual([]);
   });
 
+  it("notes when the details run on fewer paths than the price, and only then", async () => {
+    mockPricingApi();
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("0.9820");
+    expect(screen.queryByText(/Statistics and details use/)).not.toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText("Simulation paths"), "10000");
+    expect(
+      await screen.findByText(/Statistics and details use 5,000 paths; the price uses 10,000\./),
+    ).toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText("Simulation paths"), "5000");
+    await waitFor(() =>
+      expect(screen.queryByText(/Statistics and details use/)).not.toBeInTheDocument(),
+    );
+  });
+
   it("offers to reproduce a run only once one is priced", async () => {
     mockPricingApi();
     renderPage();
@@ -353,7 +371,7 @@ describe("PricerPage", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  it("shows a retry of already priced terms as updating, not failed", async () => {
+  it("shows a retry after a failed re-price as updating, not failed", async () => {
     const calls = mockPricingApi();
     let busy = false;
     // Answers 503 while busy; otherwise waits, then falls through to the recording handler.
@@ -372,10 +390,10 @@ describe("PricerPage", () => {
     await waitFor(() => expect(calls.price).toHaveLength(2));
     await waitFor(() => expect(screen.queryByText("Updating…")).not.toBeInTheDocument());
 
-    // Back to the first terms: their cached price is refetched, and that fails.
+    // New terms next to priced ones: their request fails, so the price is out of date.
     busy = true;
     await userEvent.clear(coupon);
-    await userEvent.type(coupon, "2");
+    await userEvent.type(coupon, "4");
     expect(await screen.findByRole("alert")).toHaveTextContent(BUSY);
 
     busy = false;
