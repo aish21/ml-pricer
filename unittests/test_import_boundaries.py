@@ -38,8 +38,7 @@ def test_services_read_the_environment_through_app_settings():
     offenders = []
     for path in (REPO_ROOT / "app").rglob("*.py"):
         relative = path.relative_to(REPO_ROOT).as_posix()
-        # The Streamlit frontend is a separate process with one variable.
-        if relative in {"app/settings.py", "app/ui/workspace.py"}:
+        if relative == "app/settings.py":
             continue
         if "os.getenv(" in path.read_text(encoding="utf-8"):
             offenders.append(relative)

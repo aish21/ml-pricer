@@ -83,8 +83,8 @@ def compute_queue_timeout_seconds() -> float:
 def rate_limit_per_minute() -> int:
     """Compute requests per client per minute; ``0`` disables the limiter.
 
-    The Streamlit frontend calls the API server-side, so every frontend user
-    shares one client address. Keep this generous enough for that traffic.
+    Clients are keyed by the address the browser connects from, as forwarded
+    by the proxy in front of the API, so the limit applies per visitor.
     """
     return env_int("RATE_LIMIT_PER_MINUTE", 120, minimum=0, maximum=1_000_000)
 
