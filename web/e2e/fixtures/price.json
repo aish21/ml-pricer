@@ -1,0 +1,128 @@
+{
+  "status": "success",
+  "result": {
+    "price": 0.9726850641899197,
+    "standard_error": 0.0018045973590112563,
+    "confidence_interval": [
+      0.9691480533662576,
+      0.9762220750135818
+    ],
+    "n_paths": 2000,
+    "seed": 42,
+    "latency_ms": 17,
+    "contract": {
+      "contract_version": "phoenix-single-v3",
+      "reference_level": 731.5499877929688,
+      "maturity_years": 1,
+      "observation_times_years": [
+        0.25,
+        0.5,
+        0.75,
+        1
+      ],
+      "autocall_barrier_fracs": [
+        1.05,
+        1.05,
+        1.05,
+        1.05
+      ],
+      "coupon_barrier_frac": 1,
+      "coupon_rate": 0.02,
+      "knock_in_frac": 0.7,
+      "prior_knock_in_breached": false,
+      "memory_coupon": false,
+      "unpaid_coupon_count": 0,
+      "contract_id": "sha256:886d066f6f2efbac02f133e5838675f75e546ffae8f7ce4a5d971c4ae7baa682",
+      "remaining_observation_count": 4,
+      "autocall_stepdown": 0
+    },
+    "market_term_structure": {
+      "schema_version": "equity-market-term-structure-v1",
+      "symbol": "SPY",
+      "underlier_type": "etf",
+      "currency": "USD",
+      "valuation_time": "2026-12-22T04:57:40.657822Z",
+      "market_data_time": "2026-12-21T20:59:00Z",
+      "spot": 731.5499877929688,
+      "segments": [
+        {
+          "end_time_years": 0.08333333333333333,
+          "risk_free_rate": 0.04264216340736775,
+          "dividend_yield": 0.0107776089258674,
+          "volatility": 0.13864234169006348
+        },
+        {
+          "end_time_years": 0.25,
+          "risk_free_rate": 0.04469715908416003,
+          "dividend_yield": 0.0107776089258674,
+          "volatility": 0.17265193102383578
+        },
+        {
+          "end_time_years": 0.5,
+          "risk_free_rate": 0.04792318503627206,
+          "dividend_yield": 0.0107776089258674,
+          "volatility": 0.19525889435797406
+        },
+        {
+          "end_time_years": 1,
+          "risk_free_rate": 0.04811710738463262,
+          "dividend_yield": 0.0107776089258674,
+          "volatility": 0.21636858723715166
+        },
+        {
+          "end_time_years": 2,
+          "risk_free_rate": 0.04899541975871583,
+          "dividend_yield": 0.0107776089258674,
+          "volatility": 0.21766189511081935
+        }
+      ],
+      "calendar": "NYSEARCA",
+      "day_count": "ACT/365F",
+      "source": "us-treasury-par-proxy+yfinance-options-v1",
+      "term_structure_id": "sha256:486f520f2ff80bd3c7a872d7c56e64d1f5ecc37b30c58dd2f7851d31793aaafe",
+      "age_seconds": 28720.657822,
+      "max_time_years": 2
+    },
+    "product_key": "phoenix",
+    "contract_version": "phoenix-single-v3",
+    "model_version": "equity-gbm-piecewise-v1",
+    "pricing_method": "monte_carlo_reference",
+    "reference": {
+      "price": 0.9726850641899197,
+      "payoff_std": 0.08070404733531523,
+      "standard_error": 0.0018045973590112563,
+      "confidence_level": 0.95,
+      "confidence_interval": [
+        0.9691480533662576,
+        0.9762220750135818
+      ],
+      "n_paths": 2000,
+      "n_steps": 252,
+      "seed": 42,
+      "term_structure_id": "sha256:486f520f2ff80bd3c7a872d7c56e64d1f5ecc37b30c58dd2f7851d31793aaafe",
+      "contract_id": "sha256:886d066f6f2efbac02f133e5838675f75e546ffae8f7ce4a5d971c4ae7baa682",
+      "base_monitoring_steps": 252,
+      "contract_event_times_inserted": 0,
+      "time_s": 0.017121599999882164
+    },
+    "underlier": {
+      "symbol": "SPY",
+      "type": "etf",
+      "currency": "USD"
+    },
+    "warnings": [
+      "Missed memory coupons are paid only when a later observation satisfies the coupon condition; unpaid coupons are not guaranteed.",
+      "Historical knock-in and unpaid-coupon state are caller-supplied and are not inferred from market data.",
+      "Knock-in monitoring from valuation onward is discrete on the simulation grid."
+    ],
+    "surrogate_shadow": {
+      "status": "disabled",
+      "mode": "shadow-only",
+      "used_for_price": false,
+      "reason": "shadow collection is disabled for this product",
+      "artifact_id": null,
+      "runtime_approved": false,
+      "telemetry_status": "disabled"
+    }
+  }
+}

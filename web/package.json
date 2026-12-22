@@ -10,6 +10,7 @@
     "lint": "eslint .",
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run",
+    "e2e": "playwright test",
     "gen:api": "cd .. && python -m app.openapi_export web/openapi.json && cd web && openapi-typescript openapi.json -o src/api/schema.d.ts"
   },
   "dependencies": {
@@ -21,7 +22,9 @@
     "recharts": "^3.11.3"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^9.39.5",
+    "@playwright/test": "^1.66.1",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.15",
