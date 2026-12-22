@@ -115,7 +115,7 @@ Given the seed, the batches and the stopping test depend only on the
 simulated data, never on the clock. A run stopped by its target or by the path
 cap therefore returns the same price on another machine, to floating-point
 rounding, unless a slower machine reaches the deadline first; the golden test
-below pins it to 1e-12. A deadline stop depends on how fast the machine is,
+below pins it to 1e-12, and passes on Windows and on CI's Linux. A deadline stop depends on how fast the machine is,
 and `stopped_by` says so.
 
 The engine's seeded output is pinned in a frozen golden file,
@@ -275,14 +275,14 @@ Numba was not added, for three reasons:
 
 CI runs `python benchmarks/fast_engine.py --check 1.8` and fails if the fast
 engine's throughput falls below 1.8× the reference engine's on either note.
-Both engines run on the same runner, so the ratio does not depend on how fast
-the runner is. The gate is the measured 2.64 minus a 30% margin
+Both engines run on the same runner in the same job, so a slow or busy runner
+slows both alike. The gate is the measured 2.64 minus a 30% margin
 (2.64 × 0.7 = 1.848, rounded down).
 
-**This is unconfirmed on CI.** The 2.64 was measured on Windows with
-Python 3.12. CI runs Linux with Python 3.11, and the gate will first run there
-on this branch's pull request. If CI measures a lower ratio, the gate is re-set
-to CI's ratio × 0.7.
+The 2.64 was measured on Windows with Python 3.12. CI runs Linux with
+Python 3.11. On the pull request's first CI run (2026-12-22, numpy 1.26.4) the
+gate measured 3.96 on the default note and 3.98 at vol 0.35, so it holds there
+with a wider margin, and the gate stays at 1.8.
 
 ## Correctness
 
@@ -425,9 +425,9 @@ shadow-only.
   a future rule change must be made in both files.
 - **Doubling batches overshoots.** A run stops only at the end of a batch, so it
   often finishes well inside its target, at the cost of extra paths.
-- **Speed was measured on one Windows desktop.** The CI gate assumes the
-  ratio between the engines carries over to the Linux runner. That is
-  unconfirmed until the pull request's first CI run.
+- **The speed ratio depends on the platform.** It was 2.64 on the Windows
+  desktop and 3.96 on CI's Linux runner. The absolute timings in this
+  write-up are from the desktop only.
 - **Coverage is checked on one note.** Both scenarios use the vol 0.35 note.
   The window of targets where stop times vary is narrow, so a future engine
   change may need a fresh pilot for scenario 2.
