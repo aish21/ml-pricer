@@ -339,18 +339,6 @@ def test_health_endpoints_are_available():
         "phoenix-single-v3",
     ]
     assert ready.json()["diagnostics_version"] == ("phoenix-reference-diagnostics-v1")
-    assert ready.json()["surrogate_shadow"] == {
-        "enabled": False,
-        "mode": "shadow-only",
-        "available": False,
-        "model_version": "phoenix-price-first-multitask-v1",
-        "reason": "disabled",
-    }
-    assert ready.json()["surrogate_monitoring"] == {
-        "enabled": False,
-        "available": False,
-        "reason": "disabled",
-    }
     assert ready.json()["market_snapshot_store"]["available"] is True
     assert ready.json()["operations_monitoring"]["version"] == (
         "operations-monitoring-v1"
@@ -370,52 +358,6 @@ def test_operations_metrics_expose_process_health_without_request_payloads():
     assert payload["market_snapshot_store"]["available"] is True
     assert "X-Request-ID" in response.headers
     assert "payload" not in payload["operations"]
-
-
-def test_surrogate_monitoring_metrics_report_disabled_by_default():
-    response = client.get("/api/v1/surrogate-shadow/metrics")
-
-    assert response.status_code == 200
-    assert response.json() == {
-        "status": "success",
-        "monitoring": {
-            "enabled": False,
-            "available": False,
-            "reason": "disabled",
-        },
-    }
-
-
-def test_surrogate_promotion_readiness_is_non_promoting_when_disabled():
-    response = client.get("/api/v1/surrogate-shadow/promotion-readiness")
-
-    assert response.status_code == 200
-    readiness = response.json()["readiness"]
-    assert readiness["decision"] == "insufficient_evidence"
-    assert readiness["ready_for_review"] is False
-    assert readiness["runtime_eligible"] is False
-    assert readiness["automatic_promotion_permitted"] is False
-    assert readiness["policy"]["policy_id"].startswith("sha256:")
-
-
-def test_surrogate_evidence_combines_audit_and_disabled_live_monitoring(monkeypatch):
-    monkeypatch.setattr(
-        "app.api.v1.get_surrogate_audit_evidence",
-        lambda: {
-            "available": True,
-            "sealed_audit": {"passed": True},
-        },
-    )
-    response = client.get("/api/v1/surrogate-shadow/evidence")
-
-    assert response.status_code == 200
-    evidence = response.json()["evidence"]
-    assert evidence["audit"]["available"] is True
-    assert evidence["audit"]["sealed_audit"]["passed"] is True
-    assert evidence["monitoring"]["reason"] == "disabled"
-    assert evidence["series"]["reason"] == "disabled"
-    assert evidence["readiness"]["decision"] == "insufficient_evidence"
-    assert evidence["readiness"]["automatic_promotion_permitted"] is False
 
 
 def test_product_focused_phoenix_api_uses_dated_market_snapshot():
@@ -544,15 +486,11 @@ def test_barrier_reverse_convertible_api_prices_and_explains_model_status():
 
 def test_expanded_shadow_status_and_evidence_are_exposed():
     status = client.get("/api/v1/expanded-surrogate-shadow/status")
-    evidence = client.get("/api/v1/surrogate-shadow/evidence")
 
     assert status.status_code == 200
     products = status.json()["runtime"]["products"]
     assert products["phoenix_v3"]["artifact_available"] is True
     assert products["barrier_reverse_convertible"]["runtime_approved"] is False
-    assert evidence.status_code == 200
-    expanded = evidence.json()["evidence"]["expanded_shadow"]
-    assert expanded["readiness"]["automatic_promotion_permitted"] is False
 
 
 def test_barrier_reverse_convertible_diagnostics_decompose_downside_paths():

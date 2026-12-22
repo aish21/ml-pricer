@@ -1,8 +1,4 @@
-"""Monte Carlo path simulation and contractual time grids.
-
-The legacy ``DataGenerator`` training class was removed in December 2026; the
-surrogate pipelines generate their own labelled datasets.
-"""
+"""Monte Carlo path simulation, its random shocks and contractual time grids."""
 
 import math
 from typing import Optional
@@ -180,3 +176,28 @@ def simulate_piecewise_gbm_paths(
     log_paths[:, 0] = np.log(market.spot)
     log_paths[:, 1:] = np.log(market.spot) + np.cumsum(increments, axis=1)
     return np.exp(log_paths)
+
+
+def standard_normal_shocks(
+    *,
+    method: str,
+    n_paths: int,
+    n_steps: int,
+    seed: int,
+) -> np.ndarray:
+    """Generate reproducible standard normal shocks, shape ``(n_paths, n_steps)``.
+
+    ``antithetic`` pairs each pseudo-random draw with its negation.  ``sobol``
+    is one scrambled Sobol sequence, so ``n_paths`` must be a power of two.
+    """
+    if method == "antithetic":
+        rng = np.random.RandomState(seed)
+        half = rng.standard_normal((n_paths // 2, n_steps))
+        return np.vstack([half, -half])
+
+    from scipy.stats import norm, qmc
+
+    sampler = qmc.Sobol(d=n_steps, scramble=True, seed=seed)
+    uniforms = sampler.random_base2(m=int(math.log2(n_paths)))
+    epsilon = np.finfo(np.float64).eps
+    return norm.ppf(np.clip(uniforms, epsilon, 1.0 - epsilon))

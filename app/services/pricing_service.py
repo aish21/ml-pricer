@@ -488,57 +488,6 @@ def price_phoenix_with_term_structure(
         market_term_structure=market,
         terms=normalized_terms,
     )
-    try:
-        from app.services.surrogate_service import evaluate_surrogate_shadow
-
-        shadow = evaluate_surrogate_shadow(
-            market=market,
-            terms=normalized_terms,
-            contract_reference_spot=market.spot,
-            reference_price=result["price"],
-            reference_standard_error=result["standard_error"],
-        )
-        if shadow is not None:
-            try:
-                from app.services.shadow_runtime import telemetry_writer
-                from app.services.surrogate_monitoring import (
-                    SurrogateMonitoringSettings,
-                    record_surrogate_shadow_observation,
-                )
-
-                monitoring = SurrogateMonitoringSettings.from_env()
-                if not monitoring.enabled:
-                    shadow["telemetry_status"] = "disabled"
-                else:
-                    queued = telemetry_writer.submit(
-                        record_surrogate_shadow_observation,
-                        market=market,
-                        terms=dict(normalized_terms),
-                        contract_reference_spot=market.spot,
-                        reference_price=result["price"],
-                        reference_standard_error=result["standard_error"],
-                        shadow_result=dict(shadow),
-                        reference_latency_ms=result["latency_ms"],
-                        settings=monitoring,
-                    )
-                    shadow["telemetry_status"] = "queued" if queued else "dropped"
-            except Exception:
-                logger.warning(
-                    "shadow telemetry could not be queued; reference unaffected",
-                    exc_info=True,
-                )
-                shadow["telemetry_status"] = "dropped"
-            result["surrogate_shadow"] = shadow
-    except Exception:
-        logger.warning(
-            "shadow evaluation failed; reference price unaffected", exc_info=True
-        )
-        result["surrogate_shadow"] = {
-            "status": "error",
-            "mode": "shadow-only",
-            "used_for_price": False,
-            "reason": "surrogate shadow evaluation failed",
-        }
     return result
 
 

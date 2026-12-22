@@ -113,14 +113,6 @@ def log_level() -> str:
     )
 
 
-# --- Shadow models ---------------------------------------------------------
-
-
-def phoenix_surrogate_timeout_ms() -> float:
-    """Latency budget for the price-first Phoenix shadow inference."""
-    return env_float("PHOENIX_SURROGATE_TIMEOUT_MS", 25.0, minimum=1.0, maximum=1_000.0)
-
-
 # --- Storage locations ------------------------------------------------------
 
 

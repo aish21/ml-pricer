@@ -30,7 +30,10 @@ from lightgbm import Booster
 
 from src.final.atomic_io import write_json_atomic
 from src.final.barrier_reverse_convertible import BarrierReverseConvertiblePayoff
-from src.final.data_generator import build_simulation_time_grid
+from src.final.data_generator import (
+    build_simulation_time_grid,
+    standard_normal_shocks,
+)
 from src.final.evaluation_stats import (
     absolute_error_intervals,
     bootstrap_interval,
@@ -56,7 +59,6 @@ from src.final.reference_pricer import (
     price_barrier_reverse_convertible_reference,
     price_phoenix_v3_piecewise_reference,
 )
-from src.final.surrogate_data import standard_normal_shocks
 from src.final.surrogate_datasets import DatasetSpec, build_datasets, derive_seed
 
 LOGGER = logging.getLogger(__name__)

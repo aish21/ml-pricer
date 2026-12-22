@@ -81,25 +81,6 @@ class MlPricerApi:
             return False
         return body.get("status") in {"ready", "online", "success"}
 
-    def ml_evidence(
-        self,
-        *,
-        monitoring_limit: int = 5_000,
-        series_limit: int = 250,
-    ) -> dict[str, Any]:
-        bounded_monitoring = max(1, min(int(monitoring_limit), 100_000))
-        bounded_series = max(1, min(int(series_limit), 5_000))
-        body = self._request(
-            "GET",
-            (
-                "/api/v1/surrogate-shadow/evidence"
-                f"?monitoring_limit={bounded_monitoring}"
-                f"&series_limit={bounded_series}"
-            ),
-            timeout_seconds=30,
-        )
-        return dict(body["evidence"])
-
     def build_research_market(
         self,
         *,

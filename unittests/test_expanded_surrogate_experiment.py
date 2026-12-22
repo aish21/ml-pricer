@@ -4,7 +4,6 @@ from src.final.expanded_surrogate_experiment import (
     ExperimentConfig,
     run_expanded_surrogate_experiments,
 )
-from app.services.surrogate_service import get_expanded_surrogate_evidence
 
 
 def test_expanded_experiment_never_promotes_and_does_not_package_failed_models(
@@ -44,7 +43,4 @@ def test_expanded_experiment_never_promotes_and_does_not_package_failed_models(
         for item in summary["products"]
     )
     stored = json.loads((output / "experiment_summary.json").read_text())
-    evidence = get_expanded_surrogate_evidence(output / "experiment_summary.json")
     assert stored["runtime_policy_changed"] is False
-    assert evidence["available"] is True
-    assert all(item["runtime_approved"] is False for item in evidence["products"])

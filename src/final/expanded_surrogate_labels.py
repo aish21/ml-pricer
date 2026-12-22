@@ -15,11 +15,11 @@ from src.final.barrier_reverse_convertible import (
 from src.final.data_generator import (
     build_simulation_time_grid,
     simulate_piecewise_gbm_paths,
+    standard_normal_shocks,
 )
 from src.final.market import EquityMarketTermStructure
 from src.final.payoffs import PhoenixPayoff
 from src.final.phoenix_contract import PhoenixSingleV3Contract
-from src.final.surrogate_data import standard_normal_shocks
 
 
 ExpandedContract = PhoenixSingleV3Contract | BarrierReverseConvertibleV1Contract

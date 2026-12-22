@@ -269,7 +269,6 @@ Runtime configuration is read in one place, `app/settings.py`:
 | `MAX_REQUEST_BODY_BYTES` | `256000` | Larger bodies get 413 |
 | `MODEL_RUN_STORE_MAX_ROWS` | `10000` | Saved analysis runs kept; older rows are pruned |
 | `LOG_LEVEL` | `INFO` | Application log level |
-| `PHOENIX_SURROGATE_TIMEOUT_MS` | `25` | Phoenix price-first shadow latency budget |
 
 The rate limiter is per process and keyed on the client address, which is why
 the backend runs uvicorn with `--proxy-headers`. Product-specific settings are

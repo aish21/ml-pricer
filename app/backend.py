@@ -28,8 +28,6 @@ from app.services.operations_monitoring import (
 )
 from app.services.diagnostics_service import PHOENIX_DIAGNOSTICS_VERSION
 from app.services.research_market_data import get_research_market_data_status
-from app.services.surrogate_service import get_surrogate_status
-from app.services.surrogate_monitoring import get_surrogate_monitoring_status
 from app.services.expanded_shadow_monitoring import (
     get_expanded_shadow_monitoring_status,
 )
@@ -118,8 +116,6 @@ def health_ready():
         "market_data": get_live_market_data_status(),
         "research_market": get_research_market_data_status(),
         "market_snapshot_store": snapshot_store,
-        "surrogate_shadow": get_surrogate_status(),
-        "surrogate_monitoring": get_surrogate_monitoring_status(),
         "expanded_surrogate_shadow": get_expanded_shadow_status(),
         "expanded_surrogate_monitoring": get_expanded_shadow_monitoring_status(),
         "operations_monitoring": {
@@ -141,8 +137,6 @@ def health_metrics():
         "market_snapshot_store": get_market_snapshot_store_status(),
         "market_data": get_live_market_data_status(),
         "research_market": get_research_market_data_status(),
-        "surrogate_shadow": get_surrogate_status(),
-        "surrogate_monitoring": get_surrogate_monitoring_status(),
         "expanded_surrogate_shadow": get_expanded_shadow_status(),
         "expanded_surrogate_monitoring": get_expanded_shadow_monitoring_status(),
         "shadow_telemetry_writer": telemetry_writer.status(),

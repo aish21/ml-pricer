@@ -78,26 +78,13 @@ from app.services.risk_service import (
     run_phoenix_term_structure_scenario,
 )
 from app.services.run_store import get_run, list_recent_runs, save_run
-from app.services.surrogate_service import (
-    get_expanded_surrogate_evidence,
-    get_surrogate_audit_evidence,
-    get_surrogate_status,
-)
-from app.services.surrogate_monitoring import (
-    SurrogateMonitoringError,
-    get_surrogate_monitoring_series,
-    get_surrogate_monitoring_status,
-    get_surrogate_monitoring_summary,
-)
 from app.services.expanded_shadow_monitoring import (
     ExpandedShadowMonitoringError,
     get_expanded_shadow_readiness,
-    get_expanded_shadow_series,
     get_expanded_shadow_summary,
     replay_expanded_shadow_observations,
 )
 from app.services.expanded_shadow_service import get_expanded_shadow_status
-from app.services.surrogate_promotion import get_surrogate_promotion_readiness
 
 
 logger = logging.getLogger(__name__)
@@ -990,87 +977,11 @@ def products():
 @router.get("/model-info")
 def model_info():
     info = get_model_info()
-    info["surrogate_shadow"] = get_surrogate_status()
-    info["surrogate_monitoring"] = get_surrogate_monitoring_status()
     info["expanded_surrogate_shadow"] = get_expanded_shadow_status()
     return {
         "status": "success",
         "model_info": info,
     }
-
-
-@router.get("/surrogate-shadow/metrics")
-def surrogate_shadow_metrics(limit: int = Query(default=1000, ge=1, le=100_000)):
-    try:
-        return {
-            "status": "success",
-            "monitoring": get_surrogate_monitoring_summary(limit=limit),
-        }
-    except SurrogateMonitoringError:
-        return JSONResponse(
-            {"status": "error", "message": "surrogate monitoring unavailable"},
-            status_code=503,
-        )
-
-
-READINESS_EVIDENCE_WINDOW = 100_000
-
-
-@router.get("/surrogate-shadow/promotion-readiness")
-def surrogate_shadow_promotion_readiness(
-    limit: int = Query(
-        default=READINESS_EVIDENCE_WINDOW, ge=1, le=READINESS_EVIDENCE_WINDOW
-    ),
-):
-    try:
-        return {
-            "status": "success",
-            "readiness": get_surrogate_promotion_readiness(limit=limit),
-        }
-    except SurrogateMonitoringError:
-        return JSONResponse(
-            {
-                "status": "error",
-                "message": "surrogate promotion readiness unavailable",
-            },
-            status_code=503,
-        )
-
-
-@router.get("/surrogate-shadow/evidence")
-def surrogate_shadow_evidence(
-    monitoring_limit: int = Query(default=5_000, ge=1, le=100_000),
-    series_limit: int = Query(default=250, ge=1, le=5_000),
-):
-    """Combine frozen audit and live shadow evidence without changing runtime."""
-    try:
-        return {
-            "status": "success",
-            "evidence": {
-                "audit": get_surrogate_audit_evidence(),
-                "expansion_experiments": get_expanded_surrogate_evidence(),
-                "monitoring": get_surrogate_monitoring_summary(limit=monitoring_limit),
-                "series": get_surrogate_monitoring_series(limit=series_limit),
-                # Readiness is a decision, so it always uses the full evidence
-                # window rather than the display limit of the monitoring view.
-                "readiness": get_surrogate_promotion_readiness(
-                    limit=READINESS_EVIDENCE_WINDOW
-                ),
-                "expanded_shadow": {
-                    "runtime": get_expanded_shadow_status(),
-                    "monitoring": get_expanded_shadow_summary(limit=monitoring_limit),
-                    "series": get_expanded_shadow_series(limit=series_limit),
-                    "readiness": get_expanded_shadow_readiness(
-                        limit=READINESS_EVIDENCE_WINDOW
-                    ),
-                },
-            },
-        }
-    except (SurrogateMonitoringError, ExpandedShadowMonitoringError):
-        return JSONResponse(
-            {"status": "error", "message": "surrogate evidence unavailable"},
-            status_code=503,
-        )
 
 
 @router.get("/expanded-surrogate-shadow/status")

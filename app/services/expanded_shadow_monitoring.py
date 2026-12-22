@@ -683,28 +683,6 @@ def get_expanded_shadow_readiness(
     }
 
 
-def get_expanded_shadow_series(
-    limit: int = 250, *, db_path: Path | None = None
-) -> dict[str, Any]:
-    if not _db_path(db_path).exists():
-        return {"available": False, "observations": []}
-    with closing(_connect(db_path)) as connection:
-        rows = connection.execute(
-            """
-            SELECT created_at, product_key, symbol, artifact_id, status,
-                   reference_price, surrogate_price, absolute_error, latency_ms,
-                   market_regime, payoff_region, observation_source, campaign_id,
-                   reference_paths, market_snapshot_id
-            FROM expanded_shadow_observations ORDER BY created_at DESC LIMIT ?
-            """,
-            (max(1, min(int(limit), 5_000)),),
-        ).fetchall()
-    return {
-        "available": bool(rows),
-        "observations": [dict(row) for row in reversed(rows)],
-    }
-
-
 def _market(payload: Mapping[str, Any]) -> EquityMarketTermStructure:
     def timestamp(name: str) -> datetime:
         return datetime.fromisoformat(str(payload[name]).replace("Z", "+00:00"))

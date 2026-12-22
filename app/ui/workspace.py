@@ -24,8 +24,6 @@ def _initialize_state() -> None:
         "market_snapshot_record": None,
         "scenario_result": None,
         "risk_result": None,
-        "ml_evidence_snapshot": None,
-        "ml_evidence_error": None,
     }
     for name, value in defaults.items():
         if name not in st.session_state:
