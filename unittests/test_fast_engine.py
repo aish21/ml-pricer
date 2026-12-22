@@ -5,6 +5,7 @@ from src.final import fast_engine
 from src.final.fast_engine import (
     MAX_BATCH_PATHS,
     MAX_FAST_PATHS,
+    _control_coefficient,
     build_path_plan,
     price_phoenix_fast,
     simulate_payoffs,
@@ -12,7 +13,7 @@ from src.final.fast_engine import (
 from src.final.payoffs import discounted_payoffs
 from src.final.reference_pricer import phoenix_ledger
 from src.final.simulation import simulate_piecewise_gbm_paths, standard_normal_shocks
-from unittests.conftest import (
+from unittests.helpers import (
     golden_contract_and_market,
     load_golden_fixture,
     make_contract,
@@ -136,6 +137,7 @@ def test_first_batch_runs_even_past_the_deadline():
     assert result["n_paths"] == 4096
     assert result["stopped_by"] == "deadline"
     assert result["target_met"] is False
+    assert result["elapsed_ms"] > 50
 
 
 def test_path_cap_stops_a_fixed_run(batch_sizes):
@@ -165,6 +167,24 @@ def test_flat_payoff_is_finite():
     assert result["batches"] == 2
 
 
+def test_constant_control_gives_a_zero_coefficient():
+    payoffs = np.random.default_rng(0).standard_normal(2048)
+    # 0.1 is not exact in binary, so its float mean carries rounding noise.
+    assert _control_coefficient(payoffs, np.full(2048, 0.1)) == 0.0
+
+
+@pytest.mark.parametrize("antithetic", [True, False])
+def test_constant_control_is_finite_on_the_smallest_legal_volatility(antithetic):
+    # The step variance underflows to zero, so every path is the same.
+    market = make_market(rate=0.03, volatility=1e-200)
+
+    result = fast_price(market=market, half_width=0.0002, antithetic=antithetic)
+
+    assert result["control_variate_beta"] == 0.0
+    assert np.isfinite(result["standard_error"])
+    assert result["target_met"] is True
+
+
 def test_tightest_target_on_long_note_respects_caps(batch_sizes):
     contract, market = CASES["two-year-monthly"]()
 
@@ -178,12 +198,19 @@ def test_tightest_target_on_long_note_respects_caps(batch_sizes):
     assert sum(batch_sizes) == result["n_paths"]
 
 
+@pytest.fixture(scope="module")
+def all_on_baseline():
+    return fast_price(seed=101, max_paths=200_000)
+
+
 @pytest.mark.parametrize(
     "antithetic, control_variate",
     [(True, True), (True, False), (False, True), (False, False)],
 )
-def test_variance_reduction_flags_are_unbiased(antithetic, control_variate):
-    baseline = fast_price(seed=101, max_paths=200_000)
+def test_variance_reduction_flags_are_unbiased(
+    all_on_baseline, antithetic, control_variate
+):
+    baseline = all_on_baseline
     result = fast_price(
         seed=102,
         max_paths=200_000,

@@ -181,11 +181,14 @@ def _batch_samples(
 
 def _control_coefficient(payoffs: np.ndarray, controls: np.ndarray) -> float:
     """``cov(Y, C) / var(C)``, or 0 when the control does not vary."""
-    centred_controls = controls - controls.mean()
-    variance = float(centred_controls @ centred_controls)
-    if variance == 0.0:
+    # Test constancy exactly: centring on a rounded mean leaves noise that a
+    # variance check would divide by.
+    if np.ptp(controls) == 0.0:
         return 0.0
-    return float(centred_controls @ (payoffs - payoffs.mean())) / variance
+    centred_controls = controls - controls.mean()
+    return float(centred_controls @ (payoffs - payoffs.mean())) / float(
+        centred_controls @ centred_controls
+    )
 
 
 def price_phoenix_fast(

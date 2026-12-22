@@ -6,7 +6,7 @@ from app.services.pricing_service import (
     price_phoenix,
     validate_reference_path_count,
 )
-from unittests.conftest import make_contract, make_term_structure
+from unittests.helpers import make_contract, make_term_structure
 
 
 def test_pricing_returns_a_versioned_attributable_reference_price():
