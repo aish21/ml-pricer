@@ -32,7 +32,7 @@ describe("standardMoves", () => {
     expect(rows.map((r) => r.name)).toEqual(["delta", "gamma", "vega", "rho", "dividend_rho"]);
     expect(rows.map((r) => r.label)).toEqual([
       "Spot +1%",
-      "Spot +1%, second order",
+      "Spot +1%, second-order term",
       "Volatility +1 pt",
       "Rates +10 bp",
       "Dividends +10 bp",
@@ -40,7 +40,7 @@ describe("standardMoves", () => {
     const [delta, gamma, vega, rho, div] = rows;
     expect(delta?.value).toBeCloseTo(0.0039, 10);
     expect(delta?.standardError).toBeCloseTo(0.0002, 10);
-    expect(gamma?.value).toBeCloseTo(0.002, 10);
+    expect(gamma?.value).toBeCloseTo(0.001, 10);
     expect(vega?.value).toBeCloseTo(0.05, 10);
     expect(rho?.value).toBeCloseTo(0.03, 10);
     expect(rho?.standardError).toBeCloseTo(0.01, 10);
@@ -50,8 +50,8 @@ describe("standardMoves", () => {
   it("scales delta and gamma with spot", () => {
     const rows = standardMoves(sens(), 400);
     expect(rows[0]?.value).toBeCloseTo(0.0039 * 4, 10);
-    expect(rows[1]?.value).toBeCloseTo(0.002 * 16, 10);
-    expect(rows[1]?.standardError).toBeCloseTo(0.0001 * 16, 10);
+    expect(rows[1]?.value).toBeCloseTo(0.001 * 16, 10);
+    expect(rows[1]?.standardError).toBeCloseTo(0.00005 * 16, 10);
   });
 
   it("carries the resolved flag through", () => {

@@ -26,9 +26,9 @@ const SPECS: readonly Spec[] = [
   },
   {
     name: "gamma",
-    label: "Spot +1%, second order",
+    label: "Spot +1%, second-order term",
     units: "price per squared currency unit of spot",
-    factor: (spot) => (spot * 0.01) ** 2,
+    factor: (spot) => 0.5 * (spot * 0.01) ** 2,
   },
   {
     name: "vega",
