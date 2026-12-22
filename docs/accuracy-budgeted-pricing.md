@@ -15,7 +15,7 @@ All measurements were taken on 2026-12-22.
 | Question | Answer |
 | --- | --- |
 | How much faster is the new engine per path? | 2.64× the reference engine's throughput (2.51–2.85 across runs) |
-| How much faster is a ±0.001 price, end to end? | 5.6–6.4× faster than the reference engine to the same target, on two test notes |
+| How much faster is a ±0.001 price, end to end? | 6.68× and 6.18× faster than the reference engine on two test notes, both engines meeting ±0.001 |
 | Does it price the same note? | Yes: the same payoffs, to 1e-12, on the same draws, and agreement with 2,000,000-path references on 4 contracts |
 | Is the reported accuracy real? | Yes: a 10,000,000-path reference price fell within the reported 95% half-width in 388 of 400 runs, and in 385 of 400 when stop times vary |
 | Was Numba added? | No. The single-threaded kernel was about 2× faster, but a whole request only an estimated 1.46× |
@@ -188,20 +188,30 @@ default note and 67.6% at vol 0.35.
 
 ### A ±0.001 price, end to end
 
-This was re-run for this write-up on the same machine. The reference engine
-runs the plain "paths needed" from the tables above, which gives it a ±0.001
-half-width; on the default note that is beyond its 20,000-path API cap. The fast
-engine runs an accuracy request for ±0.001 with no deadline. Times are the
-lowest and highest of two runs of the script.
+The benchmark's last section prices each note to ±0.001 with both engines.
+These are direct engine calls, not API requests.
 
-| Note | Reference: paths, half-width, time | Fast: paths, batches, half-width, time | Speed-up |
-| --- | --- | --- | ---: |
-| default, vol 0.20 | 24,695, ±0.0010, 158–162 ms | 12,288, 2, ±0.00077, 25–29 ms | 5.6–6.4× |
-| vol 0.35 | 106,929, ±0.0010, 695–697 ms | 61,440, 4, ±0.00075, 114 ms | 6.1× |
+- **Fast engine:** an adaptive run to ±0.001 with no deadline. It has to find
+  its own path count.
+- **Reference engine:** a 20,000-path pilot (seed 43) measures the payoff's
+  standard deviation, and the timed run (seed 42) is given, up front, the path
+  count that implies for ±0.001. On the default note that count is beyond the
+  API's 20,000-path cap.
 
-The fast engine overshoots the target, because batches double: at vol 0.35 it
-needs about 34,600 paths but stops at the end of the 61,440-path batch. Even so
-it meets the target about six times sooner.
+Knowing the path count in advance favours the reference engine. Times are the
+best of 5 after one warm-up. They come from a later run of the full benchmark
+than the tables above, on the same machine; timings vary between runs, the
+throughput ratio by about ±6%.
+
+| Note | Reference paths | Reference half-width | Reference time | Fast paths | Fast batches | Fast half-width | Fast time | Reference / fast |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| default, vol 0.20 | 25,582 | 0.000993 | 166.4 ms | 12,288 | 2 | 0.000766 | 24.9 ms | 6.68 |
+| vol 0.35 | 108,692 | 0.000990 | 713.3 ms | 61,440 | 4 | 0.000746 | 115.3 ms | 6.18 |
+
+Both engines met ±0.001 on both notes. The fast engine overshoots the target,
+because batches double. At vol 0.35 it needs about 34,600 paths but stops at
+the end of the 61,440-path batch. Even so it finishes the price about six
+times sooner.
 
 ### Numba: measured, not added
 
@@ -393,7 +403,7 @@ shadow-only.
 From the repository root, with the project environment:
 
 ```powershell
-python benchmarks/fast_engine.py              # throughput and variance-reduction tables
+python benchmarks/fast_engine.py              # throughput, variance-reduction and end-to-end tables
 python benchmarks/fast_engine.py --check 1.8  # the CI speed gate
 python -m pytest -q unittests/test_fast_engine.py
 ```
