@@ -10,7 +10,7 @@ from app.ui.payloads import (
     barrier_levels,
     build_flat_term_structure,
     build_phoenix_terms,
-    build_v2_contract,
+    build_contract,
     even_observation_schedule,
 )
 from app.ui.underliers import render_underlier_picker
@@ -1071,7 +1071,7 @@ def _build_configuration(n_paths: int, seed: int) -> PricingConfiguration:
     contract = None
     if trade_stage == "Seasoned trade":
         schedule = even_observation_schedule(maturity, int(terms["obs_count"]))
-        contract = build_v2_contract(
+        contract = build_contract(
             reference_level=float(st.session_state["guided_reference_level"]),
             terms=terms,
             observation_times_years=schedule,

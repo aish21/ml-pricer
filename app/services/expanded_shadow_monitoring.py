@@ -15,7 +15,6 @@ from typing import Any, Mapping
 import numpy as np
 
 from app import settings
-from app.services.product_registry import REPO_ROOT
 from src.final.evaluation_stats import absolute_error_intervals, gate_with_uncertainty
 from src.final.market import EquityMarketSegment, EquityMarketTermStructure
 from src.final.phoenix_contract import PhoenixSingleV3Contract
@@ -24,7 +23,7 @@ logger = logging.getLogger(__name__)
 
 
 SCHEMA_VERSION = "expanded-shadow-observation-v2"
-DEFAULT_DB = REPO_ROOT / "data" / "expanded_shadow_observations.sqlite3"
+DEFAULT_DB = settings.DATA_DIR / "expanded_shadow_observations.sqlite3"
 PRODUCTS = ("phoenix_v3",)
 
 

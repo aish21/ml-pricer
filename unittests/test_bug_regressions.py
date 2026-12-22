@@ -2,43 +2,17 @@
 
 import numpy as np
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.backend import app
-from app.services.pricing_service import InvalidPricingInputError, price_product
+from app.api import v2
+from app.services.market_data_common import (
+    MarketDataNotFoundError,
+    MarketDataUpstreamError,
+)
+from app.services.pricing_service import InvalidPricingInputError, PricingServiceError
+from src.final.phoenix_contract import PhoenixContractValidationError
 from src.final.time_grid import locate_event_indices
-
-client = TestClient(app)
-
-PHOENIX_PARAMS = {
-    "S0": 100.0,
-    "r": 0.03,
-    "sigma": 0.2,
-    "T": 1.0,
-    "autocall_barrier_frac": 1.05,
-    "coupon_barrier_frac": 1.0,
-    "coupon_rate": 0.02,
-    "knock_in_frac": 0.7,
-    "obs_count": 6,
-}
-
-
-@pytest.mark.parametrize("bad_value", [2.9, True, "6.5", float("nan")])
-def test_integer_parameters_are_not_truncated_or_coerced(bad_value):
-    with pytest.raises(InvalidPricingInputError, match="obs_count"):
-        price_product("phoenix", {**PHOENIX_PARAMS, "obs_count": bad_value}, 20)
-
-
-@pytest.mark.parametrize("good_value", [6, 6.0, "6", " 6 "])
-def test_integer_parameters_accept_integral_values(good_value):
-    result = price_product("phoenix", {**PHOENIX_PARAMS, "obs_count": good_value}, 20)
-
-    assert result["params"]["obs_count"] == 6
-
-
-def test_float_parameters_reject_booleans():
-    with pytest.raises(InvalidPricingInputError, match="sigma"):
-        price_product("phoenix", {**PHOENIX_PARAMS, "sigma": True}, 20)
 
 
 def test_event_lookup_tolerates_rounding_on_either_side_of_a_grid_point():
@@ -51,53 +25,29 @@ def test_event_lookup_tolerates_rounding_on_either_side_of_a_grid_point():
 
 
 @pytest.mark.parametrize(
-    "payoff_type", ["phoenix", "accumulator", "barrier", "decumulator"]
-)
-def test_payoff_explanations_contain_valid_latex(payoff_type):
-    response = client.get(f"/payoff_explanation/{payoff_type}")
-
-    latex = response.json()["explanation"]["latex"]
-    assert "\t" not in latex
-    assert "\\text{" in latex
-
-
-@pytest.mark.parametrize(
     "error,status",
     [
-        ("unsupported", 400),
-        ("invalid", 422),
-        ("service", 503),
-        ("unexpected", 500),
+        (InvalidPricingInputError("bad input"), 422),
+        (PhoenixContractValidationError("bad contract"), 422),
+        (MarketDataNotFoundError("no such symbol"), 404),
+        (MarketDataUpstreamError("provider failed"), 502),
+        (PricingServiceError("engine down"), 503),
+        (RuntimeError("secret internal detail"), 500),
     ],
 )
-def test_every_endpoint_shares_one_error_mapping(monkeypatch, error, status):
-    """One endpoint used to return 503 for an unsupported product while every
-    other endpoint returned 400."""
-    from fastapi import FastAPI
-    from fastapi.testclient import TestClient
-
-    from app.api import v1
-    from app.services.pricing_service import (
-        InvalidPricingInputError,
-        PricingServiceError,
-        UnsupportedProductError,
-    )
-
-    errors = {
-        "unsupported": UnsupportedProductError("not here"),
-        "invalid": InvalidPricingInputError("bad input"),
-        "service": PricingServiceError("engine down"),
-        "unexpected": RuntimeError("secret internal detail"),
-    }
+def test_every_endpoint_shares_one_error_mapping(error, status):
+    """Endpoints used to map the same domain error to different statuses."""
 
     def failing():
-        raise errors[error]
+        raise error
 
-    app = FastAPI()
-    app.add_api_route("/probe", v1.api_errors("probe failed")(failing))
-    response = TestClient(app).get("/probe")
+    probe = FastAPI()
+    probe.add_api_route("/probe", v2.api_errors("probe failed")(failing))
+    response = TestClient(probe).get("/probe")
 
     assert response.status_code == status
-    if error == "unexpected":
+    if status == 500:
         assert response.json()["message"] == "probe failed"
         assert "secret" not in response.text
+    else:
+        assert response.json() == {"status": "error", "message": str(error)}

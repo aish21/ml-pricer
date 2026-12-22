@@ -1,12 +1,9 @@
 import asyncio
-import csv
-import sqlite3
 import time
 
 import pytest
 from fastapi.testclient import TestClient
 
-from app.api.legacy import HistoryValidationError, append_history
 from app.backend import app
 from app.middleware import (
     ComputeLimiter,
@@ -14,66 +11,58 @@ from app.middleware import (
     compute_limiter,
     is_compute_request,
 )
-from app.services.run_store import list_recent_runs, save_run
 
 client = TestClient(app)
 
+PRICE_PATH = "/api/v2/phoenix/price"
 PRICE_REQUEST = {
-    "payoff_type": "phoenix",
-    "params": {
-        "S0": 100.0,
-        "r": 0.03,
-        "sigma": 0.2,
-        "T": 1.0,
-        "autocall_barrier_frac": 1.05,
+    "market": {
+        "symbol": "SPY",
+        "underlier_type": "etf",
+        "currency": "USD",
+        "valuation_time": "2026-07-13T12:00:00Z",
+        "market_data_time": "2026-07-13T11:59:58Z",
+        "spot": 100.0,
+        "segments": [
+            {
+                "end_time_years": 1.0,
+                "risk_free_rate": 0.03,
+                "dividend_yield": 0.0,
+                "volatility": 0.2,
+            }
+        ],
+        "calendar": "XNYS",
+        "day_count": "ACT/365F",
+        "source": "protection-test",
+    },
+    "contract": {
+        "reference_level": 100.0,
+        "maturity_years": 1.0,
+        "observation_times_years": [0.5, 1.0],
+        "autocall_barrier_fracs": [1.05, 1.05],
         "coupon_barrier_frac": 1.0,
         "coupon_rate": 0.02,
         "knock_in_frac": 0.7,
-        "obs_count": 6,
+        "prior_knock_in_breached": False,
+        "memory_coupon": False,
     },
     "n_paths": 20,
 }
-
-
-@pytest.mark.parametrize(
-    "method,path,body",
-    [
-        ("POST", "/price/", PRICE_REQUEST),
-        ("POST", "/api/v1/price", PRICE_REQUEST),
-        ("GET", "/history", None),
-        ("POST", "/history/append", {"payoff_type": "phoenix"}),
-        ("GET", "/training/phoenix", None),
-        ("GET", "/payoff_explanation/phoenix", None),
-    ],
-)
-def test_legacy_routes_are_hidden_unless_enabled(monkeypatch, method, path, body):
-    monkeypatch.delenv("LEGACY_ROUTES_ENABLED", raising=False)
-
-    response = client.request(method, path, json=body)
-
-    assert response.status_code == 404
-
-
-def test_current_routes_do_not_depend_on_legacy_flags(monkeypatch):
-    monkeypatch.delenv("LEGACY_ROUTES_ENABLED", raising=False)
-
-    assert client.get("/api/v1/products").status_code == 200
-    assert client.get("/health/live").status_code == 200
 
 
 def test_compute_routes_are_rate_limited_per_client(monkeypatch):
     monkeypatch.setenv("RATE_LIMIT_PER_MINUTE", "2")
 
     statuses = [
-        client.post("/api/v1/price", json=PRICE_REQUEST).status_code for _ in range(3)
+        client.post(PRICE_PATH, json=PRICE_REQUEST).status_code for _ in range(3)
     ]
 
     assert statuses[:2] == [200, 200]
     assert statuses[2] == 429
-    limited = client.post("/api/v1/price", json=PRICE_REQUEST)
+    limited = client.post(PRICE_PATH, json=PRICE_REQUEST)
     assert int(limited.headers["Retry-After"]) >= 1
     # Read-only routes are not counted against the compute budget.
-    assert client.get("/api/v1/products").status_code == 200
+    assert client.get("/api/v2/phoenix/shadow/status").status_code == 200
 
 
 def test_rate_limiter_window_resets_and_bounds_memory():
@@ -110,20 +99,20 @@ def test_saturated_compute_capacity_returns_503(monkeypatch):
     monkeypatch.setenv("COMPUTE_QUEUE_TIMEOUT_S", "0")
     asyncio.run(compute_limiter.acquire(1, 0.0))
     try:
-        response = client.post("/api/v1/price", json=PRICE_REQUEST)
+        response = client.post(PRICE_PATH, json=PRICE_REQUEST)
     finally:
         compute_limiter.release()
 
     assert response.status_code == 503
     assert response.headers["Retry-After"] == "5"
-    assert client.post("/api/v1/price", json=PRICE_REQUEST).status_code == 200
+    assert client.post(PRICE_PATH, json=PRICE_REQUEST).status_code == 200
 
 
 def test_oversized_request_body_is_rejected(monkeypatch):
     monkeypatch.setenv("MAX_REQUEST_BODY_BYTES", "1024")
 
     response = client.post(
-        "/api/v1/price",
+        PRICE_PATH,
         content=b"x" * 2048,
         headers={"content-type": "application/json"},
     )
@@ -150,50 +139,13 @@ def test_metrics_report_protection_settings():
 @pytest.mark.parametrize(
     "method,path,expected",
     [
-        ("POST", "/api/v1/products/phoenix/price/term-structure", True),
-        ("POST", "/price/", True),
-        ("GET", "/api/v1/market-data/quote", True),
-        ("GET", "/api/v1/products", False),
+        ("POST", "/api/v2/phoenix/price", True),
+        ("POST", "/api/v2/market-data/research-term-structure", True),
+        ("POST", "/api/v2/phoenix/shadow/replay", True),
+        ("GET", "/api/v2/phoenix/shadow/status", False),
+        ("POST", "/health/ready", False),
         ("GET", "/health/ready", False),
     ],
 )
 def test_compute_request_classification(method, path, expected):
     assert is_compute_request(method, path) is expected
-
-
-def test_history_append_bounds_values_and_writes_one_header(tmp_path):
-    history = tmp_path / "history.csv"
-
-    append_history(history, {"payoff_type": "phoenix", "n_paths": 10, "x": "ignored"})
-    append_history(history, {"payoff_type": "phoenix"})
-    with pytest.raises(HistoryValidationError):
-        append_history(history, {"payoff_type": "p" * 65})
-
-    with open(history, encoding="utf-8") as handle:
-        rows = list(csv.DictReader(handle))
-    assert [row["payoff_type"] for row in rows] == ["phoenix", "phoenix"]
-    assert "x" not in rows[0]
-
-
-def test_history_endpoint_rejects_oversized_values(monkeypatch, tmp_path):
-    monkeypatch.setenv("MODEL_HISTORY_FILE", str(tmp_path / "history.csv"))
-
-    response = client.post("/history/append", json={"payoff_type": "p" * 65})
-
-    assert response.status_code == 422
-    assert not (tmp_path / "history.csv").exists()
-
-
-def test_run_store_keeps_only_the_newest_rows(monkeypatch, tmp_path):
-    db_path = tmp_path / "runs.sqlite3"
-    monkeypatch.setenv("MODEL_RUN_STORE_MAX_ROWS", "10")
-
-    run_ids = [
-        save_run("phoenix", {"index": index}, {"price": index}, db_path=db_path)
-        for index in range(13)
-    ]
-
-    with sqlite3.connect(db_path) as conn:
-        assert conn.execute("SELECT COUNT(*) FROM pricing_runs").fetchone()[0] == 10
-    retained = {run["run_id"] for run in list_recent_runs(limit=20, db_path=db_path)}
-    assert set(run_ids[-10:]) == retained

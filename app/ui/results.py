@@ -25,7 +25,6 @@ from app.ui.charts import (
 from app.ui.payloads import (
     PricingConfiguration,
     barrier_levels,
-    even_observation_schedule,
 )
 
 
@@ -59,19 +58,9 @@ def _contract_context(
     config: PricingConfiguration,
     market: Mapping[str, Any],
 ) -> tuple[float, list[float]]:
-    if config.contract is not None:
-        return (
-            float(config.contract["reference_level"]),
-            [float(value) for value in config.contract["observation_times_years"]],
-        )
     return (
-        float(market["spot"]),
-        list(
-            even_observation_schedule(
-                config.maturity_years,
-                int(config.terms["obs_count"]),
-            )
-        ),
+        float(config.contract["reference_level"]),
+        [float(value) for value in config.contract["observation_times_years"]],
     )
 
 
@@ -725,13 +714,13 @@ def _render_contract_and_market(
             else None
         ),
     )
-    contract = config.contract or {}
-    if contract.get("contract_version") == "phoenix-single-v3":
-        memory_coupon = bool(contract.get("memory_coupon"))
-        unpaid_coupon_count = int(contract.get("unpaid_coupon_count", 0))
-        autocall_barriers = list(contract.get("autocall_barrier_fracs") or [])
-        first_barrier = float(autocall_barriers[0])
-        final_barrier = float(autocall_barriers[-1])
+    contract = config.contract
+    memory_coupon = bool(contract["memory_coupon"])
+    unpaid_coupon_count = int(contract["unpaid_coupon_count"])
+    autocall_barriers = [float(value) for value in contract["autocall_barrier_fracs"]]
+    first_barrier = autocall_barriers[0]
+    final_barrier = autocall_barriers[-1]
+    if memory_coupon or first_barrier != final_barrier:
         st.markdown("#### Richer contract mechanics")
         columns = st.columns(3)
         columns[0].metric(
@@ -877,11 +866,11 @@ def _render_contract_and_market(
                 st.markdown(f"- {warning}")
 
     if config.experience_mode == "Quant":
-        st.markdown("#### Normalized pricing parameters")
+        st.markdown("#### Contract")
         _render_table(
             [
                 {"parameter": name, "value": value}
-                for name, value in (result.get("params") or {}).items()
+                for name, value in (result.get("contract") or {}).items()
             ],
             [("parameter", "Parameter"), ("value", "Value")],
         )
@@ -1028,7 +1017,7 @@ def _render_scenario_lab(
                 with st.spinner("Running paired scenario paths…"):
                     st.session_state["scenario_result"] = client.scenario(
                         market=market,
-                        terms=config.terms,
+                        contract=config.contract,
                         shock=shock,
                         n_paths=config.n_paths,
                         seed=config.seed,
@@ -1085,7 +1074,7 @@ def _render_risk_lab(
             with st.spinner("Running common-random-number bumps…"):
                 st.session_state["risk_result"] = client.risk(
                     market=market,
-                    terms=config.terms,
+                    contract=config.contract,
                     bumps={
                         "spot_relative": spot_relative,
                         "volatility_absolute": volatility_absolute,
@@ -1130,19 +1119,6 @@ def _render_risk_workspace(
     market: Mapping[str, Any],
 ) -> None:
     guided = config.experience_mode == "Guided"
-    if config.is_seasoned:
-        st.info(
-            (
-                "This older note remembers its history. The simple what-if "
-                "games for older notes are still being built; use the colored "
-                "grid in “How sure are we?” for now."
-                if guided
-                else "Seasoned-trade scenario and Greek routes are the next "
-                "backend risk phase. The valuation surface in Diagnostics "
-                "already freezes the v2 contract while shocking spot and volatility."
-            )
-        )
-        return
     if guided:
         st.markdown("## Play a what-if game")
         st.write(

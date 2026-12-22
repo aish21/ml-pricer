@@ -67,14 +67,6 @@ def env_path(name: str, default: Path) -> Path:
     return Path(configured) if configured else default
 
 
-# --- Public surface ---------------------------------------------------------
-
-
-def legacy_routes_enabled() -> bool:
-    """Serve the pre-v1 routes (``/price/``, ``/history*``, ``/training``...)."""
-    return env_flag("LEGACY_ROUTES_ENABLED", False)
-
-
 # --- Abuse protection -------------------------------------------------------
 
 
@@ -101,11 +93,6 @@ def max_request_body_bytes() -> int:
     return env_int("MAX_REQUEST_BODY_BYTES", 256_000, minimum=1_024, maximum=50_000_000)
 
 
-def run_store_max_rows() -> int:
-    """Retained analysis runs; older rows are pruned on insert."""
-    return env_int("MODEL_RUN_STORE_MAX_ROWS", 10_000, minimum=10, maximum=10_000_000)
-
-
 def log_level() -> str:
     level = env_text("LOG_LEVEL", "INFO").upper()
     return (
@@ -114,18 +101,6 @@ def log_level() -> str:
 
 
 # --- Storage locations ------------------------------------------------------
-
-
-def results_dir() -> Path:
-    return env_path("MODEL_RESULTS_DIR", REPO_ROOT / "final" / "results")
-
-
-def history_file() -> Path:
-    return env_path("MODEL_HISTORY_FILE", DATA_DIR / "pricing_history.csv")
-
-
-def run_store_file() -> Path:
-    return env_path("MODEL_RUN_STORE_FILE", DATA_DIR / "pricing_runs.sqlite3")
 
 
 def market_snapshot_store_file() -> Path:

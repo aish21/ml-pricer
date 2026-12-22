@@ -8,8 +8,7 @@ from app.ui.payloads import (
     PricingConfiguration,
     build_flat_term_structure,
     build_phoenix_terms,
-    build_v2_contract,
-    build_v3_contract,
+    build_contract,
     even_observation_schedule,
     parse_observation_schedule,
     stepped_autocall_schedule,
@@ -370,34 +369,19 @@ def render_configuration(
                 else even_observation_schedule(maturity, observation_count)
             )
             terms = {**terms, "obs_count": len(schedule)}
-            if memory_coupon or stepdown_autocall:
-                autocall_schedule = stepped_autocall_schedule(
+            contract = build_contract(
+                reference_level=float(reference_level),
+                terms=terms,
+                observation_times_years=schedule,
+                prior_knock_in_breached=prior_knock_in,
+                autocall_barrier_fracs=stepped_autocall_schedule(
                     initial_barrier_frac=autocall,
                     final_barrier_frac=final_autocall,
                     observation_count=len(schedule),
-                )
-                terms = {
-                    **terms,
-                    "autocall_barrier_fracs": list(autocall_schedule),
-                    "memory_coupon": memory_coupon,
-                    "unpaid_coupon_count": unpaid_coupon_count,
-                }
-                contract = build_v3_contract(
-                    reference_level=float(reference_level),
-                    terms=terms,
-                    observation_times_years=schedule,
-                    autocall_barrier_fracs=autocall_schedule,
-                    prior_knock_in_breached=prior_knock_in,
-                    memory_coupon=memory_coupon,
-                    unpaid_coupon_count=unpaid_coupon_count,
-                )
-            else:
-                contract = build_v2_contract(
-                    reference_level=float(reference_level),
-                    terms=terms,
-                    observation_times_years=schedule,
-                    prior_knock_in_breached=prior_knock_in,
-                )
+                ),
+                memory_coupon=memory_coupon,
+                unpaid_coupon_count=unpaid_coupon_count,
+            )
         return (
             PricingConfiguration(
                 experience_mode=experience_mode,

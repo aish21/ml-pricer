@@ -7,8 +7,6 @@ services:
       dockerfile: Dockerfile.backend
     image: ml-pricer-backend:latest
     environment:
-      MODEL_RESULTS_DIR: /srv/app/final/results
-      MODEL_HISTORY_FILE: /srv/app/data/pricing_history.csv
       MARKET_SNAPSHOT_STORE_FILE: /srv/app/data/market_snapshots.sqlite3
       PHOENIX_V3_SHADOW_ENABLED: ${PHOENIX_V3_SHADOW_ENABLED:-false}
       PHOENIX_V3_SHADOW_SAMPLE_RATE: ${PHOENIX_V3_SHADOW_SAMPLE_RATE:-0}
@@ -17,11 +15,9 @@ services:
       EXPANDED_SURROGATE_TELEMETRY_DB: /srv/app/data/expanded_shadow_observations.sqlite3
       EXPANDED_SURROGATE_TELEMETRY_MAX_ROWS: ${EXPANDED_SURROGATE_TELEMETRY_MAX_ROWS:-100000}
       # Public-surface protection. Defaults match production.
-      LEGACY_ROUTES_ENABLED: ${LEGACY_ROUTES_ENABLED:-false}
       MAX_CONCURRENT_COMPUTE: ${MAX_CONCURRENT_COMPUTE:-4}
       COMPUTE_QUEUE_TIMEOUT_S: ${COMPUTE_QUEUE_TIMEOUT_S:-10}
       RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-120}
-      MODEL_RUN_STORE_MAX_ROWS: ${MODEL_RUN_STORE_MAX_ROWS:-10000}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
     volumes:
       - ./data:/srv/app/data:rw

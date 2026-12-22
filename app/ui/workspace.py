@@ -1,10 +1,15 @@
 import os
+from dataclasses import replace
 
 import streamlit as st
 
 from app.ui.api_client import FrontendApiError, MlPricerApi
 from app.ui.inputs import render_configuration, render_sidebar
-from app.ui.payloads import PricingConfiguration, diagnostic_grids
+from app.ui.payloads import (
+    PricingConfiguration,
+    diagnostic_grids,
+    new_issue_contract,
+)
 from app.ui.results import render_pricing_results
 
 
@@ -112,11 +117,18 @@ def _run_pricing(
         market = dict(config.manual_market or {})
         calibration = {}
         snapshot_record = {}
+    if config.contract is None:
+        # A new issue is struck today, so its reference level is the spot
+        # of the market it is priced against.
+        config = replace(
+            config,
+            contract=new_issue_contract(config.terms, spot=float(market["spot"])),
+        )
     result = client.price(
         market=market,
-        terms=config.terms,
         contract=config.contract,
         n_paths=config.n_paths,
+        seed=config.seed,
     )
     if calibration:
         result["market_calibration"] = calibration
@@ -125,7 +137,6 @@ def _run_pricing(
     grids = diagnostic_grids(market)
     diagnostics = client.diagnostics(
         market=market,
-        terms=config.terms,
         contract=config.contract,
         n_paths=config.n_paths,
         seed=config.seed,

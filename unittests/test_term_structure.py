@@ -3,15 +3,15 @@ from datetime import datetime, timedelta, timezone
 import numpy as np
 import pytest
 
-from src.final.data_generator import (
-    build_simulation_time_grid,
-    simulate_gbm_paths,
-    simulate_piecewise_gbm_paths,
-)
 from src.final.market import (
     EquityMarketSegment,
     EquityMarketTermStructure,
     MarketDataValidationError,
+)
+from src.final.simulation import (
+    build_simulation_time_grid,
+    simulate_piecewise_gbm_paths,
+    standard_normal_shocks,
 )
 
 
@@ -127,26 +127,16 @@ def test_one_segment_piecewise_paths_match_flat_gbm():
     market = make_term_structure(
         [segment(1.0, rate=0.03, dividend=0.01, volatility=0.2)]
     )
+    time_grid = build_simulation_time_grid(1.0, 12)
+    shocks = standard_normal_shocks(42, 10, 12)
 
-    piecewise = simulate_piecewise_gbm_paths(
-        market=market,
-        T=1.0,
-        n_steps=12,
-        n_paths=10,
-        seed=42,
-    )
-    flat = simulate_gbm_paths(
-        s0=100.0,
-        r=0.03,
-        sigma=0.2,
-        T=1.0,
-        n_steps=12,
-        n_paths=10,
-        seed=42,
-        dividend_yield=0.01,
-    )
+    piecewise = simulate_piecewise_gbm_paths(market, time_grid, shocks)
+    dt = 1.0 / 12
+    increments = (0.03 - 0.01 - 0.5 * 0.2**2) * dt + 0.2 * np.sqrt(dt) * shocks
+    flat = 100.0 * np.exp(np.cumsum(increments, axis=1))
 
-    assert piecewise == pytest.approx(flat, rel=1e-14, abs=1e-14)
+    assert piecewise[:, 0] == pytest.approx(100.0)
+    assert piecewise[:, 1:] == pytest.approx(flat, rel=1e-14, abs=1e-14)
 
 
 def test_piecewise_simulation_is_deterministic_and_uses_term_shape():
@@ -154,10 +144,17 @@ def test_piecewise_simulation_is_deterministic_and_uses_term_shape():
     shaped_market = make_term_structure(
         [segment(0.5, volatility=0.1), segment(1.0, volatility=0.3)]
     )
+    time_grid = build_simulation_time_grid(1.0, 12)
 
-    first = simulate_piecewise_gbm_paths(shaped_market, 1.0, 12, 10, seed=7)
-    second = simulate_piecewise_gbm_paths(shaped_market, 1.0, 12, 10, seed=7)
-    flat = simulate_piecewise_gbm_paths(flat_market, 1.0, 12, 10, seed=7)
+    first = simulate_piecewise_gbm_paths(
+        shaped_market, time_grid, standard_normal_shocks(7, 10, 12)
+    )
+    second = simulate_piecewise_gbm_paths(
+        shaped_market, time_grid, standard_normal_shocks(7, 10, 12)
+    )
+    flat = simulate_piecewise_gbm_paths(
+        flat_market, time_grid, standard_normal_shocks(7, 10, 12)
+    )
 
     assert np.array_equal(first, second)
     assert not np.array_equal(first, flat)
@@ -172,14 +169,18 @@ def test_contract_event_times_are_inserted_exactly_into_simulation_grid():
     market = make_term_structure()
 
     paths = simulate_piecewise_gbm_paths(
-        market,
-        1.0,
-        len(time_grid) - 1,
-        3,
-        seed=7,
-        time_grid_years=time_grid,
+        market, time_grid, standard_normal_shocks(7, 3, len(time_grid) - 1)
     )
 
     assert 0.4 in time_grid
     assert 0.9 in time_grid
     assert paths.shape == (3, len(time_grid))
+
+
+def test_simulation_rejects_shocks_that_do_not_match_the_grid():
+    time_grid = build_simulation_time_grid(1.0, 4)
+
+    with pytest.raises(MarketDataValidationError, match="shocks must have shape"):
+        simulate_piecewise_gbm_paths(
+            make_term_structure(), time_grid, standard_normal_shocks(7, 3, 5)
+        )

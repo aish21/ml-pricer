@@ -20,6 +20,7 @@ from typing import Any, Mapping, Sequence
 
 import numpy as np
 
+from app import settings
 from app.services.expanded_shadow_monitoring import (
     DEFAULT_DB as DEFAULT_MONITORING_DB,
     expanded_shadow_case_exists,
@@ -37,9 +38,8 @@ from app.services.market_snapshot_store import (
     save_research_market_snapshot,
 )
 from app.services.pricing_service import (
-    price_phoenix_v3_with_term_structure,
+    price_phoenix,
 )
-from app.services.product_registry import REPO_ROOT
 from app.services.research_market_data import get_research_market_data_service
 from src.final.atomic_io import write_json_atomic
 from src.final.market import EquityMarketSegment, EquityMarketTermStructure
@@ -48,7 +48,7 @@ from src.final.phoenix_contract import PhoenixSingleV3Contract
 
 CAMPAIGN_VERSION = "expanded-shadow-out-of-time-v1"
 CONTRACT_GRID_VERSION = "expanded-shadow-boundary-grid-v2"
-DEFAULT_OUTPUT_DIR = REPO_ROOT / "data" / "expanded_shadow_campaigns"
+DEFAULT_OUTPUT_DIR = settings.DATA_DIR / "expanded_shadow_campaigns"
 MINIMUM_REFERENCE_PATHS = 4_096
 
 
@@ -351,9 +351,7 @@ def _price_case(
     reference_paths: int,
     seed: int,
 ) -> dict[str, Any]:
-    return price_phoenix_v3_with_term_structure(
-        market, case.contract, n_paths=reference_paths, seed=seed
-    )
+    return price_phoenix(market, case.contract, n_paths=reference_paths, seed=seed)
 
 
 def _campaign_identity(config: CampaignConfig, plan: Mapping[str, Any]) -> str:

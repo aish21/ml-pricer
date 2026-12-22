@@ -4,21 +4,10 @@ import pytest
 
 from app.services.diagnostics_service import (
     InvalidDiagnosticsInputError,
-    get_phoenix_v1_diagnostics,
-    get_phoenix_v2_diagnostics,
+    get_phoenix_diagnostics,
 )
 from src.final.market import EquityMarketSegment, EquityMarketTermStructure
-from src.final.phoenix_contract import PhoenixSingleV2Contract
-
-
-TERMS = {
-    "maturity_years": 1.0,
-    "autocall_barrier_frac": 1.05,
-    "coupon_barrier_frac": 1.0,
-    "coupon_rate": 0.02,
-    "knock_in_frac": 0.7,
-    "obs_count": 4,
-}
+from src.final.phoenix_contract import PhoenixSingleV3Contract
 
 
 def make_market(spot=100.0):
@@ -44,23 +33,34 @@ def make_market(spot=100.0):
     )
 
 
-def make_contract():
-    return PhoenixSingleV2Contract(
+def make_contract(**overrides):
+    values = {
+        "reference_level": 100.0,
+        "maturity_years": 1.0,
+        "observation_times_years": (0.25, 0.5, 0.75, 1.0),
+        "autocall_barrier_fracs": (1.05,) * 4,
+        "coupon_barrier_frac": 1.0,
+        "coupon_rate": 0.02,
+        "knock_in_frac": 0.7,
+        "prior_knock_in_breached": False,
+        "memory_coupon": False,
+    }
+    values.update(overrides)
+    return PhoenixSingleV3Contract(**values)
+
+
+def make_seasoned_contract():
+    return make_contract(
         reference_level=110.0,
-        maturity_years=1.0,
         observation_times_years=(0.18, 0.43, 0.68, 1.0),
-        autocall_barrier_frac=1.05,
-        coupon_barrier_frac=1.0,
-        coupon_rate=0.02,
-        knock_in_frac=0.7,
         prior_knock_in_breached=True,
     )
 
 
-def test_v1_diagnostics_reconcile_cashflows_and_use_nested_convergence():
-    report = get_phoenix_v1_diagnostics(
+def test_diagnostics_reconcile_cashflows_and_use_nested_convergence():
+    report = get_phoenix_diagnostics(
         market=make_market(),
-        terms=TERMS,
+        contract=make_contract(),
         n_paths=200,
         seed=7,
         convergence_path_counts=(50, 100, 200),
@@ -71,7 +71,7 @@ def test_v1_diagnostics_reconcile_cashflows_and_use_nested_convergence():
     component_total = sum(
         row["expected_pv"] for row in report["cashflows"]["components"]
     )
-    assert report["contract_version"] == "phoenix-single-v1"
+    assert report["contract_version"] == "phoenix-single-v3"
     assert component_total == pytest.approx(report["base"]["price"])
     assert [point["n_paths"] for point in report["convergence"]] == [50, 100, 200]
     assert len(report["surface"]["cells"]) == 3
@@ -79,10 +79,10 @@ def test_v1_diagnostics_reconcile_cashflows_and_use_nested_convergence():
     assert report["diagnostic_id"].startswith("sha256:")
 
 
-def test_v2_diagnostics_preserve_contract_state_and_exact_schedule():
-    contract = make_contract()
+def test_diagnostics_preserve_seasoned_contract_state_and_exact_schedule():
+    contract = make_seasoned_contract()
 
-    report = get_phoenix_v2_diagnostics(
+    report = get_phoenix_diagnostics(
         market=make_market(spot=90.0),
         contract=contract,
         n_paths=100,
@@ -91,7 +91,6 @@ def test_v2_diagnostics_preserve_contract_state_and_exact_schedule():
         volatility_shocks_abs=(0.0,),
     )
 
-    assert report["contract_version"] == "phoenix-single-v2"
     assert report["provenance"]["contract"]["contract_id"] == contract.contract_id
     assert report["provenance"]["effective_simulation_steps"] > 252
     assert report["cashflows"]["downside_probability"] >= 0.0
@@ -101,15 +100,15 @@ def test_v2_diagnostics_preserve_contract_state_and_exact_schedule():
 def test_diagnostics_are_deterministic_for_the_same_request():
     kwargs = {
         "market": make_market(),
-        "terms": TERMS,
+        "contract": make_contract(),
         "n_paths": 100,
         "seed": 19,
         "spot_shocks_pct": (0.0,),
         "volatility_shocks_abs": (0.0,),
     }
 
-    first = get_phoenix_v1_diagnostics(**kwargs)
-    second = get_phoenix_v1_diagnostics(**kwargs)
+    first = get_phoenix_diagnostics(**kwargs)
+    second = get_phoenix_diagnostics(**kwargs)
 
     assert first["diagnostic_id"] == second["diagnostic_id"]
     assert first["base"] == second["base"]
@@ -118,9 +117,9 @@ def test_diagnostics_are_deterministic_for_the_same_request():
 
 def test_diagnostics_reject_excessive_surface_work():
     with pytest.raises(InvalidDiagnosticsInputError, match="work limit"):
-        get_phoenix_v1_diagnostics(
+        get_phoenix_diagnostics(
             market=make_market(),
-            terms=TERMS,
+            contract=make_contract(),
             n_paths=5_000,
             spot_shocks_pct=tuple(range(-50, 51, 10)),
             volatility_shocks_abs=tuple(value / 100 for value in range(-5, 6)),

@@ -6,7 +6,7 @@ from app.services.expanded_shadow_service import (
     evaluate_expanded_shadow,
     get_expanded_shadow_status,
 )
-from app.services.pricing_service import price_phoenix_v3_with_term_structure
+from app.services.pricing_service import price_phoenix
 from src.final.market import EquityMarketSegment, EquityMarketTermStructure
 from src.final.phoenix_contract import PhoenixSingleV3Contract
 
@@ -157,13 +157,11 @@ def test_pricing_integration_keeps_monte_carlo_authoritative(monkeypatch):
     monkeypatch.setenv("PHOENIX_V3_SHADOW_ENABLED", "true")
     monkeypatch.setenv("PHOENIX_V3_SHADOW_SAMPLE_RATE", "1")
 
-    result = price_phoenix_v3_with_term_structure(
-        make_market(), phoenix_contract(), n_paths=100
-    )
+    result = price_phoenix(make_market(), phoenix_contract(), n_paths=100)
 
     assert result["surrogate_shadow"]["status"] == "success"
     assert result["surrogate_shadow"]["used_for_price"] is False
-    assert result["price"] == result["mc_price"]
+    assert result["price"] == result["reference"]["price"]
     assert result["pricing_method"] == "monte_carlo_reference"
 
 

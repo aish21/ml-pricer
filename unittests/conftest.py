@@ -1,15 +1,14 @@
 """Shared test configuration.
 
-Production defaults keep the legacy routes off and rate limit compute routes. The suite exercises those surfaces directly, so enable
-them here before any test module imports the app. Tests that check the
-production defaults override these with ``monkeypatch``.
+Production rate-limits the compute routes. The suite calls them directly, so
+switch the limit off before any test module imports the app. Tests that check
+the production default override it with ``monkeypatch``.
 """
 
 import os
 
 import pytest
 
-os.environ.setdefault("LEGACY_ROUTES_ENABLED", "true")
 os.environ.setdefault("RATE_LIMIT_PER_MINUTE", "0")
 
 

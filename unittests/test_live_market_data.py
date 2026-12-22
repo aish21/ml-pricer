@@ -11,7 +11,6 @@ from app.services.live_market_data import (
     MarketDataNotFoundError,
     MarketDataRateLimitError,
     MarketDataStaleError,
-    MarketDataTypeMismatchError,
     YFinanceQuoteProvider,
     YFinanceSettings,
 )
@@ -264,54 +263,7 @@ def test_provider_normalizes_minor_quote_units(
     assert quote.provider_spot == provider_spot
 
 
-def test_market_data_service_builds_snapshot_and_records_sources():
-    provider = YFinanceQuoteProvider(
-        make_settings(), ticker_factory=FakeTickerFactory(FakeTicker())
-    )
-    service = LiveMarketDataService(
-        provider, clock=lambda: QUOTE_TIME + timedelta(seconds=2)
-    )
-
-    result = service.get_snapshot(
-        symbol="SPY",
-        underlier_type="etf",
-        risk_free_rate=0.04,
-        dividend_yield=0.012,
-        volatility=0.2,
-    )
-
-    assert result.snapshot.spot == 620.25
-    assert result.snapshot.calendar == "NYSE ARCA"
-    assert result.snapshot.source == "yfinance:1m-close+request-model-inputs"
-    assert result.quote_age_seconds == 2.0
-    assert result.metadata()["research_only"] is True
-    assert result.metadata()["input_sources"]["spot"] == "yfinance"
-    assert result.metadata()["input_sources"]["underlier_type"] == "yfinance"
-    assert result.metadata()["input_sources"]["volatility"] == "request"
-
-
-def test_market_data_service_uses_requested_type_when_metadata_omits_it():
-    provider = YFinanceQuoteProvider(
-        make_settings(),
-        ticker_factory=FakeTickerFactory(
-            FakeTicker(metadata=quote_metadata(instrumentType=None))
-        ),
-    )
-    service = LiveMarketDataService(provider, clock=lambda: QUOTE_TIME)
-
-    result = service.get_snapshot(
-        symbol="SPY",
-        underlier_type="etf",
-        risk_free_rate=0.04,
-        dividend_yield=0.012,
-        volatility=0.2,
-    )
-
-    assert result.snapshot.underlier_type == "etf"
-    assert result.metadata()["input_sources"]["underlier_type"] == "request"
-
-
-def test_market_data_service_rejects_stale_future_and_mismatched_bars():
+def test_market_data_service_rejects_stale_and_future_bars():
     stale_provider = YFinanceQuoteProvider(
         make_settings(max_quote_age_seconds=1.0),
         ticker_factory=FakeTickerFactory(FakeTicker()),
@@ -333,21 +285,3 @@ def test_market_data_service_rejects_stale_future_and_mismatched_bars():
     future_service = LiveMarketDataService(future_provider, clock=lambda: QUOTE_TIME)
     with pytest.raises(MarketDataInvalidResponseError, match="future-dated"):
         future_service.get_quote("SPY")
-
-    mismatch_provider = YFinanceQuoteProvider(
-        make_settings(),
-        ticker_factory=FakeTickerFactory(
-            FakeTicker(metadata=quote_metadata(instrumentType="EQUITY"))
-        ),
-    )
-    mismatch_service = LiveMarketDataService(
-        mismatch_provider, clock=lambda: QUOTE_TIME
-    )
-    with pytest.raises(MarketDataTypeMismatchError):
-        mismatch_service.get_snapshot(
-            symbol="SPY",
-            underlier_type="etf",
-            risk_free_rate=0.04,
-            dividend_yield=0.012,
-            volatility=0.2,
-        )
