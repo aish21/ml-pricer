@@ -1,0 +1,1658 @@
+{
+  "components": {
+    "schemas": {
+      "BaseValuation": {
+        "additionalProperties": true,
+        "properties": {
+          "price": {
+            "title": "Price",
+            "type": "number"
+          }
+        },
+        "required": [
+          "price"
+        ],
+        "title": "BaseValuation",
+        "type": "object"
+      },
+      "CashflowComponent": {
+        "additionalProperties": true,
+        "properties": {
+          "component": {
+            "enum": [
+              "coupon_pv",
+              "autocall_principal_pv",
+              "maturity_protected_pv",
+              "maturity_downside_pv"
+            ],
+            "title": "Component",
+            "type": "string"
+          },
+          "expected_pv": {
+            "title": "Expected Pv",
+            "type": "number"
+          },
+          "standard_error": {
+            "title": "Standard Error",
+            "type": "number"
+          }
+        },
+        "required": [
+          "component",
+          "expected_pv",
+          "standard_error"
+        ],
+        "title": "CashflowComponent",
+        "type": "object"
+      },
+      "Cashflows": {
+        "additionalProperties": true,
+        "properties": {
+          "autocall_probability": {
+            "title": "Autocall Probability",
+            "type": "number"
+          },
+          "components": {
+            "items": {
+              "$ref": "#/components/schemas/CashflowComponent"
+            },
+            "title": "Components",
+            "type": "array"
+          },
+          "downside_probability": {
+            "title": "Downside Probability",
+            "type": "number"
+          },
+          "expected_coupon_count": {
+            "title": "Expected Coupon Count",
+            "type": "number"
+          }
+        },
+        "required": [
+          "components",
+          "autocall_probability",
+          "downside_probability",
+          "expected_coupon_count"
+        ],
+        "title": "Cashflows",
+        "type": "object"
+      },
+      "ContractEcho": {
+        "additionalProperties": true,
+        "properties": {
+          "autocall_barrier_fracs": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Autocall Barrier Fracs",
+            "type": "array"
+          },
+          "contract_id": {
+            "title": "Contract Id",
+            "type": "string"
+          },
+          "contract_version": {
+            "const": "phoenix-single-v3",
+            "title": "Contract Version"
+          },
+          "coupon_barrier_frac": {
+            "title": "Coupon Barrier Frac",
+            "type": "number"
+          },
+          "coupon_rate": {
+            "title": "Coupon Rate",
+            "type": "number"
+          },
+          "knock_in_frac": {
+            "title": "Knock In Frac",
+            "type": "number"
+          },
+          "maturity_years": {
+            "title": "Maturity Years",
+            "type": "number"
+          },
+          "memory_coupon": {
+            "title": "Memory Coupon",
+            "type": "boolean"
+          },
+          "observation_times_years": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Observation Times Years",
+            "type": "array"
+          },
+          "prior_knock_in_breached": {
+            "title": "Prior Knock In Breached",
+            "type": "boolean"
+          },
+          "reference_level": {
+            "title": "Reference Level",
+            "type": "number"
+          },
+          "unpaid_coupon_count": {
+            "title": "Unpaid Coupon Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "contract_version",
+          "reference_level",
+          "maturity_years",
+          "observation_times_years",
+          "autocall_barrier_fracs",
+          "coupon_barrier_frac",
+          "coupon_rate",
+          "knock_in_frac",
+          "prior_knock_in_breached",
+          "memory_coupon",
+          "unpaid_coupon_count",
+          "contract_id"
+        ],
+        "title": "ContractEcho",
+        "type": "object"
+      },
+      "ConvergencePoint": {
+        "additionalProperties": true,
+        "properties": {
+          "confidence_interval_high": {
+            "title": "Confidence Interval High",
+            "type": "number"
+          },
+          "confidence_interval_low": {
+            "title": "Confidence Interval Low",
+            "type": "number"
+          },
+          "n_paths": {
+            "title": "N Paths",
+            "type": "integer"
+          },
+          "price": {
+            "title": "Price",
+            "type": "number"
+          },
+          "standard_error": {
+            "title": "Standard Error",
+            "type": "number"
+          }
+        },
+        "required": [
+          "price",
+          "standard_error",
+          "confidence_interval_low",
+          "confidence_interval_high",
+          "n_paths"
+        ],
+        "title": "ConvergencePoint",
+        "type": "object"
+      },
+      "Diagnostics": {
+        "additionalProperties": true,
+        "properties": {
+          "base": {
+            "$ref": "#/components/schemas/Estimate"
+          },
+          "cashflows": {
+            "$ref": "#/components/schemas/Cashflows"
+          },
+          "convergence": {
+            "items": {
+              "$ref": "#/components/schemas/ConvergencePoint"
+            },
+            "title": "Convergence",
+            "type": "array"
+          },
+          "diagnostic_id": {
+            "title": "Diagnostic Id",
+            "type": "string"
+          },
+          "surface": {
+            "$ref": "#/components/schemas/Surface"
+          }
+        },
+        "required": [
+          "diagnostic_id",
+          "base",
+          "convergence",
+          "cashflows",
+          "surface"
+        ],
+        "title": "Diagnostics",
+        "type": "object"
+      },
+      "DiagnosticsEnvelope": {
+        "additionalProperties": true,
+        "properties": {
+          "diagnostics": {
+            "$ref": "#/components/schemas/Diagnostics"
+          },
+          "status": {
+            "const": "success",
+            "title": "Status"
+          }
+        },
+        "required": [
+          "status",
+          "diagnostics"
+        ],
+        "title": "DiagnosticsEnvelope",
+        "type": "object"
+      },
+      "EquityMarketSegmentRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "dividend_yield": {
+            "maximum": 1.0,
+            "minimum": -0.25,
+            "title": "Dividend Yield",
+            "type": "number"
+          },
+          "end_time_years": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 50.0,
+            "title": "End Time Years",
+            "type": "number"
+          },
+          "risk_free_rate": {
+            "maximum": 1.0,
+            "minimum": -0.25,
+            "title": "Risk Free Rate",
+            "type": "number"
+          },
+          "volatility": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 5.0,
+            "title": "Volatility",
+            "type": "number"
+          }
+        },
+        "required": [
+          "end_time_years",
+          "risk_free_rate",
+          "dividend_yield",
+          "volatility"
+        ],
+        "title": "EquityMarketSegmentRequest",
+        "type": "object"
+      },
+      "EquityMarketSegmentShockRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "dividend_bps": {
+            "anyOf": [
+              {
+                "maximum": 10000.0,
+                "minimum": -10000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dividend Bps"
+          },
+          "rate_bps": {
+            "anyOf": [
+              {
+                "maximum": 10000.0,
+                "minimum": -10000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Bps"
+          },
+          "segment_index": {
+            "maximum": 251.0,
+            "minimum": 0.0,
+            "title": "Segment Index",
+            "type": "integer"
+          },
+          "volatility_abs": {
+            "anyOf": [
+              {
+                "maximum": 5.0,
+                "minimum": -5.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volatility Abs"
+          }
+        },
+        "required": [
+          "segment_index"
+        ],
+        "title": "EquityMarketSegmentShockRequest",
+        "type": "object"
+      },
+      "EquityMarketShockRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "dividend_parallel_bps": {
+            "anyOf": [
+              {
+                "maximum": 10000.0,
+                "minimum": -10000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dividend Parallel Bps"
+          },
+          "rate_parallel_bps": {
+            "anyOf": [
+              {
+                "maximum": 10000.0,
+                "minimum": -10000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Parallel Bps"
+          },
+          "segment_shocks": {
+            "items": {
+              "$ref": "#/components/schemas/EquityMarketSegmentShockRequest"
+            },
+            "maxItems": 252,
+            "title": "Segment Shocks",
+            "type": "array"
+          },
+          "spot_pct": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": -100.0,
+                "maximum": 1000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spot Pct"
+          },
+          "volatility_parallel_abs": {
+            "anyOf": [
+              {
+                "maximum": 5.0,
+                "minimum": -5.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volatility Parallel Abs"
+          }
+        },
+        "title": "EquityMarketShockRequest",
+        "type": "object"
+      },
+      "EquityMarketTermStructureRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "age_seconds": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age Seconds"
+          },
+          "calendar": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Calendar",
+            "type": "string"
+          },
+          "currency": {
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Currency",
+            "type": "string"
+          },
+          "day_count": {
+            "maxLength": 16,
+            "minLength": 1,
+            "title": "Day Count",
+            "type": "string"
+          },
+          "market_data_time": {
+            "format": "date-time",
+            "title": "Market Data Time",
+            "type": "string"
+          },
+          "max_time_years": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 50.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Time Years"
+          },
+          "schema_version": {
+            "const": "equity-market-term-structure-v1",
+            "default": "equity-market-term-structure-v1",
+            "title": "Schema Version"
+          },
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/EquityMarketSegmentRequest"
+            },
+            "maxItems": 252,
+            "minItems": 1,
+            "title": "Segments",
+            "type": "array"
+          },
+          "source": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Source",
+            "type": "string"
+          },
+          "spot": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1000000000.0,
+            "title": "Spot",
+            "type": "number"
+          },
+          "symbol": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Symbol",
+            "type": "string"
+          },
+          "term_structure_id": {
+            "anyOf": [
+              {
+                "maxLength": 71,
+                "minLength": 71,
+                "pattern": "^sha256:[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Term Structure Id"
+          },
+          "underlier_type": {
+            "enum": [
+              "equity",
+              "etf",
+              "index"
+            ],
+            "title": "Underlier Type",
+            "type": "string"
+          },
+          "valuation_time": {
+            "format": "date-time",
+            "title": "Valuation Time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "symbol",
+          "underlier_type",
+          "currency",
+          "valuation_time",
+          "market_data_time",
+          "spot",
+          "segments",
+          "calendar",
+          "day_count",
+          "source"
+        ],
+        "title": "EquityMarketTermStructureRequest",
+        "type": "object"
+      },
+      "Estimate": {
+        "additionalProperties": true,
+        "properties": {
+          "confidence_interval_high": {
+            "title": "Confidence Interval High",
+            "type": "number"
+          },
+          "confidence_interval_low": {
+            "title": "Confidence Interval Low",
+            "type": "number"
+          },
+          "price": {
+            "title": "Price",
+            "type": "number"
+          },
+          "standard_error": {
+            "title": "Standard Error",
+            "type": "number"
+          }
+        },
+        "required": [
+          "price",
+          "standard_error",
+          "confidence_interval_low",
+          "confidence_interval_high"
+        ],
+        "title": "Estimate",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "MarketEcho": {
+        "additionalProperties": true,
+        "properties": {
+          "age_seconds": {
+            "title": "Age Seconds",
+            "type": "number"
+          },
+          "calendar": {
+            "title": "Calendar",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "day_count": {
+            "title": "Day Count",
+            "type": "string"
+          },
+          "market_data_time": {
+            "title": "Market Data Time",
+            "type": "string"
+          },
+          "max_time_years": {
+            "title": "Max Time Years",
+            "type": "number"
+          },
+          "schema_version": {
+            "const": "equity-market-term-structure-v1",
+            "title": "Schema Version"
+          },
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/SegmentEcho"
+            },
+            "title": "Segments",
+            "type": "array"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "spot": {
+            "title": "Spot",
+            "type": "number"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          },
+          "term_structure_id": {
+            "title": "Term Structure Id",
+            "type": "string"
+          },
+          "underlier_type": {
+            "enum": [
+              "equity",
+              "etf",
+              "index"
+            ],
+            "title": "Underlier Type",
+            "type": "string"
+          },
+          "valuation_time": {
+            "title": "Valuation Time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "schema_version",
+          "symbol",
+          "underlier_type",
+          "currency",
+          "valuation_time",
+          "market_data_time",
+          "spot",
+          "segments",
+          "calendar",
+          "day_count",
+          "source",
+          "term_structure_id",
+          "age_seconds",
+          "max_time_years"
+        ],
+        "title": "MarketEcho",
+        "type": "object"
+      },
+      "PhoenixContractRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "autocall_barrier_fracs": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 252,
+            "minItems": 1,
+            "title": "Autocall Barrier Fracs",
+            "type": "array"
+          },
+          "contract_version": {
+            "const": "phoenix-single-v3",
+            "default": "phoenix-single-v3",
+            "title": "Contract Version"
+          },
+          "coupon_barrier_frac": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 3.0,
+            "title": "Coupon Barrier Frac",
+            "type": "number"
+          },
+          "coupon_rate": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Coupon Rate",
+            "type": "number"
+          },
+          "knock_in_frac": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0,
+            "title": "Knock In Frac",
+            "type": "number"
+          },
+          "maturity_years": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 30.0,
+            "title": "Maturity Years",
+            "type": "number"
+          },
+          "memory_coupon": {
+            "title": "Memory Coupon",
+            "type": "boolean"
+          },
+          "observation_times_years": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 252,
+            "minItems": 1,
+            "title": "Observation Times Years",
+            "type": "array"
+          },
+          "prior_knock_in_breached": {
+            "title": "Prior Knock In Breached",
+            "type": "boolean"
+          },
+          "reference_level": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1000000000.0,
+            "title": "Reference Level",
+            "type": "number"
+          },
+          "unpaid_coupon_count": {
+            "default": 0,
+            "maximum": 252.0,
+            "minimum": 0.0,
+            "title": "Unpaid Coupon Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "reference_level",
+          "maturity_years",
+          "observation_times_years",
+          "autocall_barrier_fracs",
+          "coupon_barrier_frac",
+          "coupon_rate",
+          "knock_in_frac",
+          "prior_knock_in_breached",
+          "memory_coupon"
+        ],
+        "title": "PhoenixContractRequest",
+        "type": "object"
+      },
+      "PhoenixDiagnosticsRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "contract": {
+            "$ref": "#/components/schemas/PhoenixContractRequest"
+          },
+          "convergence_path_counts": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 8,
+            "title": "Convergence Path Counts",
+            "type": "array"
+          },
+          "market": {
+            "$ref": "#/components/schemas/EquityMarketTermStructureRequest"
+          },
+          "n_paths": {
+            "default": 2000,
+            "maximum": 5000.0,
+            "minimum": 100.0,
+            "title": "N Paths",
+            "type": "integer"
+          },
+          "seed": {
+            "default": 42,
+            "maximum": 4294967295.0,
+            "minimum": 0.0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "spot_shocks_pct": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 11,
+            "title": "Spot Shocks Pct",
+            "type": "array"
+          },
+          "volatility_shocks_abs": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 11,
+            "title": "Volatility Shocks Abs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "market",
+          "contract"
+        ],
+        "title": "PhoenixDiagnosticsRequest",
+        "type": "object"
+      },
+      "PhoenixPricingRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "contract": {
+            "$ref": "#/components/schemas/PhoenixContractRequest"
+          },
+          "market": {
+            "$ref": "#/components/schemas/EquityMarketTermStructureRequest"
+          },
+          "n_paths": {
+            "default": 2000,
+            "maximum": 20000.0,
+            "minimum": 1.0,
+            "title": "N Paths",
+            "type": "integer"
+          },
+          "seed": {
+            "default": 42,
+            "maximum": 4294967295.0,
+            "minimum": 0.0,
+            "title": "Seed",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "market",
+          "contract"
+        ],
+        "title": "PhoenixPricingRequest",
+        "type": "object"
+      },
+      "PhoenixRiskRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "bumps": {
+            "$ref": "#/components/schemas/RiskBumpRequest"
+          },
+          "contract": {
+            "$ref": "#/components/schemas/PhoenixContractRequest"
+          },
+          "market": {
+            "$ref": "#/components/schemas/EquityMarketTermStructureRequest"
+          },
+          "n_paths": {
+            "default": 2000,
+            "maximum": 20000.0,
+            "minimum": 1.0,
+            "title": "N Paths",
+            "type": "integer"
+          },
+          "seed": {
+            "default": 42,
+            "maximum": 4294967295.0,
+            "minimum": 0.0,
+            "title": "Seed",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "market",
+          "contract"
+        ],
+        "title": "PhoenixRiskRequest",
+        "type": "object"
+      },
+      "PhoenixScenarioRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "contract": {
+            "$ref": "#/components/schemas/PhoenixContractRequest"
+          },
+          "market": {
+            "$ref": "#/components/schemas/EquityMarketTermStructureRequest"
+          },
+          "n_paths": {
+            "default": 2000,
+            "maximum": 20000.0,
+            "minimum": 1.0,
+            "title": "N Paths",
+            "type": "integer"
+          },
+          "seed": {
+            "default": 42,
+            "maximum": 4294967295.0,
+            "minimum": 0.0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "shock": {
+            "$ref": "#/components/schemas/EquityMarketShockRequest"
+          }
+        },
+        "required": [
+          "market",
+          "contract",
+          "shock"
+        ],
+        "title": "PhoenixScenarioRequest",
+        "type": "object"
+      },
+      "PriceEnvelope": {
+        "additionalProperties": true,
+        "properties": {
+          "result": {
+            "$ref": "#/components/schemas/PriceResult"
+          },
+          "status": {
+            "const": "success",
+            "title": "Status"
+          }
+        },
+        "required": [
+          "status",
+          "result"
+        ],
+        "title": "PriceEnvelope",
+        "type": "object"
+      },
+      "PriceResult": {
+        "additionalProperties": true,
+        "properties": {
+          "confidence_interval": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Confidence Interval",
+            "type": "array"
+          },
+          "contract": {
+            "$ref": "#/components/schemas/ContractEcho"
+          },
+          "latency_ms": {
+            "title": "Latency Ms",
+            "type": "integer"
+          },
+          "market_term_structure": {
+            "$ref": "#/components/schemas/MarketEcho"
+          },
+          "n_paths": {
+            "title": "N Paths",
+            "type": "integer"
+          },
+          "price": {
+            "title": "Price",
+            "type": "number"
+          },
+          "seed": {
+            "title": "Seed",
+            "type": "integer"
+          },
+          "standard_error": {
+            "title": "Standard Error",
+            "type": "number"
+          }
+        },
+        "required": [
+          "price",
+          "standard_error",
+          "confidence_interval",
+          "n_paths",
+          "seed",
+          "latency_ms",
+          "contract",
+          "market_term_structure"
+        ],
+        "title": "PriceResult",
+        "type": "object"
+      },
+      "ResearchEquityMarketRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "currency": {
+            "const": "USD",
+            "default": "USD",
+            "title": "Currency"
+          },
+          "symbol": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Symbol",
+            "type": "string"
+          },
+          "underlier_type": {
+            "enum": [
+              "equity",
+              "etf"
+            ],
+            "title": "Underlier Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "symbol",
+          "underlier_type"
+        ],
+        "title": "ResearchEquityMarketRequest",
+        "type": "object"
+      },
+      "ResearchMarketEnvelope": {
+        "additionalProperties": true,
+        "properties": {
+          "market_calibration": {
+            "title": "Market Calibration",
+            "type": "object"
+          },
+          "market_term_structure": {
+            "$ref": "#/components/schemas/MarketEcho"
+          },
+          "status": {
+            "const": "success",
+            "title": "Status"
+          }
+        },
+        "required": [
+          "status",
+          "market_term_structure",
+          "market_calibration"
+        ],
+        "title": "ResearchMarketEnvelope",
+        "type": "object"
+      },
+      "ResearchTermStructureBuildRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "market": {
+            "$ref": "#/components/schemas/ResearchEquityMarketRequest"
+          },
+          "maturity_years": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 30.0,
+            "title": "Maturity Years",
+            "type": "number"
+          }
+        },
+        "required": [
+          "market",
+          "maturity_years"
+        ],
+        "title": "ResearchTermStructureBuildRequest",
+        "type": "object"
+      },
+      "RiskBumpRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "dividend_bps": {
+            "default": 10.0,
+            "exclusiveMinimum": 0.0,
+            "maximum": 5000.0,
+            "title": "Dividend Bps",
+            "type": "number"
+          },
+          "rate_bps": {
+            "default": 10.0,
+            "exclusiveMinimum": 0.0,
+            "maximum": 5000.0,
+            "title": "Rate Bps",
+            "type": "number"
+          },
+          "spot_relative": {
+            "default": 0.01,
+            "exclusiveMinimum": 0.0,
+            "maximum": 0.5,
+            "title": "Spot Relative",
+            "type": "number"
+          },
+          "volatility_absolute": {
+            "default": 0.01,
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0,
+            "title": "Volatility Absolute",
+            "type": "number"
+          }
+        },
+        "title": "RiskBumpRequest",
+        "type": "object"
+      },
+      "RiskEnvelope": {
+        "additionalProperties": true,
+        "properties": {
+          "result": {
+            "$ref": "#/components/schemas/RiskResult"
+          },
+          "status": {
+            "const": "success",
+            "title": "Status"
+          }
+        },
+        "required": [
+          "status",
+          "result"
+        ],
+        "title": "RiskEnvelope",
+        "type": "object"
+      },
+      "RiskResult": {
+        "additionalProperties": true,
+        "properties": {
+          "base_valuation": {
+            "$ref": "#/components/schemas/BaseValuation"
+          },
+          "risk_id": {
+            "title": "Risk Id",
+            "type": "string"
+          },
+          "sensitivities": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Sensitivity"
+            },
+            "title": "Sensitivities",
+            "type": "object"
+          }
+        },
+        "required": [
+          "risk_id",
+          "base_valuation",
+          "sensitivities"
+        ],
+        "title": "RiskResult",
+        "type": "object"
+      },
+      "SegmentEcho": {
+        "additionalProperties": true,
+        "properties": {
+          "dividend_yield": {
+            "title": "Dividend Yield",
+            "type": "number"
+          },
+          "end_time_years": {
+            "title": "End Time Years",
+            "type": "number"
+          },
+          "risk_free_rate": {
+            "title": "Risk Free Rate",
+            "type": "number"
+          },
+          "volatility": {
+            "title": "Volatility",
+            "type": "number"
+          }
+        },
+        "required": [
+          "end_time_years",
+          "risk_free_rate",
+          "dividend_yield",
+          "volatility"
+        ],
+        "title": "SegmentEcho",
+        "type": "object"
+      },
+      "Sensitivity": {
+        "additionalProperties": true,
+        "properties": {
+          "standard_error": {
+            "title": "Standard Error",
+            "type": "number"
+          },
+          "statistically_resolved_95pct": {
+            "title": "Statistically Resolved 95Pct",
+            "type": "boolean"
+          },
+          "units": {
+            "title": "Units",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "value",
+          "standard_error",
+          "statistically_resolved_95pct",
+          "units"
+        ],
+        "title": "Sensitivity",
+        "type": "object"
+      },
+      "Surface": {
+        "additionalProperties": true,
+        "properties": {
+          "cells": {
+            "items": {
+              "$ref": "#/components/schemas/SurfaceCell"
+            },
+            "title": "Cells",
+            "type": "array"
+          },
+          "spot_shocks_pct": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Spot Shocks Pct",
+            "type": "array"
+          },
+          "volatility_shocks_abs": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Volatility Shocks Abs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "spot_shocks_pct",
+          "volatility_shocks_abs",
+          "cells"
+        ],
+        "title": "Surface",
+        "type": "object"
+      },
+      "SurfaceCell": {
+        "additionalProperties": true,
+        "properties": {
+          "price": {
+            "title": "Price",
+            "type": "number"
+          },
+          "price_change": {
+            "title": "Price Change",
+            "type": "number"
+          },
+          "spot_shock_pct": {
+            "title": "Spot Shock Pct",
+            "type": "number"
+          },
+          "standard_error": {
+            "title": "Standard Error",
+            "type": "number"
+          },
+          "volatility_shock_abs": {
+            "title": "Volatility Shock Abs",
+            "type": "number"
+          }
+        },
+        "required": [
+          "spot_shock_pct",
+          "volatility_shock_abs",
+          "price",
+          "price_change",
+          "standard_error"
+        ],
+        "title": "SurfaceCell",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "ML Pricer API",
+    "version": "0.7.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/": {
+      "get": {
+        "operationId": "root__get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Root"
+      }
+    },
+    "/api/v2/market-data/research-term-structure": {
+      "post": {
+        "operationId": "build_research_term_structure_api_v2_market_data_research_term_structure_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResearchTermStructureBuildRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResearchMarketEnvelope"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Build Research Term Structure",
+        "tags": [
+          "api-v2"
+        ]
+      }
+    },
+    "/api/v2/phoenix/diagnostics": {
+      "post": {
+        "operationId": "diagnostics_api_v2_phoenix_diagnostics_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhoenixDiagnosticsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiagnosticsEnvelope"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Diagnostics",
+        "tags": [
+          "api-v2"
+        ]
+      }
+    },
+    "/api/v2/phoenix/price": {
+      "post": {
+        "operationId": "price_api_v2_phoenix_price_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhoenixPricingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceEnvelope"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Price",
+        "tags": [
+          "api-v2"
+        ]
+      }
+    },
+    "/api/v2/phoenix/risk": {
+      "post": {
+        "operationId": "risk_api_v2_phoenix_risk_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhoenixRiskRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskEnvelope"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Risk",
+        "tags": [
+          "api-v2"
+        ]
+      }
+    },
+    "/api/v2/phoenix/scenario": {
+      "post": {
+        "operationId": "scenario_api_v2_phoenix_scenario_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhoenixScenarioRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Scenario",
+        "tags": [
+          "api-v2"
+        ]
+      }
+    },
+    "/api/v2/phoenix/shadow/metrics": {
+      "get": {
+        "operationId": "shadow_metrics_api_v2_phoenix_shadow_metrics_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 5000,
+              "maximum": 100000,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Shadow Metrics",
+        "tags": [
+          "api-v2"
+        ]
+      }
+    },
+    "/api/v2/phoenix/shadow/readiness": {
+      "get": {
+        "operationId": "shadow_readiness_api_v2_phoenix_shadow_readiness_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100000,
+              "maximum": 100000,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Shadow Readiness",
+        "tags": [
+          "api-v2"
+        ]
+      }
+    },
+    "/api/v2/phoenix/shadow/replay": {
+      "post": {
+        "operationId": "shadow_replay_api_v2_phoenix_shadow_replay_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 1000,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Shadow Replay",
+        "tags": [
+          "api-v2"
+        ]
+      }
+    },
+    "/api/v2/phoenix/shadow/status": {
+      "get": {
+        "operationId": "shadow_status_api_v2_phoenix_shadow_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Shadow Status",
+        "tags": [
+          "api-v2"
+        ]
+      }
+    }
+  }
+}
