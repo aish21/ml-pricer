@@ -57,13 +57,15 @@ jobs:
         run: docker compose build
       - name: Verify backend market-data runtime
         run: docker compose run --rm --no-deps backend python -c "import importlib.util, scipy, yfinance; import app.services.research_market_data, app.services.risk_service, app.jobs.expanded_shadow_campaign; from app.services.expanded_shadow_service import get_expanded_shadow_status; assert importlib.util.find_spec('joblib') is None; assert importlib.util.find_spec('lightgbm') is None; assert all(item['artifact_available'] for item in get_expanded_shadow_status()['products'].values())"
+      - name: Make the data volume writable by the backend user
+        run: mkdir -p data && chmod a+rwx data
       - name: Start the stack
         run: docker compose up -d --wait
       - name: Verify the web app is served with its security headers
         run: |
           set -euo pipefail
           curl -fsS http://localhost:8501/ | grep -q 'id="root"'
-          curl -fsSI http://localhost:8501/how-it-works | head -n 1 | grep -q ' 200'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8501/how-it-works)" = 200
           asset="$(curl -fsS http://localhost:8501/ | grep -oE '/assets/[^"]+\.js' | head -n 1)"
           test -n "$asset"
           for path in / "$asset"; do

@@ -19,9 +19,11 @@ FROM nginxinc/nginx-unprivileged:alpine
 LABEL org.opencontainers.image.source="https://github.com/aish21/ml-pricer"
 
 # Railway overrides PORT. API_ORIGIN feeds the CSP connect-src and must match
-# the origin the bundle was built against.
+# the origin the bundle was built against. The filter restricts envsubst to
+# these two names, so Railway's injected variables never reach the template.
 ENV PORT=8501 \
-    API_ORIGIN=https://aish-ml-pricer-backend.up.railway.app
+    API_ORIGIN=https://aish-ml-pricer-backend.up.railway.app \
+    NGINX_ENVSUBST_FILTER="^(PORT|API_ORIGIN)$"
 
 COPY web/nginx/default.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=build /web/dist /usr/share/nginx/html

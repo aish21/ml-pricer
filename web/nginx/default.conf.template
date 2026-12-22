@@ -1,6 +1,7 @@
-# Rendered by the nginx-unprivileged entrypoint (envsubst, defined variables
-# only) into /etc/nginx/conf.d/default.conf. ${PORT} and ${API_ORIGIN} come
-# from the environment; nginx's own $variables are left alone.
+# Rendered by the nginx-unprivileged entrypoint (envsubst) into
+# /etc/nginx/conf.d/default.conf. Only the PORT and API_ORIGIN environment
+# variables are substituted (NGINX_ENVSUBST_FILTER); nginx's own variables
+# are left alone.
 
 # Cache policy keyed on the final URI. Everything except fingerprinted build
 # output must revalidate, including the index.html SPA fallback.
@@ -17,7 +18,8 @@ server {
     server_tokens off;
 
     gzip on;
-    gzip_types text/css application/javascript image/svg+xml application/json;
+    gzip_vary on;
+    gzip_types text/css text/javascript application/javascript image/svg+xml application/json;
 
     # Headers are set once, at server level, and no location sets its own
     # add_header: nginx would otherwise drop these in that location.
