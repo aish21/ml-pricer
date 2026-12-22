@@ -1,0 +1,12 @@
+import type { components } from "./schema";
+
+type Schemas = components["schemas"];
+
+export type ContractInput = Schemas["PhoenixContractRequest"];
+export type MarketInput = Schemas["EquityMarketTermStructureRequest"];
+export type MarketEcho = Schemas["MarketEcho"];
+export type PriceResult = Schemas["PriceResult"];
+export type Diagnostics = Schemas["Diagnostics"];
+export type RiskResult = Schemas["RiskResult"];
+export type Sensitivities = RiskResult["sensitivities"];
+export type Sensitivity = Schemas["Sensitivity"];
