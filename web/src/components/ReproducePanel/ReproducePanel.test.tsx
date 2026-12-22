@@ -48,15 +48,23 @@ describe("ReproducePanel", () => {
     expect(screen.queryByText(CONTRACT_ID)).not.toBeVisible();
   });
 
-  it("shows the contract id, market id, seed and paths from the response", async () => {
+  it("shows the ids, seed and paths used from the response, and the accuracy asked for", async () => {
     render(<ReproducePanel run={pricedRun()} />);
     const { dialog } = await openDialog();
     const value = (term: string) => within(dialog).getByText(term).nextElementSibling;
     expect(value("Contract id")).toHaveTextContent(CONTRACT_ID);
     expect(value("Market id")).toHaveTextContent(MARKET_ID);
     expect(value("Seed")).toHaveTextContent(String(pricedRun().result.seed));
-    expect(value("Paths")).toHaveTextContent("2,000");
-    expect(dialog).toHaveTextContent("the same contract, market, seed and path count");
+    expect(value("Accuracy target")).toHaveTextContent(/^±0\.002$/);
+    expect(value("Deadline")).toHaveTextContent(/^1,000 ms$/);
+    expect(value("Paths")).toHaveTextContent(/^12,288$/);
+  });
+
+  it("says a run stopped by its target reproduces exactly, and one stopped by its deadline may not", async () => {
+    render(<ReproducePanel run={pricedRun()} />);
+    const { dialog } = await openDialog();
+    expect(dialog).toHaveTextContent(/stopped by its accuracy target reproduces exactly/);
+    expect(dialog).toHaveTextContent(/stopped by its deadline may not/);
   });
 
   it("moves focus into the dialog, closes on Escape and returns focus", async () => {

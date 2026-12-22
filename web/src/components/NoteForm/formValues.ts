@@ -4,7 +4,7 @@ import { DEFAULT_NOTE, type Frequency, type NoteInputs } from "../../domain/note
 export interface NoteFormValues {
   maturityYears: NoteInputs["maturityYears"];
   frequency: Frequency;
-  paths: NoteInputs["paths"];
+  accuracy: NoteInputs["accuracy"];
   autocallPct: string;
   couponBarrierPct: string;
   couponRatePct: string;
@@ -20,7 +20,7 @@ export interface NoteFormValues {
 export const INITIAL_VALUES: NoteFormValues = {
   maturityYears: DEFAULT_NOTE.maturityYears,
   frequency: DEFAULT_NOTE.frequency,
-  paths: DEFAULT_NOTE.paths,
+  accuracy: DEFAULT_NOTE.accuracy,
   autocallPct: String(DEFAULT_NOTE.autocallPct),
   couponBarrierPct: String(DEFAULT_NOTE.couponBarrierPct),
   couponRatePct: String(DEFAULT_NOTE.couponRatePct),
@@ -46,7 +46,7 @@ export function parseNote(v: NoteFormValues): NoteInputs {
     couponBarrierPct: toNumber(v.couponBarrierPct),
     couponRatePct: toNumber(v.couponRatePct),
     knockInPct: toNumber(v.knockInPct),
-    paths: v.paths,
+    accuracy: v.accuracy,
     seasoned: v.seasoned
       ? {
           referenceLevel: toNumber(v.referenceLevel),

@@ -40,6 +40,20 @@ describe("HowItWorksPage", () => {
     ).toBeInTheDocument();
   });
 
+  it("says Monte Carlo runs until the chosen accuracy is reached, within one second", () => {
+    renderPage();
+    expect(
+      screen.getByText(/adds paths until the chosen accuracy is reached, within one second/),
+    ).toBeInTheDocument();
+  });
+
+  it("says Monte Carlo reaches the surrogate's accuracy faster than the surrogate runs", () => {
+    renderPage();
+    expect(
+      screen.getByText(/Monte Carlo reaches the surrogate.s accuracy faster than the surrogate runs/),
+    ).toBeInTheDocument();
+  });
+
   it("shows the cost-study figure with its alt text, linked at full size", () => {
     renderPage();
     const figure = screen.getByRole("img", {

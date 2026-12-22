@@ -1,5 +1,5 @@
 import { useId, useRef } from "react";
-import { formatCount } from "../../domain/format";
+import { formatCount, formatHalfWidth } from "../../domain/format";
 import type { PricedRun } from "../../pages/usePricerState";
 import styles from "./ReproducePanel.module.css";
 
@@ -34,7 +34,7 @@ export function ReproducePanel({ run }: { run: PricedRun | null }) {
   const headingId = useId();
 
   if (!run) return null;
-  const { result } = run;
+  const { request, result } = run;
 
   return (
     <>
@@ -56,8 +56,9 @@ export function ReproducePanel({ run }: { run: PricedRun | null }) {
           Reproduce this run
         </h2>
         <p className={styles.text}>
-          These values identify the run exactly: the same contract, market, seed and path count give
-          the same price.
+          These values identify the run. Sent again, a run stopped by its accuracy target reproduces
+          exactly; one stopped by its deadline may not, as the paths it completes depend on the
+          machine&rsquo;s speed.
         </p>
         <dl className={styles.values}>
           <dt>Contract id</dt>
@@ -66,6 +67,14 @@ export function ReproducePanel({ run }: { run: PricedRun | null }) {
           <dd className="numeric">{result.market_term_structure.term_structure_id}</dd>
           <dt>Seed</dt>
           <dd className="numeric">{result.seed}</dd>
+          {request.accuracy && (
+            <>
+              <dt>Accuracy target</dt>
+              <dd className="numeric">±{formatHalfWidth(request.accuracy.half_width)}</dd>
+              <dt>Deadline</dt>
+              <dd className="numeric">{formatCount(request.accuracy.deadline_ms)} ms</dd>
+            </>
+          )}
           <dt>Paths</dt>
           <dd className="numeric">{formatCount(result.n_paths)}</dd>
         </dl>

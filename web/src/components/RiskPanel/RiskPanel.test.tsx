@@ -33,14 +33,19 @@ function riskFor(paths: number) {
 }
 
 describe("RiskPanel", () => {
-  it("prices the risk of the run on screen", async () => {
+  it("prices the risk of the run on screen, on the paths it used", async () => {
     const bodies = mockRiskApi();
     const run = makeRun(5000);
     renderPanel(run);
     await riskFigures();
-    expect(bodies).toEqual([
-      riskRequest(run.request.market, run.request.contract, run.request.n_paths),
-    ]);
+    expect(bodies).toEqual([riskRequest(run.request.market, run.request.contract, 5000)]);
+  });
+
+  it("prices risk on at most 10,000 paths", async () => {
+    const bodies = mockRiskApi();
+    renderPanel(makeRun(24_576));
+    await riskFigures();
+    expect(bodies.map((b) => b.n_paths)).toEqual([10_000]);
   });
 
   it("shows each standard move with its standard error and whether it is resolved", async () => {

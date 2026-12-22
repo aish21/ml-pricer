@@ -3,6 +3,7 @@ import { MarketLabel } from "../components/MarketLabel/MarketLabel";
 import { NoteForm } from "../components/NoteForm/NoteForm";
 import { PriceCard } from "../components/PriceCard/PriceCard";
 import { ReproducePanel } from "../components/ReproducePanel/ReproducePanel";
+import { formatCount } from "../domain/format";
 import styles from "./PricerPage.module.css";
 import { usePricerState } from "./usePricerState";
 
@@ -37,10 +38,11 @@ export function PricerPage() {
             error={state.priceError}
             onRetry={state.retryPrice}
           />
-          {state.detailPaths < state.pricePaths && (
+          {state.detailPaths && (
             <p className={styles.note}>
-              Statistics and details use {state.detailPaths.toLocaleString("en-US")} paths; the
-              price uses {state.pricePaths.toLocaleString("en-US")}.
+              Statistics and details come from a separate run of{" "}
+              {formatCount(state.detailPaths.diagnostics)} paths; the Risk tab uses{" "}
+              {formatCount(state.detailPaths.risk)}.
             </p>
           )}
           <DetailTabs

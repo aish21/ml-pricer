@@ -1,11 +1,12 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 import { createQueryClient } from "../api/queryClient";
+import type { DiagnosticsRequest, PriceRequest } from "../api/types";
 import { SAVED_MARKET } from "../fixtures/savedMarket";
-import { API, mockPricingApi } from "../test/pricing";
+import { adaptiveResult, API, diagnosticsBody, mockPricingApi } from "../test/pricing";
 import { mockRiskApi, riskFigures } from "../test/risk";
 import { server } from "../test/server";
 import { PricerPage } from "./PricerPage";
@@ -63,36 +64,95 @@ describe("PricerPage", () => {
     renderPage();
 
     expect(await screen.findByText("0.9820")).toBeInTheDocument();
-    expect(screen.getByText("± 0.0036 (95%)")).toBeInTheDocument();
-    expect(screen.getByText("2,000 paths · 412 ms")).toBeInTheDocument();
-    expect(screen.getByText("Monte Carlo reference")).toBeInTheDocument();
+    expect(screen.getByText("± 0.0019 (95%)")).toBeInTheDocument();
+    expect(screen.getByText("12,288 paths · 412 ms")).toBeInTheDocument();
+    expect(screen.getByText("Adaptive Monte Carlo")).toBeInTheDocument();
     expect(screen.getByText("SPY · saved market from 21 Dec 2026")).toBeInTheDocument();
     expect(await screen.findByText("66.0%")).toBeInTheDocument();
     expect(screen.getByText("6.0%")).toBeInTheDocument();
     expect(screen.getByText("1.3")).toBeInTheDocument();
 
     expect(calls.price).toHaveLength(1);
+    expect(calls.price[0]!.accuracy).toEqual({ half_width: 0.002, deadline_ms: 1000 });
+    expect(calls.price[0]).not.toHaveProperty("n_paths");
     expect(calls.price[0]!.market.symbol).toBe("SPY");
     expect(calls.price[0]!.contract.reference_level).toBe(SAVED_MARKET.spot);
     expect(research).toEqual([]);
   });
 
-  it("notes when the details run on fewer paths than the price, and only then", async () => {
+  it("notes that the details come from a separate run, and on how many paths", async () => {
     mockPricingApi();
-    const user = userEvent.setup();
     renderPage();
     await screen.findByText("0.9820");
-    expect(screen.queryByText(/Statistics and details use/)).not.toBeInTheDocument();
-
-    await user.selectOptions(screen.getByLabelText("Simulation paths"), "10000");
     expect(
-      await screen.findByText(/Statistics and details use 5,000 paths; the price uses 10,000\./),
+      screen.getByText(
+        "Statistics and details come from a separate run of 5,000 paths; the Risk tab uses 10,000.",
+      ),
     ).toBeInTheDocument();
+  });
 
-    await user.selectOptions(screen.getByLabelText("Simulation paths"), "5000");
-    await waitFor(() =>
-      expect(screen.queryByText(/Statistics and details use/)).not.toBeInTheDocument(),
+  it("keeps the statistics with the run on screen when the accuracy changes while they load", async () => {
+    // ±0.002 meets its target on 12,288 paths; ±0.0005 runs out of time on 4,096.
+    server.use(
+      http.post(`${API}/phoenix/price`, async ({ request }) => {
+        const body = (await request.json()) as PriceRequest;
+        const result =
+          body.accuracy!.half_width === 0.0005
+            ? adaptiveResult(body, {
+                price: 0.975,
+                n_paths: 4_096,
+                standard_error: 0.0006,
+                stopped_by: "deadline",
+              })
+            : adaptiveResult(body);
+        return HttpResponse.json({ status: "success", result });
+      }),
     );
+    // Each diagnostics request waits until the test releases it; its chance of autocall
+    // names the path count it was priced on.
+    const sent: { nPaths: number; onScreen: number }[] = [];
+    const release: (() => void)[] = [];
+    const pathsOnScreen = () =>
+      Number(screen.getByText(/ paths · /).textContent!.split(" ")[0]!.replaceAll(",", ""));
+    server.use(
+      http.post(`${API}/phoenix/diagnostics`, async ({ request }) => {
+        const onScreen = pathsOnScreen();
+        const body = (await request.json()) as DiagnosticsRequest;
+        sent.push({ nPaths: body.n_paths, onScreen });
+        await new Promise<void>((resolve) => release.push(resolve));
+        return HttpResponse.json({
+          status: "success",
+          diagnostics: diagnosticsBody(body.n_paths === 5000 ? 0.66 : 0.55),
+        });
+      }),
+    );
+    const user = userEvent.setup();
+    renderPage();
+    const stats = () => screen.getByText("Chance of autocall").closest("dl");
+
+    await screen.findByText("0.9820");
+    await waitFor(() => expect(sent).toHaveLength(1));
+
+    await user.selectOptions(screen.getByRole("combobox", { name: "Accuracy" }), "0.0005");
+    await screen.findByText("0.9750");
+    expect(
+      screen.getByText("Target ±0.0005 not reached in 1 s; this is the best estimate."),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(sent).toHaveLength(2));
+
+    // The first run's statistics arrive late, after the second run is on screen.
+    act(() => release[0]!());
+    await settle();
+    expect(screen.queryByText("66.0%")).not.toBeInTheDocument();
+    expect(within(stats()!).getAllByText("Loading")).toHaveLength(3);
+
+    act(() => release[1]!());
+    expect(await screen.findByText("55.0%")).toBeInTheDocument();
+    expect(stats()).toHaveAttribute("aria-busy", "false");
+    expect(screen.getByText("0.9750")).toBeInTheDocument();
+
+    expect(sent.map((s) => s.nPaths)).toEqual([5000, 4_096]);
+    for (const { nPaths, onScreen } of sent) expect(nPaths).toBe(Math.min(onScreen, 5000));
   });
 
   it("offers to reproduce a run only once one is priced", async () => {
@@ -118,7 +178,7 @@ describe("PricerPage", () => {
     await riskFigures();
     const priced = calls.price.at(-1)!;
     expect(risk).toEqual([
-      { market: priced.market, contract: priced.contract, n_paths: priced.n_paths, seed: 42 },
+      { market: priced.market, contract: priced.contract, n_paths: 10_000, seed: 42 },
     ]);
   });
 

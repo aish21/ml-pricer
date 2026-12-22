@@ -1,13 +1,13 @@
 {
   "status": "success",
   "diagnostics": {
-    "diagnostic_id": "sha256:7ea4555a2ba10574582bbe502c98e9dad673acc6b2c3e5424c93f13838133e8e",
+    "diagnostic_id": "sha256:76a0c7d8e03778860980b4748d0c949a1158cd6cbd3dd823025d3b14eee500c4",
     "base": {
-      "price": 0.9726850641899197,
-      "standard_error": 0.0018045973590112563,
-      "confidence_interval_low": 0.9691480533662576,
-      "confidence_interval_high": 0.9762220750135818,
-      "payoff_std": 0.08070404733531523
+      "price": 0.9728007643786531,
+      "standard_error": 0.0011548495063105897,
+      "confidence_interval_low": 0.9705372593462844,
+      "confidence_interval_high": 0.9750642694110219,
+      "payoff_std": 0.08166019171621546
     },
     "convergence": [
       {
@@ -49,169 +49,177 @@
         "confidence_interval_high": 0.9762220750135818,
         "n_paths": 2000,
         "payoff_std": 0.08070404733531523
+      },
+      {
+        "price": 0.9728007643786531,
+        "standard_error": 0.0011548495063105897,
+        "confidence_interval_low": 0.9705372593462844,
+        "confidence_interval_high": 0.9750642694110219,
+        "n_paths": 5000,
+        "payoff_std": 0.08166019171621546
       }
     ],
     "cashflows": {
       "components": [
         {
           "component": "coupon_pv",
-          "expected_pv": 0.021020295550097344,
-          "standard_error": 0.0003530451630189439
+          "expected_pv": 0.020923388928832796,
+          "standard_error": 0.00022161478512410887
         },
         {
           "component": "autocall_principal_pv",
-          "expected_pv": 0.6070032442541495,
-          "standard_error": 0.010619499229367555
+          "expected_pv": 0.604972065968902,
+          "standard_error": 0.006725581553297108
         },
         {
           "component": "maturity_protected_pv",
-          "expected_pv": 0.30195586113213085,
-          "standard_error": 0.009924747560517538
+          "expected_pv": 0.3060582630369276,
+          "standard_error": 0.0062986024767676205
         },
         {
           "component": "maturity_downside_pv",
-          "expected_pv": 0.042705663253541915,
-          "standard_error": 0.003704138606673635
+          "expected_pv": 0.04084704644399092,
+          "standard_error": 0.002280050097870127
         }
       ],
-      "autocall_probability": 0.6205,
-      "downside_probability": 0.063,
-      "expected_coupon_count": 1.074,
-      "expected_coupon_amount": 0.021479999999999996,
-      "expected_unpaid_coupon_count_at_exit": 0
+      "autocall_probability": 0.6182,
+      "downside_probability": 0.061,
+      "expected_coupon_count": 1.0688,
+      "expected_coupon_amount": 0.021376,
+      "expected_unpaid_coupon_count_at_exit": 0.0
     },
     "surface": {
       "spot_shocks_pct": [
-        -20,
-        -10,
-        0,
-        10,
-        20
+        -20.0,
+        -10.0,
+        0.0,
+        10.0,
+        20.0
       ],
       "volatility_shocks_abs": [
         -0.05,
-        0,
+        0.0,
         0.05
       ],
       "cells": [
         {
-          "spot_shock_pct": -20,
+          "spot_shock_pct": -20.0,
           "volatility_shock_abs": -0.05,
-          "price": 0.8741433804603725,
-          "price_change": -0.09854168372954719,
-          "standard_error": 0.003037938746234913,
+          "price": 0.8743063283817819,
+          "price_change": -0.09849443599687124,
+          "standard_error": 0.0019154155613029904,
           "spot": 585.239990234375
         },
         {
-          "spot_shock_pct": -10,
+          "spot_shock_pct": -10.0,
           "volatility_shock_abs": -0.05,
-          "price": 0.9477995771692765,
-          "price_change": -0.024885487020643193,
-          "standard_error": 0.0017441373563913366,
+          "price": 0.9480059987739087,
+          "price_change": -0.024794765604744473,
+          "standard_error": 0.001102644299570252,
           "spot": 658.3949890136719
         },
         {
-          "spot_shock_pct": 0,
+          "spot_shock_pct": 0.0,
           "volatility_shock_abs": -0.05,
-          "price": 0.9896620668952861,
-          "price_change": 0.016977002705366395,
-          "standard_error": 0.0008277702802677306,
+          "price": 0.9893210707402275,
+          "price_change": 0.01652030636157431,
+          "standard_error": 0.0005614834270499695,
           "spot": 731.5499877929688
         },
         {
-          "spot_shock_pct": 10,
+          "spot_shock_pct": 10.0,
           "volatility_shock_abs": -0.05,
-          "price": 1.007271421038423,
-          "price_change": 0.03458635684850331,
-          "standard_error": 0.00021951960085916003,
+          "price": 1.0069648423845354,
+          "price_change": 0.03416407800588228,
+          "standard_error": 0.00020386648579438676,
           "spot": 804.7049865722657
         },
         {
-          "spot_shock_pct": 20,
+          "spot_shock_pct": 20.0,
           "volatility_shock_abs": -0.05,
-          "price": 1.0087909697120199,
-          "price_change": 0.036105905522100135,
-          "standard_error": 0.00003800969557089592,
+          "price": 1.0087380187221353,
+          "price_change": 0.03593725434348216,
+          "standard_error": 6.606542414384808e-05,
           "spot": 877.8599853515625
         },
         {
-          "spot_shock_pct": -20,
-          "volatility_shock_abs": 0,
-          "price": 0.8337175576821537,
-          "price_change": -0.13896750650776601,
-          "standard_error": 0.003574971964250195,
+          "spot_shock_pct": -20.0,
+          "volatility_shock_abs": 0.0,
+          "price": 0.8341105691094992,
+          "price_change": -0.13869019526915394,
+          "standard_error": 0.0022552142244088294,
           "spot": 585.239990234375
         },
         {
-          "spot_shock_pct": -10,
-          "volatility_shock_abs": 0,
-          "price": 0.9189584044899225,
-          "price_change": -0.05372665969999724,
-          "standard_error": 0.002754430914691871,
+          "spot_shock_pct": -10.0,
+          "volatility_shock_abs": 0.0,
+          "price": 0.9210847215297941,
+          "price_change": -0.051716042848859,
+          "standard_error": 0.0017276849518351957,
           "spot": 658.3949890136719
         },
         {
-          "spot_shock_pct": 0,
-          "volatility_shock_abs": 0,
-          "price": 0.9726850641899197,
-          "price_change": 0,
-          "standard_error": 0.0018045973590112563,
+          "spot_shock_pct": 0.0,
+          "volatility_shock_abs": 0.0,
+          "price": 0.9728007643786531,
+          "price_change": 0.0,
+          "standard_error": 0.0011548495063105897,
           "spot": 731.5499877929688
         },
         {
-          "spot_shock_pct": 10,
-          "volatility_shock_abs": 0,
-          "price": 1.0009750960285964,
-          "price_change": 0.02829003183867662,
-          "standard_error": 0.0008143717473175436,
+          "spot_shock_pct": 10.0,
+          "volatility_shock_abs": 0.0,
+          "price": 1.0001613709466295,
+          "price_change": 0.027360606567976342,
+          "standard_error": 0.0005847215362295287,
           "spot": 804.7049865722657
         },
         {
-          "spot_shock_pct": 20,
-          "volatility_shock_abs": 0,
-          "price": 1.0082489926393323,
-          "price_change": 0.035563928449412585,
-          "standard_error": 0.00012783025155701166,
+          "spot_shock_pct": 20.0,
+          "volatility_shock_abs": 0.0,
+          "price": 1.007826845713216,
+          "price_change": 0.035026081334562864,
+          "standard_error": 0.0001906877836205254,
           "spot": 877.8599853515625
         },
         {
-          "spot_shock_pct": -20,
+          "spot_shock_pct": -20.0,
           "volatility_shock_abs": 0.05,
-          "price": 0.8045443324561843,
-          "price_change": -0.16814073173373545,
-          "standard_error": 0.003970292444675167,
+          "price": 0.8052806482294056,
+          "price_change": -0.16752011614924756,
+          "standard_error": 0.002501941080572133,
           "spot": 585.239990234375
         },
         {
-          "spot_shock_pct": -10,
+          "spot_shock_pct": -10.0,
           "volatility_shock_abs": 0.05,
-          "price": 0.8903780579772267,
-          "price_change": -0.08230700621269305,
-          "standard_error": 0.003448437681030429,
+          "price": 0.8918645676559143,
+          "price_change": -0.08093619672273888,
+          "standard_error": 0.0021732158174193935,
           "spot": 658.3949890136719
         },
         {
-          "spot_shock_pct": 0,
+          "spot_shock_pct": 0.0,
           "volatility_shock_abs": 0.05,
-          "price": 0.9489238612659066,
-          "price_change": -0.02376120292401318,
-          "standard_error": 0.002636209380475537,
+          "price": 0.9511263002629137,
+          "price_change": -0.021674464115739478,
+          "standard_error": 0.0016580709089148735,
           "spot": 731.5499877929688
         },
         {
-          "spot_shock_pct": 10,
+          "spot_shock_pct": 10.0,
           "volatility_shock_abs": 0.05,
-          "price": 0.9875324298147025,
-          "price_change": 0.014847365624782727,
-          "standard_error": 0.001627470770170465,
+          "price": 0.9865465845419332,
+          "price_change": 0.013745820163280076,
+          "standard_error": 0.0010826915599722812,
           "spot": 804.7049865722657
         },
         {
-          "spot_shock_pct": 20,
+          "spot_shock_pct": 20.0,
           "volatility_shock_abs": 0.05,
-          "price": 1.003988267327186,
-          "price_change": 0.03130320313726631,
-          "standard_error": 0.0007451282559955108,
+          "price": 1.0031298154335562,
+          "price_change": 0.030329051054903022,
+          "standard_error": 0.0005565639754216113,
           "spot": 877.8599853515625
         }
       ]
@@ -223,11 +231,11 @@
       "quantiles": [
         {
           "probability": 0.01,
-          "value": 0.6163983800086247
+          "value": 0.6143960784114944
         },
         {
           "probability": 0.05,
-          "value": 0.7343669507606484
+          "value": 0.730244095970159
         },
         {
           "probability": 0.25,
@@ -252,57 +260,57 @@
       ],
       "histogram": {
         "bin_edges": [
-          0.5156456041188555,
-          0.537150639772923,
-          0.5586556754269905,
-          0.5801607110810579,
-          0.6016657467351254,
-          0.623170782389193,
-          0.6446758180432604,
-          0.6661808536973279,
-          0.6876858893513954,
-          0.7091909250054629,
-          0.7306959606595304,
-          0.7522009963135978,
-          0.7737060319676653,
-          0.7952110676217328,
-          0.8167161032758004,
-          0.8382211389298677,
-          0.8597261745839353,
-          0.8812312102380027,
-          0.9027362458920702,
-          0.9242412815461377,
-          0.9457463172002052,
-          0.9672513528542727,
-          0.9887563885083401,
-          1.0102614241624077,
+          0.45137898626495765,
+          0.47556179766293755,
+          0.49974460906091744,
+          0.5239274204588973,
+          0.5481102318568772,
+          0.5722930432548571,
+          0.596475854652837,
+          0.6206586660508169,
+          0.6448414774487968,
+          0.6690242888467767,
+          0.6932071002447566,
+          0.7173899116427365,
+          0.7415727230407163,
+          0.7657555344386963,
+          0.7899383458366762,
+          0.8141211572346561,
+          0.8383039686326359,
+          0.8624867800306159,
+          0.8866695914285958,
+          0.9108524028265756,
+          0.9350352142245555,
+          0.9592180256225354,
+          0.9834008370205153,
+          1.0075836484184952,
           1.031766459816475
         ],
         "counts": [
-          2,
-          4,
           1,
-          5,
-          12,
-          14,
-          15,
-          21,
+          1,
+          3,
+          8,
+          7,
           11,
+          27,
+          47,
+          59,
+          41,
+          38,
+          19,
           14,
-          8,
-          8,
-          4,
-          2,
-          2,
-          2,
+          10,
+          7,
+          5,
+          5,
           0,
           0,
-          1,
-          0,
-          359,
-          298,
-          928,
-          289
+          2,
+          887,
+          582,
+          1067,
+          2159
         ]
       }
     },
@@ -311,12 +319,12 @@
       "contract": {
         "contract_version": "phoenix-single-v3",
         "reference_level": 731.5499877929688,
-        "maturity_years": 1,
+        "maturity_years": 1.0,
         "observation_times_years": [
           0.25,
           0.5,
           0.75,
-          1
+          1.0
         ],
         "autocall_barrier_fracs": [
           1.05,
@@ -324,7 +332,7 @@
           1.05,
           1.05
         ],
-        "coupon_barrier_frac": 1,
+        "coupon_barrier_frac": 1.0,
         "coupon_rate": 0.02,
         "knock_in_frac": 0.7,
         "prior_knock_in_breached": false,
@@ -332,15 +340,15 @@
         "unpaid_coupon_count": 0,
         "contract_id": "sha256:886d066f6f2efbac02f133e5838675f75e546ffae8f7ce4a5d971c4ae7baa682",
         "remaining_observation_count": 4,
-        "autocall_stepdown": 0
+        "autocall_stepdown": 0.0
       },
-      "n_paths": 2000,
+      "n_paths": 5000,
       "base_monitoring_steps": 252,
       "effective_simulation_steps": 252,
       "seed": 42,
       "common_random_numbers": true,
       "raw_paths_returned": false,
-      "surface_path_evaluations": 30000
+      "surface_path_evaluations": 75000
     }
   }
 }

@@ -35,8 +35,8 @@ export function RiskPanel({ run }: { run: PricedRun | null }) {
 }
 
 function RunRisk({ run }: { run: PricedRun }) {
-  const { market, contract, n_paths } = run.request;
-  const risk = useRisk(market, contract, n_paths, true);
+  const { market, contract } = run.request;
+  const risk = useRisk(market, contract, run.result.n_paths, true);
 
   if (risk.isError && !risk.isFetching) {
     return (

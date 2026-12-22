@@ -42,16 +42,68 @@ function renderCard(props: Partial<ComponentProps<typeof PriceCard>> = {}) {
   return { onRetry };
 }
 
+/** An adaptive answer: ±0.00097 on 24,576 paths in 38 ms, by default meeting a ±0.001 target. */
+function adaptive(accuracy: Partial<NonNullable<PriceResult["accuracy"]>> = {}): PriceResult {
+  return {
+    ...result,
+    pricing_method: "monte_carlo_adaptive",
+    standard_error: 0.000495,
+    n_paths: 24_576,
+    latency_ms: 38,
+    accuracy: {
+      target_half_width: 0.001,
+      achieved_half_width: 0.00097,
+      target_met: true,
+      stopped_by: "target",
+      n_paths: 24_576,
+      batches: 4,
+      deadline_ms: 1000,
+      elapsed_ms: 36,
+      engine_version: "phoenix-fast-mc-v1",
+      ...accuracy,
+    },
+  };
+}
+
 describe("PriceCard", () => {
   it("shows the price with its interval, paths and time", () => {
     renderCard();
     expect(screen.getByText("0.9820")).toBeInTheDocument();
     expect(screen.getByText("± 0.0036 (95%)")).toBeInTheDocument();
     expect(screen.getByText("10,000 paths · 1.2 s")).toBeInTheDocument();
+    expect(screen.getByText("Monte Carlo reference")).toBeInTheDocument();
     expect(screen.getByText("66.4%")).toBeInTheDocument();
     expect(screen.getByText("6.1%")).toBeInTheDocument();
     expect(screen.getByText("1.3")).toBeInTheDocument();
     expect(screen.queryByText("Out of date")).not.toBeInTheDocument();
+  });
+
+  it("shows an adaptive price's interval to two significant figures, its paths and time", () => {
+    renderCard({ result: adaptive() });
+    expect(screen.getByText("Adaptive Monte Carlo")).toBeInTheDocument();
+    expect(screen.getByText("± 0.00097 (95%)")).toBeInTheDocument();
+    expect(screen.getByText("24,576 paths · 38 ms")).toBeInTheDocument();
+    expect(screen.queryByText(/not reached/)).not.toBeInTheDocument();
+  });
+
+  it("says when the deadline came before the target", () => {
+    renderCard({
+      result: adaptive({ target_half_width: 0.0005, target_met: false, stopped_by: "deadline" }),
+    });
+    expect(
+      screen.getByText("Target ±0.0005 not reached in 1 s; this is the best estimate."),
+    ).toBeVisible();
+  });
+
+  it("says when the path limit came before the target", () => {
+    renderCard({
+      result: adaptive({ target_half_width: 0.0005, target_met: false, stopped_by: "path_cap" }),
+    });
+    expect(
+      screen.getByText(
+        "Target ±0.0005 not reached within the path limit; this is the best estimate.",
+      ),
+    ).toBeVisible();
   });
 
   it("holds placeholders until the first price and the stats arrive", () => {

@@ -1,6 +1,12 @@
 import { useId } from "react";
 import type { Diagnostics, PriceResult } from "../../api/types";
-import { formatCount, formatMs, formatPct, formatPrice } from "../../domain/format";
+import {
+  formatCount,
+  formatHalfWidth,
+  formatMs,
+  formatPct,
+  formatPrice,
+} from "../../domain/format";
 import styles from "./PriceCard.module.css";
 
 /**
@@ -24,6 +30,15 @@ interface PriceCardProps {
 
 const Z_95 = 1.96;
 
+/** Why an adaptive price fell short of its target, or null when it met it (or had none). */
+function shortfall(result: PriceResult): string | null {
+  const accuracy = result.accuracy;
+  if (!accuracy || accuracy.target_met) return null;
+  const where = accuracy.stopped_by === "path_cap" ? "within the path limit" : "in 1 s";
+  const target = formatHalfWidth(accuracy.target_half_width);
+  return `Target ±${target} not reached ${where}; this is the best estimate.`;
+}
+
 export function PriceCard({
   result,
   cashflows,
@@ -34,6 +49,7 @@ export function PriceCard({
   onRetry,
 }: PriceCardProps) {
   const headingId = useId();
+  const missed = result && shortfall(result);
   const statsStale = statsUpdating || freshness !== "current";
   const stats = [
     {
@@ -56,8 +72,11 @@ export function PriceCard({
         <h2 id={headingId} className={styles.heading}>
           Price <span className={styles.unit}>per 1 of notional</span>
         </h2>
-        {/* Step 3 replaces this with the engine that answered and its achieved error. */}
-        <span className={styles.engine}>Monte Carlo reference</span>
+        <span className={styles.engine}>
+          {result?.pricing_method === "monte_carlo_adaptive"
+            ? "Adaptive Monte Carlo"
+            : "Monte Carlo reference"}
+        </span>
       </div>
 
       <div className={styles.priceRow}>
@@ -79,7 +98,7 @@ export function PriceCard({
       <p className={styles.meta}>
         {result ? (
           <>
-            <span>± {formatPrice(Z_95 * result.standard_error)} (95%)</span>
+            <span>± {formatHalfWidth(Z_95 * result.standard_error)} (95%)</span>
             <span>
               {formatCount(result.n_paths)} paths · {formatMs(result.latency_ms)}
             </span>
@@ -88,6 +107,7 @@ export function PriceCard({
           <span className={styles.placeholderLine} aria-hidden="true" />
         )}
       </p>
+      {missed && <p className={styles.shortfall}>{missed}</p>}
 
       {error && (
         <div className={styles.errorRow}>

@@ -16,7 +16,8 @@ import {
   useResearchMarket,
   useRisk,
 } from "./queries";
-import type { MarketInput } from "./types";
+import type { PricedRun } from "../pages/usePricerState";
+import type { MarketInput, PriceRequest, PriceResult } from "./types";
 
 const market: MarketInput = {
   schema_version: "equity-market-term-structure-v1",
@@ -45,14 +46,24 @@ function priceBody(price: number) {
   return { status: "success", result: { price, latency_ms: 12 } };
 }
 
+/** A run at the default accuracy that used `pathsUsed` paths. */
+function runOf(pathsUsed: number): PricedRun {
+  return {
+    request: priceRequest(market, contract, 0.002),
+    result: { price: 1, n_paths: pathsUsed } as PriceResult,
+  };
+}
+
 describe("request builders", () => {
-  it("builds the price body with the fixed seed", () => {
-    expect(priceRequest(market, contract, 2000)).toEqual({
+  it("builds the price body from the accuracy, with the fixed seed and a 1 s deadline", () => {
+    const body = priceRequest(market, contract, 0.002);
+    expect(body).toEqual({
       market,
       contract,
-      n_paths: 2000,
       seed: 42,
+      accuracy: { half_width: 0.002, deadline_ms: 1000 },
     });
+    expect("n_paths" in body).toBe(false);
   });
 
   it("caps diagnostics paths at 5000 and adds the shock grids", () => {
@@ -60,13 +71,14 @@ describe("request builders", () => {
     expect(body.n_paths).toBe(5000);
     expect(body.spot_shocks_pct).toEqual([-20, -10, 0, 10, 20]);
     expect(body.volatility_shocks_abs).toEqual([-0.05, 0, 0.05]);
-    expect(diagnosticsRequest(market, contract, 1000).n_paths).toBe(1000);
+    expect(diagnosticsRequest(market, contract, 4_096).n_paths).toBe(4_096);
   });
 
-  it("omits bumps from the risk body", () => {
+  it("caps risk paths at 10,000 and omits bumps", () => {
     const body = riskRequest(market, contract, 2000);
     expect(body).toEqual({ market, contract, n_paths: 2000, seed: 42 });
     expect("bumps" in body).toBe(false);
+    expect(riskRequest(market, contract, 24_576).n_paths).toBe(10_000);
   });
 
   it("builds the research market body for a two-year term structure", () => {
@@ -86,18 +98,20 @@ describe("usePrice", () => {
         return HttpResponse.json(priceBody(98.5));
       }),
     );
-    const { result } = renderHook(() => usePrice(market, contract, 2000), { wrapper: makeWrapper() });
+    const { result } = renderHook(() => usePrice(market, contract, 0.002), {
+      wrapper: makeWrapper(),
+    });
     await waitFor(() => expect(result.current.data).toBeDefined());
     expect(result.current.data).toMatchObject({ price: 98.5, latency_ms: 12 });
-    expect(sent).toEqual(priceRequest(market, contract, 2000));
+    expect(sent).toEqual(priceRequest(market, contract, 0.002));
   });
 
   it("shows only the newest result when responses arrive out of order", async () => {
     let firstAborted = false;
     server.use(
       http.post("http://api.test/api/v2/phoenix/price", async ({ request }) => {
-        const body = (await request.json()) as { n_paths: number };
-        if (body.n_paths === 1000) {
+        const body = (await request.json()) as PriceRequest;
+        if (body.accuracy?.half_width === 0.005) {
           request.signal.addEventListener("abort", () => {
             firstAborted = true;
           });
@@ -108,12 +122,12 @@ describe("usePrice", () => {
       }),
     );
     const { result, rerender } = renderHook(
-      ({ paths }) => usePrice(market, contract, paths),
-      { wrapper: makeWrapper(), initialProps: { paths: 1000 } },
+      ({ halfWidth }) => usePrice(market, contract, halfWidth),
+      { wrapper: makeWrapper(), initialProps: { halfWidth: 0.005 } },
     );
     // Let the slow first request leave before the inputs change.
     await new Promise((r) => setTimeout(r, 50));
-    rerender({ paths: 2000 });
+    rerender({ halfWidth: 0.002 });
 
     await waitFor(() => expect(result.current.data?.price).toBe(2));
     // Wait until the first response would have arrived.
@@ -125,17 +139,18 @@ describe("usePrice", () => {
   it("keeps the previous result while the next one loads", async () => {
     server.use(
       http.post("http://api.test/api/v2/phoenix/price", async ({ request }) => {
-        const body = (await request.json()) as { n_paths: number };
-        if (body.n_paths === 2000) await delay(100);
-        return HttpResponse.json(priceBody(body.n_paths === 1000 ? 1 : 2));
+        const body = (await request.json()) as PriceRequest;
+        const loose = body.accuracy?.half_width === 0.005;
+        if (!loose) await delay(100);
+        return HttpResponse.json(priceBody(loose ? 1 : 2));
       }),
     );
     const { result, rerender } = renderHook(
-      ({ paths }) => usePrice(market, contract, paths),
-      { wrapper: makeWrapper(), initialProps: { paths: 1000 } },
+      ({ halfWidth }) => usePrice(market, contract, halfWidth),
+      { wrapper: makeWrapper(), initialProps: { halfWidth: 0.005 } },
     );
     await waitFor(() => expect(result.current.data?.price).toBe(1));
-    rerender({ paths: 2000 });
+    rerender({ halfWidth: 0.002 });
     expect(result.current.data?.price).toBe(1);
     expect(result.current.isPlaceholderData).toBe(true);
     await waitFor(() => expect(result.current.data?.price).toBe(2));
@@ -144,7 +159,7 @@ describe("usePrice", () => {
 
 describe("usePrice errors", () => {
   function renderPrice() {
-    return renderHook(() => usePrice(market, contract, 2000), { wrapper: makeWrapper() });
+    return renderHook(() => usePrice(market, contract, 0.002), { wrapper: makeWrapper() });
   }
 
   it("surfaces the 422 body message", async () => {
@@ -226,22 +241,43 @@ describe("usePrice errors", () => {
 });
 
 describe("useDiagnostics and useRisk", () => {
-  it("unwraps the diagnostics envelope and respects enabled", async () => {
-    let calls = 0;
+  it("asks for nothing until a run is on screen, then for that run's diagnostics", async () => {
+    const bodies: unknown[] = [];
     server.use(
-      http.post("http://api.test/api/v2/phoenix/diagnostics", () => {
-        calls += 1;
+      http.post("http://api.test/api/v2/phoenix/diagnostics", async ({ request }) => {
+        bodies.push(await request.json());
         return HttpResponse.json({ status: "success", diagnostics: { marker: "d" } });
       }),
     );
     const { result, rerender } = renderHook(
-      ({ on }) => useDiagnostics(market, contract, 2000, on),
-      { wrapper: makeWrapper(), initialProps: { on: false } },
+      ({ run }: { run: PricedRun | null }) => useDiagnostics(run),
+      { wrapper: makeWrapper(), initialProps: { run: null as PricedRun | null } },
     );
     await new Promise((r) => setTimeout(r, 50));
-    expect(calls).toBe(0);
-    rerender({ on: true });
+    expect(bodies).toEqual([]);
+    rerender({ run: runOf(4_096) });
     await waitFor(() => expect(result.current.data).toEqual({ marker: "d" }));
+    expect(bodies).toEqual([diagnosticsRequest(market, contract, 4_096)]);
+  });
+
+  it("keeps the last run's diagnostics, marked as placeholder, while the next run's load", async () => {
+    server.use(
+      http.post("http://api.test/api/v2/phoenix/diagnostics", async ({ request }) => {
+        const body = (await request.json()) as { n_paths: number };
+        if (body.n_paths === 5000) await delay(100);
+        return HttpResponse.json({ status: "success", diagnostics: { paths: body.n_paths } });
+      }),
+    );
+    const { result, rerender } = renderHook(({ run }) => useDiagnostics(run), {
+      wrapper: makeWrapper(),
+      initialProps: { run: runOf(4_096) },
+    });
+    await waitFor(() => expect(result.current.data).toEqual({ paths: 4_096 }));
+    rerender({ run: runOf(12_288) });
+    expect(result.current.data).toEqual({ paths: 4_096 });
+    expect(result.current.isPlaceholderData).toBe(true);
+    await waitFor(() => expect(result.current.data).toEqual({ paths: 5000 }));
+    expect(result.current.isPlaceholderData).toBe(false);
   });
 
   it("unwraps the risk envelope and respects enabled", async () => {

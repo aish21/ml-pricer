@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   diagnosticsRequest,
   priceRequest,
+  riskRequest,
   useDiagnostics,
   usePrice,
   useResearchMarket,
@@ -17,7 +18,7 @@ const DEBOUNCE_MS = 300;
 
 /** A successful price and the exact request that produced it. */
 export interface PricedRun {
-  request: PriceRequest & { n_paths: number };
+  request: PriceRequest;
   result: PriceResult;
 }
 
@@ -78,16 +79,22 @@ export function usePricerState() {
 
   const marketInput = toMarketInput(market.echo);
   const contract = buildContract(settled, market.echo.spot);
-  const price = usePrice(marketInput, contract, settled.paths);
-  const diagnostics = useDiagnostics(marketInput, contract, settled.paths, true);
+  const price = usePrice(marketInput, contract, settled.accuracy);
 
   if (price.data && !price.isPlaceholderData && price.data !== run?.result) {
-    setRun({ request: priceRequest(marketInput, contract, settled.paths), result: price.data });
+    setRun({ request: priceRequest(marketInput, contract, settled.accuracy), result: price.data });
   }
 
-  // The server caps diagnostics paths, so the details can run on fewer than the price.
-  const pricePaths = priceRequest(marketInput, contract, settled.paths).n_paths;
-  const detailPaths = diagnosticsRequest(marketInput, contract, settled.paths).n_paths;
+  // The details are separate reference runs, capped, sized from the paths the price on screen used.
+  const diagnostics = useDiagnostics(run);
+  let detailPaths: { diagnostics: number; risk: number } | null = null;
+  if (run) {
+    const { market, contract } = run.request;
+    detailPaths = {
+      diagnostics: diagnosticsRequest(market, contract, run.result.n_paths).n_paths,
+      risk: riskRequest(market, contract, run.result.n_paths).n_paths,
+    };
+  }
 
   // A retry keeps the query's error status while it runs; it reads as updating.
   const priceFailed = price.isError && !price.isFetching;
@@ -114,7 +121,6 @@ export function usePricerState() {
       void price.refetch();
     },
     diagnostics,
-    pricePaths,
     detailPaths,
   };
 }

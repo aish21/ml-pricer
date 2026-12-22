@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   formatCount,
   formatDate,
+  formatHalfWidth,
   formatMs,
   formatPct,
   formatPrice,
@@ -13,6 +14,15 @@ describe("format", () => {
   it("formats prices to 4 decimal places", () => {
     expect(formatPrice(0.98765)).toBe("0.9877");
     expect(formatPrice(1)).toBe("1.0000");
+  });
+
+  it("formats a half-width to two significant figures, without trailing zeros", () => {
+    expect(formatHalfWidth(0.00097)).toBe("0.00097");
+    expect(formatHalfWidth(0.0036)).toBe("0.0036");
+    expect(formatHalfWidth(0.00359)).toBe("0.0036");
+    expect(formatHalfWidth(0.0005)).toBe("0.0005");
+    expect(formatHalfWidth(0.002)).toBe("0.002");
+    expect(formatHalfWidth(0.0000012)).toBe("0.0000012");
   });
 
   it("signs a price change with a true minus, and leaves a rounded zero unsigned", () => {

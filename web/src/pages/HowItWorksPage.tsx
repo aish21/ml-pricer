@@ -48,11 +48,12 @@ export function HowItWorksPage() {
       <section className={styles.section} aria-labelledby="mc-heading">
         <h2 id="mc-heading">Monte Carlo</h2>
         <p>
-          The pricer simulates thousands of underlier paths from today&rsquo;s spot, using the
-          market&rsquo;s rates, dividend yields and volatility by maturity. It applies the
-          note&rsquo;s rules to each path, discounts the cashflows and averages them into the price.
-          The spread across paths gives a standard error and a 95% confidence interval; more paths
-          narrow it but take longer. A fixed seed makes every run repeatable.
+          The pricer simulates underlier paths from today&rsquo;s spot, using the market&rsquo;s
+          rates, dividend yields and volatility by maturity. It applies the note&rsquo;s rules to
+          each path, discounts the cashflows and averages them into the price. The spread across
+          paths gives a standard error and a 95% confidence interval. It adds paths until the chosen
+          accuracy is reached, within one second. A fixed seed makes a run that meets its target
+          repeatable.
         </p>
       </section>
 
@@ -74,18 +75,19 @@ export function HowItWorksPage() {
           </a>
           <figcaption>
             Average error against time per price, on 1,000 fresh cases against 65,536-path reference
-            prices. Lower and further left is better. The study also covered a barrier reverse
+            prices. Lower left is better. The study also covered a barrier reverse
             convertible; this app prices the Phoenix only.
           </figcaption>
         </figure>
         <p>
-          The model&rsquo;s average error is about 0.6% of notional: less accurate than the
-          2,000-path default and only a few times faster than Monte Carlo of equal accuracy, so it
-          does not replace the production price. Served through a compiled predictor it is about
-          20&ndash;40&times; faster, which makes it useful where many approximate prices are needed.
+          The model&rsquo;s average error is about 0.6% of notional: less accurate than 2,000-path
+          Monte Carlo and only a few times faster than equally accurate Monte Carlo. Through a
+          compiled predictor it is about 20&ndash;40&times; faster, useful where many approximate
+          prices are needed.
         </p>
         <p>
-          The app therefore prices with Monte Carlo.{" "}
+          Monte Carlo reaches the surrogate&rsquo;s accuracy faster than the surrogate runs, so the
+          app prices with Monte Carlo.{" "}
           <a href={STUDY} target="_blank" rel="noreferrer">
             Read the full study
           </a>{" "}

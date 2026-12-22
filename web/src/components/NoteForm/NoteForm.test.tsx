@@ -55,14 +55,22 @@ describe("NoteForm", () => {
     );
   });
 
-  it("offers the path counts with separators", () => {
-    renderForm();
-    const paths = screen.getByRole("combobox", { name: "Simulation paths" });
-    expect(within(paths).getAllByRole("option").map((o) => o.textContent)).toEqual([
-      "1,000",
-      "2,000",
-      "5,000",
-      "10,000",
+  it("asks for an accuracy, ±0.002 by default, not a path count", async () => {
+    const { onChange } = renderForm();
+    const accuracy = screen.getByRole("combobox", { name: "Accuracy" });
+    expect(within(accuracy).getAllByRole("option").map((o) => o.textContent)).toEqual([
+      "±0.005",
+      "±0.002",
+      "±0.001",
+      "±0.0005",
     ]);
+    expect(within(accuracy).getByRole("option", { name: "±0.002" })).toHaveProperty(
+      "selected",
+      true,
+    );
+    expect(screen.queryByRole("combobox", { name: "Simulation paths" })).not.toBeInTheDocument();
+
+    await userEvent.selectOptions(accuracy, "±0.0005");
+    expect(onChange).toHaveBeenLastCalledWith({ ...INITIAL_VALUES, accuracy: 0.0005 });
   });
 });
