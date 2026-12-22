@@ -24,9 +24,7 @@ services:
       EXPANDED_SURROGATE_TELEMETRY_ENABLED: ${EXPANDED_SURROGATE_TELEMETRY_ENABLED:-false}
       EXPANDED_SURROGATE_TELEMETRY_DB: /srv/app/data/expanded_shadow_observations.sqlite3
       EXPANDED_SURROGATE_TELEMETRY_MAX_ROWS: ${EXPANDED_SURROGATE_TELEMETRY_MAX_ROWS:-100000}
-      # Public-surface protection. Defaults match production; set
-      # BB_TERMINAL_ENABLED=true locally to use the /bb demo terminal.
-      BB_TERMINAL_ENABLED: ${BB_TERMINAL_ENABLED:-false}
+      # Public-surface protection. Defaults match production.
       LEGACY_ROUTES_ENABLED: ${LEGACY_ROUTES_ENABLED:-false}
       MAX_CONCURRENT_COMPUTE: ${MAX_CONCURRENT_COMPUTE:-4}
       COMPUTE_QUEUE_TIMEOUT_S: ${COMPUTE_QUEUE_TIMEOUT_S:-10}

@@ -1,7 +1,6 @@
 """Shared test configuration.
 
-Production defaults keep the BlackBerry terminal and legacy routes off and rate
-limit compute routes. The suite exercises those surfaces directly, so enable
+Production defaults keep the legacy routes off and rate limit compute routes. The suite exercises those surfaces directly, so enable
 them here before any test module imports the app. Tests that check the
 production defaults override these with ``monkeypatch``.
 """
@@ -10,7 +9,6 @@ import os
 
 import pytest
 
-os.environ.setdefault("BB_TERMINAL_ENABLED", "true")
 os.environ.setdefault("LEGACY_ROUTES_ENABLED", "true")
 os.environ.setdefault("RATE_LIMIT_PER_MINUTE", "0")
 

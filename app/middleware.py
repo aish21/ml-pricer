@@ -38,7 +38,7 @@ _request_id: contextvars.ContextVar[str] = contextvars.ContextVar(
 )
 
 # Paths that run Monte Carlo or call upstream market-data providers.
-_COMPUTE_PREFIXES = ("/api/v1/", "/bb/", "/price/")
+_COMPUTE_PREFIXES = ("/api/v1/", "/price/")
 _COMPUTE_GET_PATHS = frozenset({"/api/v1/market-data/quote"})
 _UNTRACKED_PATHS = frozenset({"/health/live", "/health/metrics"})
 
@@ -191,7 +191,6 @@ def protection_status() -> dict[str, object]:
         "rate_limit_per_minute": settings.rate_limit_per_minute(),
         "max_concurrent_compute": settings.max_concurrent_compute(),
         "compute": compute_limiter.snapshot(),
-        "bb_terminal_enabled": settings.bb_terminal_enabled(),
         "legacy_routes_enabled": settings.legacy_routes_enabled(),
     }
 
@@ -282,11 +281,6 @@ async def observe_request(
 
 
 # --- Feature flags ----------------------------------------------------------
-
-
-def require_bb_terminal() -> None:
-    if not settings.bb_terminal_enabled():
-        raise HTTPException(status_code=404, detail="Not Found")
 
 
 def require_legacy_routes() -> None:

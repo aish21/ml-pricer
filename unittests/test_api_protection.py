@@ -36,24 +36,6 @@ PRICE_REQUEST = {
 
 
 @pytest.mark.parametrize(
-    "method,path",
-    [
-        ("GET", "/bb"),
-        ("GET", "/bb/price"),
-        ("GET", "/api/bb/ping"),
-        ("GET", "/api/bb/model-status"),
-    ],
-)
-def test_terminal_is_hidden_unless_enabled(monkeypatch, method, path):
-    monkeypatch.delenv("BB_TERMINAL_ENABLED", raising=False)
-
-    assert client.request(method, path).status_code == 404
-
-    monkeypatch.setenv("BB_TERMINAL_ENABLED", "true")
-    assert client.request(method, path).status_code == 200
-
-
-@pytest.mark.parametrize(
     "method,path,body",
     [
         ("POST", "/price/", PRICE_REQUEST),
@@ -74,7 +56,6 @@ def test_legacy_routes_are_hidden_unless_enabled(monkeypatch, method, path, body
 
 def test_current_routes_do_not_depend_on_legacy_flags(monkeypatch):
     monkeypatch.delenv("LEGACY_ROUTES_ENABLED", raising=False)
-    monkeypatch.delenv("BB_TERMINAL_ENABLED", raising=False)
 
     assert client.get("/api/v1/products").status_code == 200
     assert client.get("/health/live").status_code == 200
@@ -170,7 +151,6 @@ def test_metrics_report_protection_settings():
     "method,path,expected",
     [
         ("POST", "/api/v1/products/phoenix/price/term-structure", True),
-        ("POST", "/bb/price", True),
         ("POST", "/price/", True),
         ("GET", "/api/v1/market-data/quote", True),
         ("GET", "/api/v1/products", False),
@@ -217,14 +197,3 @@ def test_run_store_keeps_only_the_newest_rows(monkeypatch, tmp_path):
         assert conn.execute("SELECT COUNT(*) FROM pricing_runs").fetchone()[0] == 10
     retained = {run["run_id"] for run in list_recent_runs(limit=20, db_path=db_path)}
     assert set(run_ids[-10:]) == retained
-
-
-def test_terminal_rejects_oversized_forms():
-    response = client.post(
-        "/bb/price",
-        content=b"product_key=phoenix&" + b"a" * 9_000,
-        headers={"content-type": "application/x-www-form-urlencoded"},
-    )
-
-    assert response.status_code == 200
-    assert "form too large" in response.text

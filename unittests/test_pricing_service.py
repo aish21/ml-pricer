@@ -17,7 +17,6 @@ from app.services.pricing_service import (
     price_phoenix_with_market_snapshot,
     price_product,
 )
-from app.services.product_registry import get_bb_product_definitions
 
 
 VALID_PHOENIX_PARAMS = {
@@ -86,10 +85,6 @@ def make_term_structure(segments=None, spot=100.0):
     )
 
 
-def default_params_for(product):
-    return {field.name: str(field.default) for field in product.bb_fields}
-
-
 def make_v2_contract(**overrides):
     values = {
         "reference_level": 100.0,
@@ -117,18 +112,6 @@ def test_pricing_service_prices_valid_phoenix_request():
     assert result["standard_error"] >= 0
     assert len(result["confidence_interval"]) == 2
     assert result["latency_ms"] >= 0
-
-
-def test_pricing_service_prices_each_bb_enabled_product():
-    for product in get_bb_product_definitions():
-        result = price_product(product.key, default_params_for(product), n_paths=5)
-
-        assert result["product_key"] == product.key
-        assert result["product_name"] == product.display_name
-        assert result["model"] == "Monte Carlo reference"
-        assert isinstance(result["price"], float)
-        assert isinstance(result["mc_price"], float)
-        assert result["latency_ms"] >= 0
 
 
 def test_pricing_service_rejects_invalid_product():

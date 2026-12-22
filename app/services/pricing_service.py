@@ -32,7 +32,6 @@ from src.final.phoenix_contract import (
 from app.services.product_registry import (
     ProductField,
     ProductDefinition,
-    get_bb_product_definitions,
     get_product_definition,
 )
 
@@ -122,17 +121,6 @@ def _attach_expanded_shadow(
             "reason": "expanded shadow integration failed safely",
             "telemetry_status": "disabled",
         }
-
-
-def get_bb_pricing_products() -> list[dict[str, str]]:
-    return [
-        {
-            "key": product.key,
-            "display_name": product.display_name,
-            "terminal_label": product.terminal_label,
-        }
-        for product in get_bb_product_definitions()
-    ]
 
 
 def _raw_value(params: Dict[str, Any], field: ProductField) -> Any:

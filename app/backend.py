@@ -1,6 +1,6 @@
 import logging
 
-from fastapi import Depends, FastAPI, Request
+from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from src.final.market import (
@@ -12,16 +12,13 @@ from src.final.market import (
     EQUITY_RESEARCH_MARKET_VERSION,
     EQUITY_RISK_ANALYTICS_VERSION,
 )
-from app.api.bb import router as bb_api_router
 from app.api.legacy import router as legacy_router
 from app.api.v1 import router as api_v1_router
-from app.bb.routes import router as blackberry_router
 from app.middleware import (
     configure_logging,
     observe_request,
     protect_request,
     protection_status,
-    require_bb_terminal,
 )
 from app.services.live_market_data import get_live_market_data_status
 from app.services.market_snapshot_store import get_market_snapshot_store_status
@@ -46,9 +43,6 @@ logger = logging.getLogger(__name__)
 app = FastAPI(title="ML Pricer API", version="0.7.0")
 app.include_router(api_v1_router)
 app.include_router(legacy_router)
-# The BlackBerry terminal is a trusted-LAN demo; BB_TERMINAL_ENABLED opts in.
-app.include_router(bb_api_router, dependencies=[Depends(require_bb_terminal)])
-app.include_router(blackberry_router, dependencies=[Depends(require_bb_terminal)])
 
 
 # Middleware registered later wraps earlier middleware, so observation runs

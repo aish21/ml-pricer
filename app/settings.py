@@ -70,11 +70,6 @@ def env_path(name: str, default: Path) -> Path:
 # --- Public surface ---------------------------------------------------------
 
 
-def bb_terminal_enabled() -> bool:
-    """Serve ``/bb`` and ``/api/bb``. Off by default: a trusted-LAN demo only."""
-    return env_flag("BB_TERMINAL_ENABLED", False)
-
-
 def legacy_routes_enabled() -> bool:
     """Serve the pre-v1 routes (``/price/``, ``/history*``, ``/training``...)."""
     return env_flag("LEGACY_ROUTES_ENABLED", False)

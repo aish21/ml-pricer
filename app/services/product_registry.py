@@ -53,7 +53,6 @@ class ProductDefinition:
     validated_for_pricing: bool
     reference_pricing_enabled: bool
     legacy_price_route_enabled: bool
-    enabled_for_bb: bool
     bb_fields: Tuple[ProductField, ...]
     additional_contract_versions: Tuple[str, ...] = ()
     market_snapshot_pricing_enabled: bool = False
@@ -156,7 +155,6 @@ PRODUCT_DEFINITIONS: tuple[ProductDefinition, ...] = (
         validated_for_pricing=True,
         reference_pricing_enabled=True,
         legacy_price_route_enabled=True,
-        enabled_for_bb=True,
         bb_fields=PHOENIX_FIELDS,
         additional_contract_versions=(
             PHOENIX_SINGLE_V2_CONTRACT_VERSION,
@@ -177,7 +175,6 @@ PRODUCT_DEFINITIONS: tuple[ProductDefinition, ...] = (
         validated_for_pricing=True,
         reference_pricing_enabled=True,
         legacy_price_route_enabled=False,
-        enabled_for_bb=False,
         bb_fields=BARRIER_REVERSE_CONVERTIBLE_FIELDS,
         research_market_pricing_enabled=True,
     ),
@@ -191,7 +188,6 @@ PRODUCT_DEFINITIONS: tuple[ProductDefinition, ...] = (
         validated_for_pricing=False,
         reference_pricing_enabled=False,
         legacy_price_route_enabled=True,
-        enabled_for_bb=False,
         bb_fields=ACCUMULATOR_FIELDS,
     ),
     ProductDefinition(
@@ -204,7 +200,6 @@ PRODUCT_DEFINITIONS: tuple[ProductDefinition, ...] = (
         validated_for_pricing=False,
         reference_pricing_enabled=False,
         legacy_price_route_enabled=True,
-        enabled_for_bb=False,
         bb_fields=BARRIER_FIELDS,
     ),
     ProductDefinition(
@@ -217,7 +212,6 @@ PRODUCT_DEFINITIONS: tuple[ProductDefinition, ...] = (
         validated_for_pricing=False,
         reference_pricing_enabled=False,
         legacy_price_route_enabled=True,
-        enabled_for_bb=False,
         bb_fields=ACCUMULATOR_FIELDS,
     ),
     ProductDefinition(
@@ -230,7 +224,6 @@ PRODUCT_DEFINITIONS: tuple[ProductDefinition, ...] = (
         validated_for_pricing=False,
         reference_pricing_enabled=False,
         legacy_price_route_enabled=False,
-        enabled_for_bb=False,
         bb_fields=PHOENIX_FIELDS,
     ),
     ProductDefinition(
@@ -243,7 +236,6 @@ PRODUCT_DEFINITIONS: tuple[ProductDefinition, ...] = (
         validated_for_pricing=False,
         reference_pricing_enabled=False,
         legacy_price_route_enabled=False,
-        enabled_for_bb=False,
         bb_fields=ACCUMULATOR_FIELDS,
     ),
 )
@@ -263,15 +255,6 @@ def get_product_definition(key: str) -> Optional[ProductDefinition]:
         if product.key == normalized:
             return product
     return None
-
-
-def get_bb_product_definitions() -> List[ProductDefinition]:
-    return [product for product in PRODUCT_DEFINITIONS if product.enabled_for_bb]
-
-
-def is_product_enabled_for_bb(key: str) -> bool:
-    product = get_product_definition(key)
-    return bool(product and product.enabled_for_bb)
 
 
 def build_artifact_status(
@@ -367,7 +350,6 @@ def build_product_status(
             if product.reference_pricing_enabled
             else []
         ),
-        "enabled_for_bb": product.enabled_for_bb,
         "bb_fields": [
             {
                 "name": field.name,

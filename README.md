@@ -129,8 +129,6 @@ reported standard error and 95% confidence interval.
   packages with independent shadow controls.
 - Sealed model audits, live error and latency telemetry, drift checks, and
   non-promoting review gates.
-- A compact server-rendered BlackBerry terminal at `/bb` (off unless
-  `BB_TERMINAL_ENABLED=true`).
 
 The market-data integration is suitable for hobby and research use. yfinance
 is an unofficial interface and the resulting data should not be treated as a
@@ -139,7 +137,7 @@ licensed production feed.
 ## Architecture
 
 ```text
-Streamlit / BlackBerry terminal / API client
+     Streamlit / API client
                     |
                  FastAPI
                     |
@@ -166,8 +164,6 @@ Then open:
 - Frontend: <http://localhost:8501>
 - Backend readiness: <http://localhost:8000/health/ready>
 - Operations metrics: <http://localhost:8000/health/metrics>
-- BlackBerry terminal: <http://localhost:8000/bb> (set `BB_TERMINAL_ENABLED=true`
-  first)
 
 Stop the stack with:
 
@@ -266,7 +262,6 @@ Runtime configuration is read in one place, `app/settings.py`:
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `BB_TERMINAL_ENABLED` | `false` | Serve the `/bb` terminal and `/api/bb` |
 | `LEGACY_ROUTES_ENABLED` | `false` | Serve `/price/`, `/history`, `/training`, `/payoff_explanation` and `POST /api/v1/price` |
 | `MAX_CONCURRENT_COMPUTE` | `4` | Monte Carlo and market-data requests running at once |
 | `COMPUTE_QUEUE_TIMEOUT_S` | `10` | Wait for a compute slot before returning 503 |
@@ -345,5 +340,3 @@ Key specifications:
   stochastic-volatility model.
 - ML candidates never promote themselves; runtime approval remains a separate
   human decision.
-- The BlackBerry client is a trusted-local-network demo, not a secure public
-  interface.
