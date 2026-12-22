@@ -1,5 +1,6 @@
 import json
 import math
+from pathlib import Path
 from statistics import NormalDist
 
 import numpy as np
@@ -8,6 +9,7 @@ import pytest
 from benchmarks.reference_values import DEFAULT_OUT, pool_chunks
 
 from src.final import fast_engine
+from src.final.evaluation_stats import wilson_interval
 from src.final.fast_engine import (
     MAX_BATCH_PATHS,
     MAX_FAST_PATHS,
@@ -245,23 +247,25 @@ def test_pooled_chunks_equal_one_variance_over_all_samples():
     assert standard_error == pytest.approx(expected, rel=1e-12)
 
 
-REFERENCE_CASES = [
-    case["case_id"]
+REFERENCE = {
+    case["case_id"]: case
     for case in json.loads(DEFAULT_OUT.read_text(encoding="utf-8"))["cases"]
-    if case["case_id"] != "coverage"
-]
+}
+AGREEMENT_CASES = [case_id for case_id in REFERENCE if case_id != "coverage"]
+AGREEMENT_CASE_COUNT = 4
 AGREEMENT_PATHS = 500_000
 AGREEMENT_SEED = 2026
-AGREEMENT_Z = NormalDist().inv_cdf(1 - 0.05 / (2 * 4))
+# Bonferroni: each case at 1 - 0.05 / k keeps the whole set at 95%.
+AGREEMENT_Z = NormalDist().inv_cdf(1 - 0.05 / (2 * AGREEMENT_CASE_COUNT))
 
 
-@pytest.mark.parametrize("case_id", REFERENCE_CASES)
+def test_agreement_z_matches_the_number_of_cases():
+    assert len(AGREEMENT_CASES) == AGREEMENT_CASE_COUNT
+
+
+@pytest.mark.parametrize("case_id", AGREEMENT_CASES)
 def test_fast_engine_agrees_with_high_precision_reference(case_id):
-    (case,) = (
-        stored
-        for stored in json.loads(DEFAULT_OUT.read_text(encoding="utf-8"))["cases"]
-        if stored["case_id"] == case_id
-    )
+    case = REFERENCE[case_id]
     contract, market = golden_contract_and_market(case)
 
     fast = price_phoenix_fast(
@@ -275,3 +279,65 @@ def test_fast_engine_agrees_with_high_precision_reference(case_id):
 
     tolerance = AGREEMENT_Z * math.hypot(fast["standard_error"], case["standard_error"])
     assert abs(fast["price"] - case["price"]) <= tolerance
+
+
+# Chosen by a pilot on seeds 10,000 to 10,019 that looked only at batch counts
+# (median 4), so the stopping rule decides every run. Fixed before any coverage
+# result was seen; never changed to make the test pass.
+COVERAGE_SEEDS = range(400)
+COVERAGE_HALF_WIDTH = 0.001
+COVERAGE_MIN_SHARE = 0.92
+
+
+def test_stopping_rule_covers_the_true_price():
+    reference = REFERENCE["coverage"]
+    contract, market = golden_contract_and_market(reference)
+
+    covered = 0
+    for seed in COVERAGE_SEEDS:
+        result = price_phoenix_fast(
+            contract,
+            market,
+            seed=seed,
+            half_width=COVERAGE_HALF_WIDTH,
+            deadline_ms=None,
+        )
+        # A run stopped by the path cap would not test the stopping rule.
+        assert result["stopped_by"] == "target"
+        error = abs(result["price"] - reference["price"])
+        covered += error <= result["achieved_half_width"]
+
+    trials = len(COVERAGE_SEEDS)
+    share = covered / trials
+    low, high = wilson_interval(covered, trials)
+    print(
+        f"coverage {covered}/{trials} = {share:.4f}, "
+        f"Wilson 95% interval ({low:.4f}, {high:.4f})"
+    )
+    assert share >= COVERAGE_MIN_SHARE
+
+
+FAST_GOLDEN = Path(__file__).parent / "golden" / "phoenix-fast-mc-v1.json"
+
+
+def test_fast_engine_matches_frozen_golden_case():
+    golden = json.loads(FAST_GOLDEN.read_text(encoding="utf-8"))
+    contract, market = golden_contract_and_market(golden)
+
+    result = price_phoenix_fast(
+        contract,
+        market,
+        seed=golden["seed"],
+        half_width=golden["half_width"],
+        deadline_ms=golden["deadline_ms"],
+    )
+
+    expected = golden["expected"]
+    assert result["engine_version"] == golden["engine_version"]
+    assert result["price"] == pytest.approx(expected["price"], rel=0, abs=1e-12)
+    assert result["standard_error"] == pytest.approx(
+        expected["standard_error"], rel=0, abs=1e-12
+    )
+    assert result["n_paths"] == expected["n_paths"]
+    assert result["batches"] == expected["batches"]
+    assert result["stopped_by"] == expected["stopped_by"]

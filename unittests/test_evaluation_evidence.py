@@ -1,4 +1,4 @@
-"""Bootstrap intervals and uncertainty-aware gates."""
+"""Bootstrap and Wilson intervals, and uncertainty-aware gates."""
 
 import numpy as np
 import pytest
@@ -8,6 +8,7 @@ from src.final.evaluation_stats import (
     bootstrap_interval,
     gate_with_uncertainty,
     mean_statistic,
+    wilson_interval,
 )
 
 
@@ -84,3 +85,20 @@ def test_absolute_error_intervals_report_mae_and_p95():
     assert set(intervals) == {"mae", "p95_absolute_error"}
     assert intervals["mae"]["estimate"] == pytest.approx(errors.mean())
     assert intervals["p95_absolute_error"]["estimate"] > intervals["mae"]["estimate"]
+
+
+def test_wilson_interval_matches_the_textbook_values():
+    low, high = wilson_interval(380, 400)
+
+    assert low == pytest.approx(0.9240, abs=5e-5)
+    assert high == pytest.approx(0.9674, abs=5e-5)
+
+
+def test_wilson_interval_starts_at_zero_with_no_successes():
+    assert wilson_interval(0, 10)[0] == 0.0
+
+
+@pytest.mark.parametrize("successes,trials", [(-1, 10), (11, 10), (0, 0)])
+def test_wilson_interval_rejects_invalid_counts(successes, trials):
+    with pytest.raises(ValueError):
+        wilson_interval(successes, trials)

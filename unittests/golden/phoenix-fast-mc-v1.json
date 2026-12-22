@@ -1,0 +1,51 @@
+{
+  "description": "Frozen golden case for phoenix-fast-mc-v1, never regenerated. It pins the fast engine's seeded output (price, standard_error, n_paths, batches, stopped_by) on the golden-baseline contract and market of phoenix-single-v3.json case 0, priced by price_phoenix_fast with seed 42, half_width 0.002 and no deadline. Any change to these values is a new engine_version, not an update to this file. Generated on 2026-12-22.",
+  "engine_version": "phoenix-fast-mc-v1",
+  "contract": {
+    "reference_level": 100.0,
+    "maturity_years": 1.0,
+    "observation_times_years": [
+      0.16666666666666666,
+      0.3333333333333333,
+      0.5,
+      0.6666666666666666,
+      0.8333333333333334,
+      1.0
+    ],
+    "autocall_barrier_fracs": [
+      1.1,
+      1.1,
+      1.1,
+      1.1,
+      1.1,
+      1.1
+    ],
+    "coupon_barrier_frac": 1.0,
+    "coupon_rate": 0.02,
+    "knock_in_frac": 0.7,
+    "prior_knock_in_breached": false,
+    "memory_coupon": false,
+    "unpaid_coupon_count": 0
+  },
+  "market": {
+    "spot": 100.0,
+    "segments": [
+      {
+        "end_time_years": 1.0,
+        "risk_free_rate": 0.0,
+        "dividend_yield": 0.0,
+        "volatility": 0.2
+      }
+    ]
+  },
+  "seed": 42,
+  "half_width": 0.002,
+  "deadline_ms": null,
+  "expected": {
+    "price": 1.0073901462535269,
+    "standard_error": 0.0004658847027972487,
+    "n_paths": 12288,
+    "batches": 2,
+    "stopped_by": "target"
+  }
+}

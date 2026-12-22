@@ -168,6 +168,47 @@
       "first_chunk_seed": 1000000,
       "price": 0.9755395158003783,
       "standard_error": 7.230203122392225e-05
+    },
+    {
+      "case_id": "coverage",
+      "contract": {
+        "reference_level": 100.0,
+        "maturity_years": 1.0,
+        "observation_times_years": [
+          0.2,
+          0.45,
+          0.7,
+          1.0
+        ],
+        "autocall_barrier_fracs": [
+          1.05,
+          1.05,
+          1.05,
+          1.05
+        ],
+        "coupon_barrier_frac": 1.0,
+        "coupon_rate": 0.02,
+        "knock_in_frac": 0.7,
+        "prior_knock_in_breached": false,
+        "memory_coupon": false,
+        "unpaid_coupon_count": 0
+      },
+      "market": {
+        "spot": 100.0,
+        "segments": [
+          {
+            "end_time_years": 1.0,
+            "risk_free_rate": 0.03,
+            "dividend_yield": 0.0,
+            "volatility": 0.35
+          }
+        ]
+      },
+      "n_paths": 10000000,
+      "chunk_paths": 20000,
+      "first_chunk_seed": 1000000,
+      "price": 0.91935102567738,
+      "standard_error": 5.2826072115530804e-05
     }
   ]
 }

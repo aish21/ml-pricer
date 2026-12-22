@@ -37,6 +37,7 @@ DEFAULT_OUT = (
 CHUNK_PATHS = 20_000
 FIRST_CHUNK_SEED = 1_000_000
 AGREEMENT_PATHS = 2_000_000
+COVERAGE_PATHS = 10_000_000
 
 DESCRIPTION = (
     "Frozen high-precision reference prices, never regenerated. Each price is "
@@ -54,6 +55,19 @@ DEFAULT_MARKET = {
             "risk_free_rate": 0.03,
             "dividend_yield": 0.0,
             "volatility": 0.2,
+        }
+    ],
+}
+# The coverage case: the default note at a volatility where a typical run at
+# the coverage test's target needs at least three batches.
+COVERAGE_MARKET = {
+    "spot": 100.0,
+    "segments": [
+        {
+            "end_time_years": 1.0,
+            "risk_free_rate": 0.03,
+            "dividend_yield": 0.0,
+            "volatility": 0.35,
         }
     ],
 }
@@ -106,6 +120,11 @@ def case_definitions() -> dict[str, dict[str, Any]]:
             ),
             "market": DEFAULT_MARKET,
             "n_paths": AGREEMENT_PATHS,
+        },
+        "coverage": {
+            "contract": contract_fields(),
+            "market": COVERAGE_MARKET,
+            "n_paths": COVERAGE_PATHS,
         },
     }
 
@@ -168,7 +187,8 @@ def main() -> int:
         stored = json.loads(args.out.read_text(encoding="utf-8"))
     cases = {case["case_id"]: case for case in stored["cases"]}
 
-    for case_id in args.case or list(definitions):
+    agreement_cases = [case_id for case_id in definitions if case_id != "coverage"]
+    for case_id in args.case or agreement_cases:
         started = time.perf_counter()
         record = price_case(definitions[case_id])
         cases[case_id] = {"case_id": case_id, **record}
