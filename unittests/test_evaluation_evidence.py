@@ -1,17 +1,8 @@
-"""Bootstrap intervals and the sealed-audit ledger."""
-
-import json
-from datetime import datetime, timezone
+"""Bootstrap intervals and uncertainty-aware gates."""
 
 import numpy as np
 import pytest
 
-from src.final.audit_ledger import (
-    LEDGER_SCHEMA,
-    AuditReuseError,
-    open_sealed_audit,
-    read_ledger,
-)
 from src.final.evaluation_stats import (
     absolute_error_intervals,
     bootstrap_interval,
@@ -93,65 +84,3 @@ def test_absolute_error_intervals_report_mae_and_p95():
     assert set(intervals) == {"mae", "p95_absolute_error"}
     assert intervals["mae"]["estimate"] == pytest.approx(errors.mean())
     assert intervals["p95_absolute_error"]["estimate"] > intervals["mae"]["estimate"]
-
-
-def test_ledger_records_first_opening_and_allows_the_same_candidate(tmp_path):
-    ledger = tmp_path / "ledger.jsonl"
-    now = datetime(2026, 12, 18, tzinfo=timezone.utc)
-
-    first = open_sealed_audit(
-        audit_dataset_id="sha256:audit",
-        candidate_id="sha256:model#curve",
-        purpose="test",
-        ledger_path=ledger,
-        now=now,
-    )
-    again = open_sealed_audit(
-        audit_dataset_id="sha256:audit",
-        candidate_id="sha256:model#curve",
-        purpose="test",
-        ledger_path=ledger,
-    )
-
-    assert first.first_opening is True
-    assert again.first_opening is False
-    assert again.opened_at == now.isoformat()
-    entries = read_ledger(ledger)
-    assert len(entries) == 1
-    assert entries[0]["schema"] == LEDGER_SCHEMA
-
-
-def test_ledger_refuses_a_second_candidate_but_not_a_second_audit(tmp_path):
-    ledger = tmp_path / "ledger.jsonl"
-    open_sealed_audit(
-        audit_dataset_id="sha256:audit",
-        candidate_id="sha256:model#curve",
-        purpose="test",
-        ledger_path=ledger,
-    )
-
-    with pytest.raises(AuditReuseError, match="already opened"):
-        open_sealed_audit(
-            audit_dataset_id="sha256:audit",
-            candidate_id="sha256:model#flat",
-            purpose="test",
-            ledger_path=ledger,
-        )
-    open_sealed_audit(
-        audit_dataset_id="sha256:fresh-audit",
-        candidate_id="sha256:model#flat",
-        purpose="test",
-        ledger_path=ledger,
-    )
-    assert len(read_ledger(ledger)) == 2
-
-
-def test_ledger_rejects_corrupt_lines(tmp_path):
-    ledger = tmp_path / "ledger.jsonl"
-    ledger.write_text("not json\n", encoding="utf-8")
-    with pytest.raises(AuditReuseError, match="not valid JSON"):
-        read_ledger(ledger)
-
-    ledger.write_text(json.dumps({"audit_dataset_id": "x"}) + "\n", encoding="utf-8")
-    with pytest.raises(AuditReuseError, match="schema"):
-        read_ledger(ledger)

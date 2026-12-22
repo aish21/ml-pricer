@@ -76,7 +76,7 @@ What this means:
 - **Designs come before results.** Each study's hypotheses, decision rules and
   expectations were committed before it ran. Wrong expectations are reported as
   wrong: the cost study expected a 100× batch speedup and measured 40–52×.
-- **Sealed audits are single-use.** `final/research_candidates/audit_ledger.jsonl`
+- **Sealed audits are single-use.** An audit ledger
   records which candidate opened each audit set, and the code refuses a
   different candidate on an audit set that has already been opened.
 - **Gates use the upper bound of a 95% bootstrap interval**, not the point
@@ -85,12 +85,17 @@ What this means:
   each difference carries its own confidence interval.
 - **Models are pinned by checksum.** The cost study refuses to time a model
   whose trees differ from the audited ones.
-- **Every study writes a machine-readable report** to
-  `final/research_candidates/`.
+- **Every study writes a machine-readable report**, kept with its code at the
+  [`research-v1`](https://github.com/aish21/ml-pricer/tree/research-v1/final/research_candidates) tag.
 
 ### Reproduce the studies
 
+The study code lives at the [`research-v1`](https://github.com/aish21/ml-pricer/tree/research-v1) tag, so that `master` holds
+only the product. Check out the tag and install its `training` extra:
+
 ```powershell
+git checkout research-v1
+python -m pip install -e ".[api,frontend,training,test]"
 python -m src.final.expanded_surrogate_phase1
 python -m src.final.expanded_surrogate_phase2
 python -m src.final.surrogate_error_diagnosis
@@ -183,7 +188,7 @@ Python 3.11 is the tested version.
 python -m venv venv
 .\venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
-python -m pip install -e ".[api,frontend,training,test]"
+python -m pip install -e ".[api,frontend,test]"
 ```
 
 `pyproject.toml` holds the direct pins. The container images install from
@@ -224,12 +229,9 @@ served price. Kill switches and sample rates default to off,
   models above would replace them only after integration work: runtime curve
   features, plus latency and memory measured on the production host.
 
-Re-audit and package the pinned artifacts, and run the daily out-of-time
-evidence campaign, with:
+Run the daily out-of-time evidence campaign with:
 
 ```powershell
-python -m src.final.expanded_shadow_reaudit
-python -m src.final.expanded_shadow_artifact
 python -m app.jobs.expanded_shadow_campaign --plan-only
 python -m app.jobs.expanded_shadow_campaign
 ```
@@ -296,20 +298,12 @@ src/final/
   phoenix_contract.py         Versioned active Phoenix contracts
   barrier_reverse_convertible.py
   reference_pricer.py         Monte Carlo reference engines
-  expanded_surrogate_phase*.py  Training studies, Phases 1–3
-  surrogate_error_diagnosis.py  Why the shadow models missed their gates
-  surrogate_vs_monte_carlo*.py  Accuracy-versus-cost study and its chart
-  expanded_shadow_artifact.py Packages a research candidate as a shadow artifact
   expanded_shadow_runtime.py  Verifies and evaluates pinned shadow artifacts
-  expanded_shadow_reaudit.py  Re-audits pinned artifacts on the production teacher
-  audit_ledger.py             Makes each sealed audit single-use
   evaluation_stats.py         Bootstrap intervals for evaluation gates
-  surrogate_*                 Training, audit, replay, and artifact tooling
 
 docs/                         Contract and research specifications
 docs/figures/                 Figures generated from research reports
 requirements/                 Hash-checked lockfiles for the container images
-final/research_candidates/    Non-runtime experiment decisions and reports
 final/shadow_artifacts/       Pinned safe tree exports for shadow inference
 unittests/                    Unit and integration tests
 ```
