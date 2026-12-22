@@ -32,25 +32,6 @@ frontend = [
     "requests==2.34.2",
     "streamlit==1.59.0",
 ]
-surrogate = [
-    "joblib==1.4.2",
-    "lightgbm==4.2.0",
-    "scikit-learn==1.4.2",
-]
-training = [
-    "joblib==1.4.2",
-    "lightgbm==4.2.0",
-    "optuna==3.6.1",
-    "pandas==2.2.2",
-    "scikit-learn==1.4.2",
-    "scipy==1.13.0",
-    "tqdm==4.66.2",
-]
-research = [
-    "catboost==1.2.2",
-    "torch==2.7.0",
-    "xgboost==1.7.6",
-]
 test = [
     "black==24.8.0",
     "build==1.2.1",
@@ -62,7 +43,7 @@ test = [
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["app*", "src*"]
-exclude = ["notebooks*", "unittests*"]
+exclude = ["unittests*"]
 
 [tool.pytest.ini_options]
 testpaths = ["unittests"]
@@ -71,7 +52,7 @@ addopts = "-ra"
 [tool.ruff]
 target-version = "py311"
 line-length = 88
-extend-exclude = ["notebooks", "final/**", "data"]
+extend-exclude = ["final/**", "data"]
 
 [tool.ruff.lint]
 # Correctness rules: syntax, all of pyflakes, and bugbear. Style-only rule sets

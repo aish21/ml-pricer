@@ -6,10 +6,10 @@ from app.ui.payloads import (
     FrontendInputError,
     barrier_levels,
     build_flat_term_structure,
-    build_barrier_reverse_convertible_contract,
-    build_v3_contract,
+    build_contract,
     diagnostic_grids,
     even_observation_schedule,
+    new_issue_contract,
     parse_observation_schedule,
     stepped_autocall_schedule,
 )
@@ -93,7 +93,7 @@ def test_richer_contract_payload_aligns_memory_and_stepdown_schedules():
         final_barrier_frac=1.0,
         observation_count=3,
     )
-    contract = build_v3_contract(
+    contract = build_contract(
         reference_level=100.0,
         terms={
             "maturity_years": 1.0,
@@ -114,17 +114,45 @@ def test_richer_contract_payload_aligns_memory_and_stepdown_schedules():
     assert contract["unpaid_coupon_count"] == 2
 
 
-def test_reverse_convertible_payload_keeps_coupon_and_downside_rules_explicit():
-    contract = build_barrier_reverse_convertible_contract(
-        reference_level=100.0,
-        maturity_years=1.0,
-        coupon_times_years=(0.25, 0.5, 0.75, 1.0),
-        coupon_rate_per_period=0.02,
-        strike_frac=1.0,
-        knock_in_frac=0.7,
-        prior_knock_in_breached=False,
+TERMS = {
+    "maturity_years": 1.0,
+    "autocall_barrier_frac": 1.05,
+    "coupon_barrier_frac": 1.0,
+    "coupon_rate": 0.02,
+    "knock_in_frac": 0.7,
+    "obs_count": 4,
+}
+
+
+def test_contract_defaults_to_a_flat_autocall_and_no_coupon_memory():
+    contract = build_contract(
+        reference_level=650.0,
+        terms=TERMS,
+        observation_times_years=(0.18, 0.43, 0.68, 1.0),
     )
 
-    assert contract["contract_version"] == "barrier-reverse-convertible-v1"
-    assert contract["coupon_times_years"][-1] == 1.0
-    assert contract["knock_in_frac"] == 0.7
+    assert contract["autocall_barrier_fracs"] == [1.05] * 4
+    assert contract["prior_knock_in_breached"] is False
+    assert contract["memory_coupon"] is False
+    assert contract["unpaid_coupon_count"] == 0
+
+
+def test_new_issue_contract_is_struck_at_spot_on_an_even_schedule():
+    contract = new_issue_contract(TERMS, spot=620.0)
+
+    assert contract["contract_version"] == "phoenix-single-v3"
+    assert contract["reference_level"] == 620.0
+    assert contract["observation_times_years"] == [0.25, 0.5, 0.75, 1.0]
+    assert contract["autocall_barrier_fracs"] == [1.05] * 4
+    assert contract["prior_knock_in_breached"] is False
+    assert contract["memory_coupon"] is False
+
+
+def test_contract_rejects_missed_coupons_without_memory():
+    with pytest.raises(FrontendInputError, match="memory-coupon"):
+        build_contract(
+            reference_level=100.0,
+            terms=TERMS,
+            observation_times_years=(1.0,),
+            unpaid_coupon_count=1,
+        )

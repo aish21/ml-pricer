@@ -1,10 +1,5 @@
 {
   "artifacts": {
-    "barrier_reverse_convertible": {
-      "artifact_id": "sha256:357cf066aafb9f13e3bdffcde367dcdba3f0c934c812b363465c200f79d75366",
-      "contract_version": "barrier-reverse-convertible-v1",
-      "manifest_checksum": "sha256:3717e4d64b30bdb2b9cbf715992d1042bdcc3b09b8121f744c4c6df98aeeeb78"
-    },
     "phoenix_v3": {
       "artifact_id": "sha256:fcb35c9d76da101cc1233afa2878a47ebfd04746be46da1fbdfb2bfb9bbeb791",
       "contract_version": "phoenix-single-v3",

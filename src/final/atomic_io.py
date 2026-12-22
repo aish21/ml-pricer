@@ -35,10 +35,3 @@ def _replace_atomically(path: Path, write: Callable[[Path], None]) -> None:
 def write_json_atomic(path: Path, payload: Mapping[str, Any]) -> None:
     text = json.dumps(dict(payload), indent=2, sort_keys=True) + "\n"
     _replace_atomically(path, lambda target: target.write_text(text, encoding="utf-8"))
-
-
-def dump_joblib_atomic(path: Path, value: Any) -> None:
-    # Imported here so API images without joblib can still use the JSON writer.
-    import joblib
-
-    _replace_atomically(path, lambda target: joblib.dump(value, target))

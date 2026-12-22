@@ -10,11 +10,9 @@ from app.ui.guided import (
     teaching_check_outcome,
 )
 from app.ui.results import (
-    ML_LESSON_STAGES,
     _interpretation_html,
     _ml_comparison_summary,
     _table_html,
-    ml_lesson_stage,
 )
 
 
@@ -115,15 +113,6 @@ def test_zero_knowledge_rule_game_explains_each_possible_outcome():
         assert title == expected_title
         assert explanation
         assert tone == expected_tone
-
-
-def test_ml_lesson_says_the_model_prices_notes_not_market_direction():
-    assert len(ML_LESSON_STAGES) == 3
-    title, explanation, takeaway = ml_lesson_stage("2 · Student practises")
-
-    assert "ML" in title
-    assert "market numbers and note rules" in explanation
-    assert "stock tips" in takeaway
 
 
 def test_guided_workspace_walks_to_review_without_backend_contact():

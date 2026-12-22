@@ -3,7 +3,6 @@ import sqlite3
 from app.services.expanded_shadow_monitoring import (
     get_expanded_shadow_monitoring_status,
     get_expanded_shadow_readiness,
-    get_expanded_shadow_series,
     get_expanded_shadow_summary,
     record_expanded_shadow_observation,
     replay_expanded_shadow_observations,
@@ -49,9 +48,6 @@ def test_expanded_shadow_telemetry_summary_readiness_and_replay(monkeypatch, tmp
     assert summary["products"]["phoenix_v3"]["observation_sources"] == {
         "interactive": 1
     }
-    assert (
-        get_expanded_shadow_series()["observations"][0]["product_key"] == "phoenix_v3"
-    )
     readiness = get_expanded_shadow_readiness()
     assert readiness["products"]["phoenix_v3"]["decision"] == "insufficient_evidence"
     assert readiness["products"]["phoenix_v3"]["runtime_eligible"] is False

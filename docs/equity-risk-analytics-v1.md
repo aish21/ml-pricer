@@ -1,7 +1,7 @@
 # Equity Risk Analytics v1
 
-`equity-risk-analytics-v1` is the Phase 7 finite-difference risk contract for
-`phoenix-single-v1`. It consumes an immutable
+`equity-risk-analytics-v1` is the finite-difference risk contract for the
+[Phoenix contract](phoenix-contract.md). It consumes an immutable
 `equity-market-term-structure-v1` and prices every bump with
 `equity-gbm-piecewise-v1`.
 
@@ -72,7 +72,7 @@ Example:
 The default symmetric bumps are 1% spot, 1 volatility point, 10 basis points
 of rates, and 10 basis points of dividend yield.
 
-For bump `h`, Phase 7 calculates:
+For bump `h`, the service calculates:
 
 ```text
 Delta = (V(S+h) - V(S-h)) / (2h)
@@ -97,37 +97,20 @@ interval, signal-to-noise ratio, and `statistically_resolved_95pct` flag.
 
 ## API
 
-Use an explicit frozen curve:
+Send a frozen curve and the full contract:
 
 ```text
-POST /api/v1/products/phoenix/scenario/term-structure
-POST /api/v1/products/phoenix/risk/term-structure
+POST /api/v2/phoenix/scenario
+POST /api/v2/phoenix/risk
 ```
 
-Or build a Phase 6 research curve and analyze it in one request:
-
-```text
-POST /api/v1/products/phoenix/scenario/research-market
-POST /api/v1/products/phoenix/risk/research-market
-```
-
-Research scenario example:
+Scenario example, with `market` an `equity-market-term-structure-v1` curve
+(for instance one returned by `POST /api/v2/market-data/research-term-structure`):
 
 ```json
 {
-  "market": {
-    "symbol": "SPY",
-    "underlier_type": "etf",
-    "currency": "USD"
-  },
-  "terms": {
-    "maturity_years": 1.0,
-    "autocall_barrier_frac": 1.05,
-    "coupon_barrier_frac": 0.7,
-    "coupon_rate": 0.08,
-    "knock_in_frac": 0.6,
-    "obs_count": 12
-  },
+  "market": { "schema_version": "equity-market-term-structure-v1", "...": "..." },
+  "contract": { "contract_version": "phoenix-single-v3", "...": "..." },
   "shock": {
     "spot_pct": -10.0,
     "volatility_parallel_abs": 0.02
@@ -140,31 +123,23 @@ Research scenario example:
 Risk requests replace `shock` with optional `bumps`. Omitting `bumps` uses the
 documented defaults.
 
-## Persistence and provenance
+## Provenance
 
-Successful scenario and risk requests are stored in the configured SQLite run
-store. The API response includes a `run_id`. Retrieve results through:
-
-```text
-GET /api/v1/runs?limit=20
-GET /api/v1/runs/{run_id}
-```
-
-Stored payloads include the frozen curve, original calibration identifier,
-contract and model versions, seed, path/step counts, normalized shocks or bump
+Each result carries the frozen curve's identifier, the contract id, contract
+and model versions, seed, path and step counts, the normalized shocks or bump
 sizes, base and shocked identifiers, values, and uncertainty estimates.
 
 ## Frontend
 
 The Streamlit frontend supports:
 
-- direct Phase 6 research-term-structure pricing;
 - price plus scenario, including one optional segment shock;
 - price plus Delta, Gamma, Vega, Rho, and dividend rho;
 - tables and charts showing values, standard errors, and resolution flags.
 
-Analysis always reuses the exact market returned by the pricing response. A
-flat snapshot is lifted into an equivalent one-segment curve.
+Analysis always reuses the exact market and contract the price was computed
+on, so a seasoned note keeps its reference level, knock-in history and memory
+balance under every shock.
 
 ## Limitations
 
@@ -175,7 +150,5 @@ flat snapshot is lifted into an equivalent one-segment curve.
   fixing, accrued-coupon, and market-data roll rules.
 - There is no cross-Greek, volatility-skew, correlation, credit, funding, or
   issuer-default risk.
-- The research-market sources retain all Phase 6 data-quality and licensing
+- The research-market sources keep their data-quality and licensing
   limitations.
-- A seasoned Phoenix needs an explicit historical reference fixing and event
-  state; v1 treats the base market spot as the contractual reference level.

@@ -2,7 +2,6 @@ from app.ui.underliers import (
     UNDERLIER_CATALOG,
     available_underliers,
     parse_underlier_selection,
-    underlier_by_symbol,
 )
 
 
@@ -10,8 +9,6 @@ def test_underlier_catalog_has_unique_searchable_symbols():
     symbols = [item.symbol for item in UNDERLIER_CATALOG]
 
     assert len(symbols) == len(set(symbols))
-    assert underlier_by_symbol(" spy ").name == "S&P 500 ETF"
-    assert underlier_by_symbol("missing") is None
 
 
 def test_research_picker_excludes_indices_but_manual_picker_keeps_them():

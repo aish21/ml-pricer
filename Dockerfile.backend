@@ -20,7 +20,6 @@ RUN python -m pip install --upgrade pip \
 COPY pyproject.toml README.md ./
 COPY app ./app
 COPY src ./src
-COPY final/research_candidates ./final/research_candidates
 COPY final/shadow_artifacts ./final/shadow_artifacts
 RUN python -m pip install --no-deps .
 

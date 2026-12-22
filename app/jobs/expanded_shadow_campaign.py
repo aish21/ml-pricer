@@ -20,6 +20,7 @@ from typing import Any, Mapping, Sequence
 
 import numpy as np
 
+from app import settings
 from app.services.expanded_shadow_monitoring import (
     DEFAULT_DB as DEFAULT_MONITORING_DB,
     expanded_shadow_case_exists,
@@ -37,20 +38,17 @@ from app.services.market_snapshot_store import (
     save_research_market_snapshot,
 )
 from app.services.pricing_service import (
-    price_barrier_reverse_convertible_with_term_structure,
-    price_phoenix_v3_with_term_structure,
+    price_phoenix,
 )
-from app.services.product_registry import REPO_ROOT
 from app.services.research_market_data import get_research_market_data_service
 from src.final.atomic_io import write_json_atomic
-from src.final.barrier_reverse_convertible import BarrierReverseConvertibleV1Contract
 from src.final.market import EquityMarketSegment, EquityMarketTermStructure
 from src.final.phoenix_contract import PhoenixSingleV3Contract
 
 
 CAMPAIGN_VERSION = "expanded-shadow-out-of-time-v1"
-CONTRACT_GRID_VERSION = "expanded-shadow-boundary-grid-v1"
-DEFAULT_OUTPUT_DIR = REPO_ROOT / "data" / "expanded_shadow_campaigns"
+CONTRACT_GRID_VERSION = "expanded-shadow-boundary-grid-v2"
+DEFAULT_OUTPUT_DIR = settings.DATA_DIR / "expanded_shadow_campaigns"
 MINIMUM_REFERENCE_PATHS = 4_096
 
 
@@ -121,7 +119,7 @@ class CampaignCase:
     product_key: str
     template_id: str
     expected_region: str
-    contract: PhoenixSingleV3Contract | BarrierReverseConvertibleV1Contract
+    contract: PhoenixSingleV3Contract
 
 
 def _canonical_bytes(value: Any) -> bytes:
@@ -247,105 +245,6 @@ def _phoenix_specs() -> tuple[dict[str, Any], ...]:
     )
 
 
-def _brc_specs() -> tuple[dict[str, Any], ...]:
-    return (
-        {
-            "id": "broad-high-short",
-            "region": "broad",
-            "spot": 1.35,
-            "maturity": 0.5,
-            "count": 2,
-        },
-        {
-            "id": "broad-high-long",
-            "region": "broad",
-            "spot": 1.25,
-            "maturity": 2.0,
-            "count": 8,
-        },
-        {
-            "id": "broad-low-standard",
-            "region": "broad",
-            "spot": 0.75,
-            "maturity": 1.0,
-            "count": 4,
-        },
-        {
-            "id": "broad-low-seasoned",
-            "region": "broad",
-            "spot": 0.80,
-            "maturity": 2.0,
-            "count": 8,
-            "prior_ki": True,
-        },
-        {
-            "id": "strike-090",
-            "region": "strike",
-            "spot": 0.90,
-            "strike": 0.90,
-            "maturity": 0.5,
-            "count": 2,
-        },
-        {
-            "id": "strike-095",
-            "region": "strike",
-            "spot": 0.95,
-            "strike": 0.95,
-            "maturity": 1.0,
-            "count": 4,
-        },
-        {
-            "id": "strike-100",
-            "region": "strike",
-            "spot": 1.00,
-            "strike": 1.00,
-            "maturity": 1.0,
-            "count": 4,
-        },
-        {
-            "id": "strike-110",
-            "region": "strike",
-            "spot": 1.10,
-            "strike": 1.10,
-            "maturity": 2.0,
-            "count": 8,
-        },
-        {
-            "id": "knock-in-055",
-            "region": "knock_in",
-            "spot": 0.55,
-            "knock_in": 0.55,
-            "maturity": 0.5,
-            "count": 2,
-        },
-        {
-            "id": "knock-in-060",
-            "region": "knock_in",
-            "spot": 0.60,
-            "knock_in": 0.60,
-            "maturity": 1.0,
-            "count": 4,
-        },
-        {
-            "id": "knock-in-070",
-            "region": "knock_in",
-            "spot": 0.70,
-            "knock_in": 0.70,
-            "maturity": 2.0,
-            "count": 8,
-        },
-        {
-            "id": "knock-in-seasoned",
-            "region": "knock_in",
-            "spot": 0.65,
-            "knock_in": 0.65,
-            "maturity": 1.0,
-            "count": 4,
-            "prior_ki": True,
-        },
-    )
-
-
 def build_campaign_cases(market: EquityMarketTermStructure) -> tuple[CampaignCase, ...]:
     cases: list[CampaignCase] = []
     for spec in _phoenix_specs():
@@ -370,26 +269,6 @@ def build_campaign_cases(market: EquityMarketTermStructure) -> tuple[CampaignCas
         )
         cases.append(
             CampaignCase("phoenix_v3", str(spec["id"]), str(spec["region"]), contract)
-        )
-    for spec in _brc_specs():
-        maturity = float(spec["maturity"])
-        count = int(spec["count"])
-        contract = BarrierReverseConvertibleV1Contract(
-            reference_level=market.spot / float(spec["spot"]),
-            maturity_years=maturity,
-            coupon_times_years=_even_schedule(maturity, count),
-            coupon_rate_per_period=0.02 if count <= 4 else 0.0125,
-            strike_frac=float(spec.get("strike", 1.0)),
-            knock_in_frac=float(spec.get("knock_in", 0.60)),
-            prior_knock_in_breached=bool(spec.get("prior_ki", False)),
-        )
-        cases.append(
-            CampaignCase(
-                "barrier_reverse_convertible",
-                str(spec["id"]),
-                str(spec["region"]),
-                contract,
-            )
         )
     return tuple(cases)
 
@@ -472,13 +351,7 @@ def _price_case(
     reference_paths: int,
     seed: int,
 ) -> dict[str, Any]:
-    if case.product_key == "phoenix_v3":
-        return price_phoenix_v3_with_term_structure(
-            market, case.contract, n_paths=reference_paths, seed=seed
-        )
-    return price_barrier_reverse_convertible_with_term_structure(
-        market, case.contract, n_paths=reference_paths, seed=seed
-    )
+    return price_phoenix(market, case.contract, n_paths=reference_paths, seed=seed)
 
 
 def _campaign_identity(config: CampaignConfig, plan: Mapping[str, Any]) -> str:

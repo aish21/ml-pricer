@@ -27,63 +27,74 @@ class FakeSession:
         return self.response
 
 
-def test_api_client_routes_seasoned_contract_to_v2_endpoint():
+CONTRACT = {"contract_version": "phoenix-single-v3", "reference_level": 90.0}
+
+
+def test_api_client_prices_market_and_contract_through_v2():
     session = FakeSession(FakeResponse({"status": "success", "result": {"price": 0.9}}))
     client = MlPricerApi("http://pricing", session=session)
 
-    result = client.price(
-        market={"spot": 90.0},
-        terms={"maturity_years": 1.0},
-        contract={"contract_version": "phoenix-single-v2"},
-        n_paths=500,
-    )
+    result = client.price(market={"spot": 90.0}, contract=CONTRACT, n_paths=500, seed=7)
 
+    method, url, kwargs = session.calls[0]
     assert result["price"] == 0.9
-    assert session.calls[0][1].endswith(
-        "/api/v1/products/phoenix/price/seasoned/term-structure"
-    )
+    assert (method, url) == ("POST", "http://pricing/api/v2/phoenix/price")
+    assert kwargs["json"] == {
+        "market": {"spot": 90.0},
+        "contract": CONTRACT,
+        "n_paths": 500,
+        "seed": 7,
+    }
 
 
-def test_api_client_routes_richer_contract_to_v3_endpoints():
-    session = FakeSession(FakeResponse({"status": "success", "result": {"price": 1.0}}))
+def test_api_client_sends_the_contract_to_every_phoenix_operation():
+    body = {"status": "success", "result": {}, "diagnostics": {}}
+    session = FakeSession(FakeResponse(body))
     client = MlPricerApi("http://pricing", session=session)
-    contract = {"contract_version": "phoenix-single-v3"}
+    common = {"market": {}, "contract": CONTRACT, "seed": 7}
 
-    client.price(market={}, terms={}, contract=contract, n_paths=500)
-
-    assert session.calls[0][1].endswith(
-        "/api/v1/products/phoenix/price/richer/term-structure"
+    client.diagnostics(
+        **common,
+        n_paths=50_000,
+        spot_shocks_pct=[0.0],
+        volatility_shocks_abs=[0.0],
     )
+    client.scenario(**common, shock={"spot_pct": -10.0}, n_paths=500)
+    client.risk(**common, bumps={"spot_relative": 0.01}, n_paths=500)
+
+    urls = [url for _, url, _ in session.calls]
+    assert urls == [
+        "http://pricing/api/v2/phoenix/diagnostics",
+        "http://pricing/api/v2/phoenix/scenario",
+        "http://pricing/api/v2/phoenix/risk",
+    ]
+    assert all(kwargs["json"]["contract"] == CONTRACT for _, _, kwargs in session.calls)
+    # Diagnostics are capped client-side to the backend's request limit.
+    assert session.calls[0][2]["json"]["n_paths"] == 5_000
 
 
-def test_api_client_routes_reverse_convertible_to_focused_endpoint():
-    session = FakeSession(FakeResponse({"status": "success", "result": {"price": 1.0}}))
+def test_api_client_builds_research_markets_through_v2():
+    body = {
+        "status": "success",
+        "market_term_structure": {"spot": 620.0},
+        "market_calibration": {"calibration_id": "c"},
+        "market_snapshot": {"snapshot_id": "s"},
+    }
+    session = FakeSession(FakeResponse(body))
     client = MlPricerApi("http://pricing", session=session)
 
-    client.price_barrier_reverse_convertible(
-        market={"spot": 100.0},
-        contract={"contract_version": "barrier-reverse-convertible-v1"},
-        n_paths=500,
+    bundle = client.build_research_market_bundle(
+        symbol="SPY", underlier_type="etf", maturity_years=1.0
     )
 
-    assert session.calls[0][1].endswith(
-        "/api/v1/products/barrier-reverse-convertible/price/term-structure"
+    assert session.calls[0][1] == (
+        "http://pricing/api/v2/market-data/research-term-structure"
     )
-
-
-def test_api_client_loads_bounded_ml_evidence_snapshot():
-    session = FakeSession(
-        FakeResponse({"status": "success", "evidence": {"audit": {"available": True}}})
-    )
-    client = MlPricerApi("http://pricing", session=session)
-
-    evidence = client.ml_evidence(monitoring_limit=999_999, series_limit=0)
-
-    assert evidence["audit"]["available"] is True
-    assert session.calls[0][0] == "GET"
-    assert session.calls[0][1].endswith(
-        "/api/v1/surrogate-shadow/evidence" "?monitoring_limit=100000&series_limit=1"
-    )
+    assert bundle == {
+        "market": {"spot": 620.0},
+        "calibration": {"calibration_id": "c"},
+        "snapshot": {"snapshot_id": "s"},
+    }
 
 
 def test_api_client_surfaces_sanitized_backend_message():
@@ -127,12 +138,7 @@ def test_api_client_identifies_the_first_invalid_request_field():
         FrontendApiError,
         match="market.unexpected.*Extra inputs are not permitted",
     ) as error:
-        client.price(
-            market={},
-            terms={},
-            contract=None,
-            n_paths=500,
-        )
+        client.price(market={}, contract=CONTRACT, n_paths=500, seed=42)
 
     assert "sensitive value" not in str(error.value)
 
@@ -142,11 +148,6 @@ def test_api_client_hides_transport_details():
     client = MlPricerApi("http://pricing", session=session)
 
     with pytest.raises(FrontendApiError, match="could not be reached") as error:
-        client.price(
-            market={},
-            terms={},
-            contract=None,
-            n_paths=500,
-        )
+        client.price(market={}, contract=CONTRACT, n_paths=500, seed=42)
 
     assert "secret" not in str(error.value)

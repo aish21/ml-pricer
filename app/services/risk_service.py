@@ -1,3 +1,5 @@
+"""Scenario P&L and finite-difference Greeks on common random numbers."""
+
 import hashlib
 import json
 import math
@@ -14,16 +16,21 @@ from src.final.market import (
     EquityMarketTermStructure,
     MarketDataValidationError,
 )
-from src.final.payoffs import PhoenixPayoff
+from src.final.payoffs import discounted_payoffs
+from src.final.phoenix_contract import (
+    PHOENIX_SINGLE_V3_CONTRACT_VERSION,
+    PhoenixSingleV3Contract,
+)
 from src.final.reference_pricer import (
     DEFAULT_REFERENCE_SEED,
     DEFAULT_REFERENCE_STEPS,
-    phoenix_piecewise_discounted_payoffs,
+    phoenix_ledger,
+    phoenix_time_grid,
 )
+from src.final.simulation import standard_normal_shocks
 
 from app.services.pricing_service import (
     InvalidPricingInputError,
-    normalize_phoenix_market_terms,
     validate_reference_path_count,
 )
 
@@ -310,62 +317,43 @@ def _fingerprint(version: str, payload: Mapping[str, Any]) -> str:
     return f"sha256:{hashlib.sha256(encoded).hexdigest()}"
 
 
-def _prepare_evaluation(
-    market: EquityMarketTermStructure,
-    terms: Mapping[str, Any],
-    n_paths: Any,
-    seed: Any,
-) -> tuple[dict[str, Any], dict[str, Any], int, int, np.ndarray]:
-    if not isinstance(market, EquityMarketTermStructure):
-        raise InvalidRiskInputError("invalid equity market term structure")
-    try:
-        params, normalized_terms = normalize_phoenix_market_terms(
-            spot=market.spot,
-            risk_free_rate=0.0,
-            volatility=1.0,
-            terms=dict(terms),
-        )
-        market.equivalent_flat_parameters(params["T"])
-        validated_paths = validate_reference_path_count(n_paths)
-    except (
-        InvalidPricingInputError,
-        MarketDataValidationError,
-        TypeError,
-        ValueError,
-    ) as exc:
-        raise InvalidRiskInputError(str(exc)) from exc
-    validated_seed = _validate_seed(seed)
-    random_state = np.random.RandomState(validated_seed)
-    common_shocks = random_state.randn(validated_paths, DEFAULT_REFERENCE_STEPS)
-    return params, normalized_terms, validated_paths, validated_seed, common_shocks
+class _Evaluation:
+    """One contract valued on fixed shocks, so every market shares paths."""
 
-
-def _evaluate(
-    *,
-    payoff: PhoenixPayoff,
-    params: dict[str, Any],
-    market: EquityMarketTermStructure,
-    n_paths: int,
-    common_shocks: np.ndarray,
-) -> np.ndarray:
-    try:
-        return phoenix_piecewise_discounted_payoffs(
-            payoff=payoff,
-            params=params,
-            market=market,
-            n_paths=n_paths,
-            standard_normal_shocks=common_shocks,
-            seed=None,
+    def __init__(
+        self,
+        market: EquityMarketTermStructure,
+        contract: PhoenixSingleV3Contract,
+        n_paths: Any,
+        seed: Any,
+    ) -> None:
+        if not isinstance(market, EquityMarketTermStructure):
+            raise InvalidRiskInputError("invalid equity market term structure")
+        if not isinstance(contract, PhoenixSingleV3Contract):
+            raise InvalidRiskInputError("invalid Phoenix contract")
+        try:
+            self.n_paths = validate_reference_path_count(n_paths)
+            self.time_grid = phoenix_time_grid(contract)
+        except (InvalidPricingInputError, MarketDataValidationError) as exc:
+            raise InvalidRiskInputError(str(exc)) from exc
+        self.contract = contract
+        self.seed = _validate_seed(seed)
+        self.shocks = standard_normal_shocks(
+            self.seed, self.n_paths, len(self.time_grid) - 1
         )
-    except (MarketDataValidationError, ValueError) as exc:
-        raise InvalidRiskInputError(str(exc)) from exc
+
+    def payoffs(self, market: EquityMarketTermStructure) -> np.ndarray:
+        try:
+            ledger = phoenix_ledger(self.contract, market, self.time_grid, self.shocks)
+        except (MarketDataValidationError, ValueError) as exc:
+            raise InvalidRiskInputError(str(exc)) from exc
+        return discounted_payoffs(ledger)
 
 
 def _provenance(
     *,
     market: EquityMarketTermStructure,
-    n_paths: int,
-    seed: int,
+    evaluation: _Evaluation,
     market_calibration: Mapping[str, Any] | None,
 ) -> dict[str, Any]:
     calibration_id = (
@@ -374,23 +362,24 @@ def _provenance(
         else None
     )
     return {
-        "contract_version": PhoenixPayoff.contract_version,
+        "contract_version": PHOENIX_SINGLE_V3_CONTRACT_VERSION,
+        "contract_id": evaluation.contract.contract_id,
         "model_version": EQUITY_GBM_PIECEWISE_MODEL_VERSION,
         "market_data_version": market.schema_version,
         "base_term_structure_id": market.term_structure_id,
         "market_calibration_id": calibration_id,
-        "n_paths": n_paths,
-        "n_steps": DEFAULT_REFERENCE_STEPS,
-        "seed": seed,
+        "n_paths": evaluation.n_paths,
+        "base_monitoring_steps": DEFAULT_REFERENCE_STEPS,
+        "n_steps": len(evaluation.time_grid) - 1,
+        "seed": evaluation.seed,
         "common_random_numbers": True,
-        "contract_reference_spot": market.spot,
     }
 
 
-def run_phoenix_term_structure_scenario(
+def run_phoenix_scenario(
     *,
     market: EquityMarketTermStructure,
-    terms: Mapping[str, Any],
+    contract: PhoenixSingleV3Contract,
     shock: Mapping[str, Any],
     n_paths: int = 2_000,
     seed: int = DEFAULT_REFERENCE_SEED,
@@ -398,39 +387,21 @@ def run_phoenix_term_structure_scenario(
 ) -> dict[str, Any]:
     started = time.perf_counter()
     shocked_market, normalized_shock = apply_term_structure_shock(market, shock)
-    params, normalized_terms, paths, validated_seed, common_shocks = (
-        _prepare_evaluation(market, terms, n_paths, seed)
-    )
-    payoff = PhoenixPayoff()
-    base_payoffs = _evaluate(
-        payoff=payoff,
-        params=params,
-        market=market,
-        n_paths=paths,
-        common_shocks=common_shocks,
-    )
-    shocked_payoffs = _evaluate(
-        payoff=payoff,
-        params=params,
-        market=shocked_market,
-        n_paths=paths,
-        common_shocks=common_shocks,
-    )
+    evaluation = _Evaluation(market, contract, n_paths, seed)
+    base_payoffs = evaluation.payoffs(market)
+    shocked_payoffs = evaluation.payoffs(shocked_market)
     pnl = _sample_statistics(shocked_payoffs - base_payoffs)
     provenance = _provenance(
-        market=market,
-        n_paths=paths,
-        seed=validated_seed,
-        market_calibration=market_calibration,
+        market=market, evaluation=evaluation, market_calibration=market_calibration
     )
     provenance["shocked_term_structure_id"] = shocked_market.term_structure_id
     identity_payload = {
         "base_term_structure_id": market.term_structure_id,
         "shocked_term_structure_id": shocked_market.term_structure_id,
-        "terms": normalized_terms,
+        "contract_id": contract.contract_id,
         "shock": normalized_shock,
-        "n_paths": paths,
-        "seed": validated_seed,
+        "n_paths": evaluation.n_paths,
+        "seed": evaluation.seed,
         "market_calibration_id": provenance["market_calibration_id"],
     }
     return {
@@ -439,7 +410,7 @@ def run_phoenix_term_structure_scenario(
         "product_key": "phoenix",
         "model": "Monte Carlo reference",
         "pricing_method": "paired_monte_carlo_reference",
-        "terms": normalized_terms,
+        "contract": contract.to_dict(),
         "shock": normalized_shock,
         "base_market": market.to_dict(),
         "shocked_market": shocked_market.to_dict(),
@@ -451,7 +422,8 @@ def run_phoenix_term_structure_scenario(
             dict(market_calibration) if market_calibration is not None else None
         ),
         "warnings": [
-            "Contractual reference spot and barriers are frozen at the base market.",
+            "The contract's reference level and barriers stay fixed; only the "
+            "market moves.",
             "Scenario P&L uses paired Monte Carlo paths and remains a statistical estimate.",
         ],
         "latency_ms": int(round((time.perf_counter() - started) * 1_000)),
@@ -478,10 +450,10 @@ def _sensitivity(
     return result
 
 
-def calculate_phoenix_term_structure_risk(
+def calculate_phoenix_risk(
     *,
     market: EquityMarketTermStructure,
-    terms: Mapping[str, Any],
+    contract: PhoenixSingleV3Contract,
     n_paths: int = 2_000,
     seed: int = DEFAULT_REFERENCE_SEED,
     bumps: Mapping[str, Any] | None = None,
@@ -489,9 +461,7 @@ def calculate_phoenix_term_structure_risk(
 ) -> dict[str, Any]:
     started = time.perf_counter()
     normalized_bumps = normalize_risk_bumps(bumps)
-    params, normalized_terms, paths, validated_seed, common_shocks = (
-        _prepare_evaluation(market, terms, n_paths, seed)
-    )
+    evaluation = _Evaluation(market, contract, n_paths, seed)
 
     spot_pct = normalized_bumps["spot_relative"] * 100.0
     vol_bump = normalized_bumps["volatility_absolute"]
@@ -511,15 +481,8 @@ def calculate_phoenix_term_structure_risk(
     for name, shock_spec in shock_specs.items():
         markets[name], _ = apply_term_structure_shock(market, shock_spec)
 
-    payoff = PhoenixPayoff()
     payoffs = {
-        name: _evaluate(
-            payoff=payoff,
-            params=params,
-            market=scenario_market,
-            n_paths=paths,
-            common_shocks=common_shocks,
-        )
+        name: evaluation.payoffs(scenario_market)
         for name, scenario_market in markets.items()
     }
     prices = {name: float(np.mean(values)) for name, values in payoffs.items()}
@@ -579,17 +542,14 @@ def calculate_phoenix_term_structure_risk(
         ),
     }
     provenance = _provenance(
-        market=market,
-        n_paths=paths,
-        seed=validated_seed,
-        market_calibration=market_calibration,
+        market=market, evaluation=evaluation, market_calibration=market_calibration
     )
     identity_payload = {
         "base_term_structure_id": market.term_structure_id,
-        "terms": normalized_terms,
+        "contract_id": contract.contract_id,
         "bumps": normalized_bumps,
-        "n_paths": paths,
-        "seed": validated_seed,
+        "n_paths": evaluation.n_paths,
+        "seed": evaluation.seed,
         "market_calibration_id": provenance["market_calibration_id"],
     }
     valuations = {
@@ -602,7 +562,7 @@ def calculate_phoenix_term_structure_risk(
         "product_key": "phoenix",
         "model": "Monte Carlo reference",
         "pricing_method": "common_random_number_finite_difference",
-        "terms": normalized_terms,
+        "contract": contract.to_dict(),
         "bumps": normalized_bumps,
         "base_market": market.to_dict(),
         "base_valuation": valuations["base"],
@@ -617,7 +577,8 @@ def calculate_phoenix_term_structure_risk(
         "warnings": [
             "Finite-difference Greeks freeze the calibrated curve except for the named bump.",
             "Phoenix barriers are discontinuous; inspect confidence intervals and bump stability.",
-            "Contractual reference spot and barriers are frozen at the base market.",
+            "The contract's reference level and barriers stay fixed; only the "
+            "market moves.",
         ],
         "latency_ms": int(round((time.perf_counter() - started) * 1_000)),
     }

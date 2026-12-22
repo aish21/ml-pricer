@@ -1,6 +1,6 @@
 # Equity research market v1
 
-`equity-research-market-v1` is the Phase 6 server-side research calibration
+`equity-research-market-v1` is the server-side research calibration
 contract. It builds an `equity-market-term-structure-v1` instance for a USD
 equity or ETF and passes that immutable structure to the existing
 `equity-gbm-piecewise-v1` Phoenix reference pricer.
@@ -26,7 +26,7 @@ not after the valuation date. Curves older than ten calendar days are rejected
 by default.
 
 Treasury states that CMT values are semiannual bond-equivalent par yields and
-does not publish a daily zero-coupon curve. Phase 6 therefore labels the result
+does not publish a daily zero-coupon curve. The builder therefore labels the result
 as a proxy. For a reported par yield `y(T)`, it uses:
 
 ```text
@@ -43,7 +43,7 @@ r[i] = (z_proxy(T[i]) T[i] - z_proxy(T[i-1]) T[i-1])
        / (T[i] - T[i-1])
 ```
 
-This is internally consistent with the Phase 5 discounting contract, but it is
+This is internally consistent with the term structure's discounting, but it is
 not a bootstrapped SOFR/OIS curve.
 
 ### Trailing distribution yield
@@ -122,20 +122,16 @@ Cache hits are operational metadata and do not alter `calibration_id`.
 
 Every successful build is written once to an immutable local SQLite snapshot
 under the calibration ID. Repeated builds with the same ID do not overwrite
-the original payload. Recent metadata and a complete frozen snapshot are
-available at:
-
-```text
-GET /api/v1/market-data/research-snapshots
-GET /api/v1/market-data/research-snapshots/{snapshot_id}
-```
+the original payload. The daily shadow campaign reloads these snapshots so a
+repeated run prices against the same frozen market.
 
 ## Build endpoint
 
-Inspect the generated market before pricing:
+Build the market, then price it by sending the returned
+`market_term_structure` to `POST /api/v2/phoenix/price`:
 
 ```text
-POST /api/v1/market-data/research-term-structure
+POST /api/v2/market-data/research-term-structure
 ```
 
 ```json
@@ -146,33 +142,6 @@ POST /api/v1/market-data/research-term-structure
     "currency": "USD"
   },
   "maturity_years": 1.0
-}
-```
-
-## Phoenix pricing endpoint
-
-Build and price in one request:
-
-```text
-POST /api/v1/products/phoenix/price/research-market
-```
-
-```json
-{
-  "market": {
-    "symbol": "SPY",
-    "underlier_type": "etf",
-    "currency": "USD"
-  },
-  "terms": {
-    "maturity_years": 1.0,
-    "autocall_barrier_frac": 1.05,
-    "coupon_barrier_frac": 1.0,
-    "coupon_rate": 0.02,
-    "knock_in_frac": 0.7,
-    "obs_count": 6
-  },
-  "n_paths": 2000
 }
 ```
 
@@ -198,6 +167,6 @@ option feed, fit an arbitrage-controlled volatility surface, incorporate
 settlement calendars, and validate the resulting model against independent
 prices.
 
-Phase 7 freezes this calibration while applying paired scenarios and
+Risk runs freeze this calibration while applying paired scenarios and
 finite-difference sensitivities. See
 [equity-risk-analytics-v1.md](equity-risk-analytics-v1.md).

@@ -5,7 +5,11 @@ import streamlit as st
 
 from app.ui.api_client import FrontendApiError, MlPricerApi
 from app.ui.inputs import render_configuration, render_sidebar
-from app.ui.payloads import PricingConfiguration, diagnostic_grids
+from app.ui.payloads import (
+    PricingConfiguration,
+    diagnostic_grids,
+    new_issue_contract,
+)
 from app.ui.results import render_pricing_results
 
 
@@ -24,8 +28,6 @@ def _initialize_state() -> None:
         "market_snapshot_record": None,
         "scenario_result": None,
         "risk_result": None,
-        "ml_evidence_snapshot": None,
-        "ml_evidence_error": None,
     }
     for name, value in defaults.items():
         if name not in st.session_state:
@@ -115,49 +117,33 @@ def _run_pricing(
         market = dict(config.manual_market or {})
         calibration = {}
         snapshot_record = {}
-    effective_config = config
-    if config.product_key == "barrier_reverse_convertible":
-        contract = dict(config.contract or {})
-        if config.trade_stage == "New issue":
-            contract["reference_level"] = float(market["spot"])
-            effective_config = replace(config, contract=contract)
-        result = client.price_barrier_reverse_convertible(
-            market=market,
-            contract=contract,
-            n_paths=config.n_paths,
+    if config.contract is None:
+        # A new issue is struck today, so its reference level is the spot
+        # of the market it is priced against.
+        config = replace(
+            config,
+            contract=new_issue_contract(config.terms, spot=float(market["spot"])),
         )
-    else:
-        result = client.price(
-            market=market,
-            terms=config.terms,
-            contract=config.contract,
-            n_paths=config.n_paths,
-        )
+    result = client.price(
+        market=market,
+        contract=config.contract,
+        n_paths=config.n_paths,
+        seed=config.seed,
+    )
     if calibration:
         result["market_calibration"] = calibration
     if snapshot_record:
         result["market_snapshot_record"] = snapshot_record
     grids = diagnostic_grids(market)
-    if config.product_key == "barrier_reverse_convertible":
-        diagnostics = client.barrier_reverse_convertible_diagnostics(
-            market=market,
-            contract=dict(effective_config.contract or {}),
-            n_paths=config.n_paths,
-            seed=config.seed,
-            spot_shocks_pct=grids["spot_shocks_pct"],
-            volatility_shocks_abs=grids["volatility_shocks_abs"],
-        )
-    else:
-        diagnostics = client.diagnostics(
-            market=market,
-            terms=config.terms,
-            contract=config.contract,
-            n_paths=config.n_paths,
-            seed=config.seed,
-            spot_shocks_pct=grids["spot_shocks_pct"],
-            volatility_shocks_abs=grids["volatility_shocks_abs"],
-        )
-    st.session_state["pricing_configuration"] = effective_config
+    diagnostics = client.diagnostics(
+        market=market,
+        contract=config.contract,
+        n_paths=config.n_paths,
+        seed=config.seed,
+        spot_shocks_pct=grids["spot_shocks_pct"],
+        volatility_shocks_abs=grids["volatility_shocks_abs"],
+    )
+    st.session_state["pricing_configuration"] = config
     st.session_state["frozen_market"] = market
     st.session_state["market_calibration"] = calibration or None
     st.session_state["market_snapshot_record"] = snapshot_record or None

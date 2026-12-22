@@ -41,9 +41,8 @@ htmlcov/
 *.pth
 *.pt
 
-# Generated data and local runtime state. Files untracked in December 2026 are
-# listed with checksums in docs/untracked-artifacts-2026-12.json and can be
-# restored from the commit recorded there.
+# Generated data and local runtime state. The December 2026 inventory of
+# untracked files is at the research-v1 tag (docs/untracked-artifacts-2026-12.json).
 data/data/
 data/raw/
 data/processed/

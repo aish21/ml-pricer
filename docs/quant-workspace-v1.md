@@ -41,10 +41,11 @@ suggestions inside that same editable control. Pressing Enter accepts a custom
 Yahoo Finance symbol when no suggestion matches. Arbitrary equity/ETF support
 is preserved; manual markets can also select indices.
 
-The user first chooses a new issue or seasoned trade. A new issue uses the live
-spot as its contractual reference under `phoenix-single-v1`. A seasoned trade
-uses the explicit reference, remaining schedule, and historical knock-in state
-from `phoenix-single-v2`.
+The user first chooses a new issue or seasoned trade. Both become one
+[`phoenix-single-v3` contract](phoenix-contract.md). A new issue is struck at
+the priced market's spot with evenly spaced observations. A seasoned trade
+supplies its reference level, remaining schedule, knock-in history and, in
+Quant mode, memory-coupon state and an autocall step-down.
 
 The market can be:
 
@@ -83,27 +84,17 @@ for, and why the picture matters. The primary visuals are:
 9. paired scenario waterfall; and
 10. Greek estimates with standard-error bars and signal badges.
 
-Legacy model feature importance is intentionally not a primary serving view.
-The production price is still the Monte Carlo reference, and the approved
-surrogate remains shadow-only.
+The production price is the Monte Carlo reference; the surrogate runs only in
+shadow.
 
 ## Diagnostic API
 
-New-issue request:
-
 ```text
-POST /api/v1/products/phoenix/diagnostics/term-structure
+POST /api/v2/phoenix/diagnostics
 ```
 
-Seasoned-trade request:
-
-```text
-POST /api/v1/products/phoenix/diagnostics/seasoned/term-structure
-```
-
-Both accept a frozen market, either v1 terms or a v2 contract, a seed, a bounded
-path count, optional nested convergence counts, and bounded spot/volatility
-axes.
+It accepts a frozen market, the contract, a seed, a bounded path count,
+optional nested convergence counts, and bounded spot/volatility axes.
 
 The response is versioned as:
 
@@ -134,7 +125,7 @@ model risk or turn the grid into a calibrated market volatility surface.
 
 ## Code structure
 
-The former monolithic frontend is split into:
+The frontend is split into:
 
 ```text
 app/frontend.py       small Streamlit entry point
@@ -165,13 +156,10 @@ Start the workspace:
 
 ```powershell
 $env:API_URL="http://127.0.0.1:8000"
-$env:API_PUBLIC_URL="http://127.0.0.1:8000"
 streamlit run app/frontend.py
 ```
 
 Then open `http://127.0.0.1:8501`.
 
-`API_URL` is the address used by the Streamlit server. `API_PUBLIC_URL` is the
-backend/docs address shown to the browser. Docker Compose therefore connects
-the frontend to `http://backend:8000` internally while displaying
-`http://localhost:8000/docs` to the local user.
+`API_URL` is the backend address the Streamlit server calls. Docker Compose sets
+it to `http://backend:8000`.

@@ -13,7 +13,6 @@ import numpy as np
 
 from app import settings as app_settings
 from app.services.shadow_runtime import ShadowTimeoutError, run_with_timeout
-from src.final.barrier_reverse_convertible import BarrierReverseConvertibleV1Contract
 from src.final.expanded_shadow_runtime import (  # noqa: F401 - re-exported
     ARTIFACT_SCHEMA,
     DEFAULT_ARTIFACT_ROOT,
@@ -37,8 +36,7 @@ from src.final.phoenix_contract import PhoenixSingleV3Contract
 logger = logging.getLogger(__name__)
 
 
-def _product_prefix(product_key: str) -> str:
-    return "PHOENIX_V3" if product_key == "phoenix_v3" else "BRC_V1"
+_ENV_PREFIX = {"phoenix_v3": "PHOENIX_V3"}
 
 
 @dataclass(frozen=True)
@@ -50,7 +48,7 @@ class ExpandedShadowSettings:
 
     @classmethod
     def from_env(cls, product_key: str) -> "ExpandedShadowSettings":
-        prefix = _product_prefix(product_key)
+        prefix = _ENV_PREFIX[product_key]
         try:
             sample_rate = float(
                 app_settings.env_text(f"{prefix}_SHADOW_SAMPLE_RATE", "0")
@@ -109,7 +107,7 @@ def evaluate_expanded_shadow(
     *,
     product_key: str,
     market: EquityMarketTermStructure,
-    contract: PhoenixSingleV3Contract | BarrierReverseConvertibleV1Contract,
+    contract: PhoenixSingleV3Contract,
     reference_price: float,
     reference_standard_error: float,
     reference_latency_ms: float,

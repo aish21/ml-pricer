@@ -569,7 +569,7 @@ def test_research_calibration_identity_ignores_the_request_time(tmp_path):
     from datetime import timedelta
 
     from app.services.market_snapshot_store import (
-        list_research_market_snapshots,
+        get_market_snapshot_store_status,
         save_research_market_snapshot,
     )
 
@@ -594,7 +594,7 @@ def test_research_calibration_identity_ignores_the_request_time(tmp_path):
 
     assert first.market.term_structure_id != later.market.term_structure_id
     assert first.calibration["calibration_id"] == later.calibration["calibration_id"]
-    assert len(list_research_market_snapshots(db_path=database)) == 1
+    assert get_market_snapshot_store_status(db_path=database)["snapshot_count"] == 1
 
 
 def test_research_service_rejects_non_usd_or_type_mismatch():

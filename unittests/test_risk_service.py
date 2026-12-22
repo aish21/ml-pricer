@@ -6,23 +6,37 @@ import pytest
 from app.services.risk_service import (
     InvalidRiskInputError,
     apply_term_structure_shock,
-    calculate_phoenix_term_structure_risk,
+    calculate_phoenix_risk,
     normalize_risk_bumps,
     normalize_term_structure_shock,
-    run_phoenix_term_structure_scenario,
+    run_phoenix_scenario,
 )
-from src.final.data_generator import simulate_piecewise_gbm_paths
 from src.final.market import EquityMarketSegment, EquityMarketTermStructure
+from src.final.payoffs import CASHFLOW_COMPONENTS
+from src.final.phoenix_contract import PhoenixSingleV3Contract
 
 
-TERMS = {
-    "maturity_years": 1.0,
-    "autocall_barrier_frac": 1.05,
-    "coupon_barrier_frac": 0.7,
-    "coupon_rate": 0.08,
-    "knock_in_frac": 0.6,
-    "obs_count": 4,
-}
+def make_contract(**overrides) -> PhoenixSingleV3Contract:
+    values = {
+        "reference_level": 100.0,
+        "maturity_years": 1.0,
+        "observation_times_years": (0.25, 0.5, 0.75, 1.0),
+        "autocall_barrier_fracs": (1.05,) * 4,
+        "coupon_barrier_frac": 0.7,
+        "coupon_rate": 0.08,
+        "knock_in_frac": 0.6,
+        "prior_knock_in_breached": False,
+        "memory_coupon": False,
+    }
+    values.update(overrides)
+    return PhoenixSingleV3Contract(**values)
+
+
+def ledger_of(values: np.ndarray) -> dict[str, np.ndarray]:
+    """A ledger whose discounted payoff is ``values``."""
+    ledger = {name: np.zeros_like(values) for name in CASHFLOW_COMPONENTS}
+    ledger["coupon_pv"] = values
+    return ledger
 
 
 def make_market() -> EquityMarketTermStructure:
@@ -111,25 +125,24 @@ def test_shock_normalization_rejects_unknown_fields_and_zero_bucket():
 def test_scenario_freezes_contract_reference_spot_and_is_reproducible(monkeypatch):
     calls = []
 
-    def fake_pathwise_payoffs(*, params, market, n_paths, **kwargs):
-        calls.append((params["S0"], market.spot))
-        return np.full(n_paths, market.spot / params["S0"])
+    def fake_ledger(contract, market, time_grid, shocks):
+        calls.append((contract.reference_level, market.spot))
+        return ledger_of(
+            np.full(shocks.shape[0], market.spot / contract.reference_level)
+        )
 
-    monkeypatch.setattr(
-        "app.services.risk_service.phoenix_piecewise_discounted_payoffs",
-        fake_pathwise_payoffs,
-    )
-    first = run_phoenix_term_structure_scenario(
+    monkeypatch.setattr("app.services.risk_service.phoenix_ledger", fake_ledger)
+    first = run_phoenix_scenario(
         market=make_market(),
-        terms=TERMS,
+        contract=make_contract(),
         shock={"spot_pct": 10},
         n_paths=8,
         seed=7,
         market_calibration={"calibration_id": "sha256:test"},
     )
-    second = run_phoenix_term_structure_scenario(
+    second = run_phoenix_scenario(
         market=make_market(),
-        terms=TERMS,
+        contract=make_contract(),
         shock={"spot_pct": 10},
         n_paths=8,
         seed=7,
@@ -146,7 +159,7 @@ def test_scenario_freezes_contract_reference_spot_and_is_reproducible(monkeypatc
 
 
 def test_risk_finite_differences_have_explicit_units_and_paired_noise(monkeypatch):
-    def analytical_payoffs(*, market, n_paths, standard_normal_shocks, **kwargs):
+    def analytical_ledger(contract, market, time_grid, shocks):
         segment = market.segments[0]
         deterministic = (
             market.spot**2
@@ -154,14 +167,11 @@ def test_risk_finite_differences_have_explicit_units_and_paired_noise(monkeypatc
             + 5.0 * segment.risk_free_rate
             + 7.0 * segment.dividend_yield
         )
-        return deterministic + standard_normal_shocks[:, 0] * 0.1
+        return ledger_of(deterministic + shocks[:, 0] * 0.1)
 
-    monkeypatch.setattr(
-        "app.services.risk_service.phoenix_piecewise_discounted_payoffs",
-        analytical_payoffs,
-    )
-    result = calculate_phoenix_term_structure_risk(
-        market=make_market(), terms=TERMS, n_paths=32, seed=11
+    monkeypatch.setattr("app.services.risk_service.phoenix_ledger", analytical_ledger)
+    result = calculate_phoenix_risk(
+        market=make_market(), contract=make_contract(), n_paths=32, seed=11
     )
 
     sensitivities = result["sensitivities"]
@@ -178,9 +188,9 @@ def test_risk_finite_differences_have_explicit_units_and_paired_noise(monkeypatc
 
 def test_risk_rejects_bump_that_makes_market_invalid():
     with pytest.raises(InvalidRiskInputError, match="invalid"):
-        calculate_phoenix_term_structure_risk(
+        calculate_phoenix_risk(
             market=make_market(),
-            terms=TERMS,
+            contract=make_contract(),
             n_paths=8,
             bumps={"volatility_absolute": 0.2},
         )
@@ -192,26 +202,34 @@ def test_risk_bump_normalization_is_bounded_and_uses_defaults():
         normalize_risk_bumps({"spot_relative": 0.0})
 
 
-def test_explicit_standard_normal_shocks_are_reused_and_validated():
+def test_scenario_and_risk_value_the_seasoned_contract_state():
     market = make_market()
-    shocks = np.zeros((3, 4))
-    first = simulate_piecewise_gbm_paths(
-        market, T=1.0, n_steps=4, n_paths=3, standard_normal_shocks=shocks
+    protected = make_contract(reference_level=110.0)
+    breached = make_contract(reference_level=110.0, prior_knock_in_breached=True)
+    kwargs = {"market": market, "n_paths": 400, "seed": 3}
+
+    protected_scenario = run_phoenix_scenario(
+        contract=protected, shock={"spot_pct": -10}, **kwargs
     )
-    second = simulate_piecewise_gbm_paths(
-        market,
-        T=1.0,
-        n_steps=4,
-        n_paths=3,
-        seed=999,
-        standard_normal_shocks=shocks,
+    breached_scenario = run_phoenix_scenario(
+        contract=breached, shock={"spot_pct": -10}, **kwargs
     )
-    assert np.array_equal(first, second)
-    with pytest.raises(ValueError, match="shape"):
-        simulate_piecewise_gbm_paths(
-            market,
-            T=1.0,
-            n_steps=4,
-            n_paths=3,
-            standard_normal_shocks=np.zeros((2, 4)),
-        )
+    protected_risk = calculate_phoenix_risk(contract=protected, **kwargs)
+    breached_risk = calculate_phoenix_risk(contract=breached, **kwargs)
+
+    # A knock-in already breached exposes the holder to the full downside, so
+    # the same market and paths value the note lower and more spot-sensitive.
+    assert (
+        breached_scenario["base_valuation"]["price"]
+        < protected_scenario["base_valuation"]["price"]
+    )
+    assert breached_scenario["contract"]["prior_knock_in_breached"] is True
+    assert (
+        breached_risk["base_valuation"]["price"]
+        < protected_risk["base_valuation"]["price"]
+    )
+    assert (
+        breached_risk["sensitivities"]["delta"]["value"]
+        > protected_risk["sensitivities"]["delta"]["value"]
+    )
+    assert breached_risk["provenance"]["contract_id"] == breached.contract_id

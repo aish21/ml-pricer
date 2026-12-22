@@ -14,8 +14,6 @@ from yfinance.exceptions import (
     YFTzMissingError,
 )
 
-from src.final.market import EquityMarketSnapshot
-
 
 from app.services.market_data_common import (  # noqa: F401 - re-exported
     LiveMarketDataError,
@@ -25,7 +23,6 @@ from app.services.market_data_common import (  # noqa: F401 - re-exported
     MarketDataRateLimitError,
     MarketDataRequestError,
     MarketDataStaleError,
-    MarketDataTypeMismatchError,
     MarketDataUpstreamError,
     TTLCache,
     call_with_retries,
@@ -144,43 +141,6 @@ class LiveEquityQuote:
 class QuoteFetchResult:
     quote: LiveEquityQuote
     cache_hit: bool
-
-
-@dataclass(frozen=True)
-class LiveSnapshotResult:
-    snapshot: EquityMarketSnapshot
-    quote: LiveEquityQuote
-    cache_hit: bool
-    quote_age_seconds: float
-
-    def metadata(self) -> dict[str, Any]:
-        return {
-            "provider": self.quote.provider_name,
-            "research_only": True,
-            "cache_hit": self.cache_hit,
-            "quote_age_seconds": self.quote_age_seconds,
-            "bar_interval": self.quote.bar_interval,
-            "data_delay_seconds": self.quote.data_delay_seconds,
-            "exchange": self.quote.exchange,
-            "mic_code": self.quote.mic_code,
-            "instrument_type": self.quote.instrument_type,
-            "input_sources": {
-                "spot": self.quote.provider_name,
-                "currency": self.quote.provider_name,
-                "market_data_time": self.quote.provider_name,
-                "underlier_type": (
-                    self.quote.provider_name if self.quote.underlier_type else "request"
-                ),
-                "calendar": (
-                    self.quote.provider_name
-                    if self.quote.mic_code or self.quote.exchange
-                    else "application-default"
-                ),
-                "risk_free_rate": "request",
-                "dividend_yield": "request",
-                "volatility": "request",
-            },
-        }
 
 
 def _normalize_symbol(
@@ -437,54 +397,9 @@ class LiveMarketDataService:
             )
         return result, max(age_seconds, 0.0)
 
-    def get_snapshot(
-        self,
-        symbol: str,
-        underlier_type: str,
-        risk_free_rate: float,
-        dividend_yield: float,
-        volatility: float,
-        day_count: str = "ACT/365F",
-    ) -> LiveSnapshotResult:
-        valuation_time = self._valuation_time()
-        quote_result, age_seconds = self._get_quote_at(symbol, valuation_time)
-        quote = quote_result.quote
-        expected_type = underlier_type.strip().lower()
-        if quote.underlier_type and quote.underlier_type != expected_type:
-            raise MarketDataTypeMismatchError(
-                "provider instrument type does not match requested underlier_type"
-            )
-        calendar = quote.mic_code or quote.exchange or "WEEKDAYS"
-        snapshot = EquityMarketSnapshot(
-            symbol=quote.symbol,
-            underlier_type=expected_type,
-            currency=quote.currency,
-            valuation_time=valuation_time,
-            market_data_time=quote.market_data_time,
-            spot=quote.spot,
-            risk_free_rate=risk_free_rate,
-            dividend_yield=dividend_yield,
-            volatility=volatility,
-            calendar=calendar,
-            day_count=day_count,
-            source=f"{quote.provider_name}:1m-close+request-model-inputs",
-        )
-        return LiveSnapshotResult(
-            snapshot=snapshot,
-            quote=quote,
-            cache_hit=quote_result.cache_hit,
-            quote_age_seconds=age_seconds,
-        )
-
 
 _SERVICE: Optional[LiveMarketDataService] = None
 _SERVICE_LOCK = Lock()
-
-
-def clear_live_market_data_service() -> None:
-    global _SERVICE
-    with _SERVICE_LOCK:
-        _SERVICE = None
 
 
 def get_live_market_data_service() -> LiveMarketDataService:

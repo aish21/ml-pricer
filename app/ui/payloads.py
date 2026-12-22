@@ -25,10 +25,6 @@ class PricingConfiguration:
     manual_market: Mapping[str, Any] | None
     product_key: str = "phoenix"
 
-    @property
-    def is_seasoned(self) -> bool:
-        return self.trade_stage == "Seasoned trade"
-
 
 def even_observation_schedule(
     maturity_years: float,
@@ -91,29 +87,6 @@ def build_phoenix_terms(
     }
 
 
-def build_v2_contract(
-    *,
-    reference_level: float,
-    terms: Mapping[str, Any],
-    observation_times_years: tuple[float, ...],
-    prior_knock_in_breached: bool,
-) -> dict[str, Any]:
-    reference = float(reference_level)
-    if not math.isfinite(reference) or reference <= 0.0:
-        raise FrontendInputError("The contractual reference level must be positive.")
-    return {
-        "contract_version": "phoenix-single-v2",
-        "reference_level": reference,
-        "maturity_years": float(terms["maturity_years"]),
-        "observation_times_years": list(observation_times_years),
-        "autocall_barrier_frac": float(terms["autocall_barrier_frac"]),
-        "coupon_barrier_frac": float(terms["coupon_barrier_frac"]),
-        "coupon_rate": float(terms["coupon_rate"]),
-        "knock_in_frac": float(terms["knock_in_frac"]),
-        "prior_knock_in_breached": bool(prior_knock_in_breached),
-    }
-
-
 def stepped_autocall_schedule(
     *,
     initial_barrier_frac: float,
@@ -137,16 +110,21 @@ def stepped_autocall_schedule(
     return tuple(initial - index * step for index in range(count))
 
 
-def build_v3_contract(
+def build_contract(
     *,
     reference_level: float,
     terms: Mapping[str, Any],
     observation_times_years: tuple[float, ...],
-    autocall_barrier_fracs: tuple[float, ...],
-    prior_knock_in_breached: bool,
-    memory_coupon: bool,
-    unpaid_coupon_count: int,
+    prior_knock_in_breached: bool = False,
+    autocall_barrier_fracs: tuple[float, ...] | None = None,
+    memory_coupon: bool = False,
+    unpaid_coupon_count: int = 0,
 ) -> dict[str, Any]:
+    """The phoenix-single-v3 contract; a flat autocall barrier by default."""
+    if autocall_barrier_fracs is None:
+        autocall_barrier_fracs = (float(terms["autocall_barrier_frac"]),) * len(
+            observation_times_years
+        )
     reference = float(reference_level)
     if not math.isfinite(reference) or reference <= 0.0:
         raise FrontendInputError("The contractual reference level must be positive.")
@@ -181,40 +159,19 @@ def build_v3_contract(
     }
 
 
-def build_barrier_reverse_convertible_contract(
+def new_issue_contract(
+    terms: Mapping[str, Any],
     *,
-    reference_level: float,
-    maturity_years: float,
-    coupon_times_years: tuple[float, ...],
-    coupon_rate_per_period: float,
-    strike_frac: float,
-    knock_in_frac: float,
-    prior_knock_in_breached: bool,
+    spot: float,
 ) -> dict[str, Any]:
-    reference = float(reference_level)
-    strike = float(strike_frac)
-    knock_in = float(knock_in_frac)
-    if not math.isfinite(reference) or reference <= 0.0:
-        raise FrontendInputError("The contractual reference level must be positive.")
-    if not 0.0 < knock_in <= strike:
-        raise FrontendInputError(
-            "The knock-in barrier must be positive and no higher than the strike."
-        )
-    coupon_rate = float(coupon_rate_per_period)
-    if not 0.0 <= coupon_rate <= 1.0:
-        raise FrontendInputError(
-            "The coupon per payment date must be between 0% and 100%."
-        )
-    return {
-        "contract_version": "barrier-reverse-convertible-v1",
-        "reference_level": reference,
-        "maturity_years": float(maturity_years),
-        "coupon_times_years": list(coupon_times_years),
-        "coupon_rate_per_period": coupon_rate,
-        "strike_frac": strike,
-        "knock_in_frac": knock_in,
-        "prior_knock_in_breached": bool(prior_knock_in_breached),
-    }
+    """A note struck today: reference at spot, evenly spaced observations."""
+    return build_contract(
+        reference_level=spot,
+        terms=terms,
+        observation_times_years=even_observation_schedule(
+            float(terms["maturity_years"]), int(terms["obs_count"])
+        ),
+    )
 
 
 def build_flat_term_structure(

@@ -6,8 +6,7 @@ exhausting one container:
 
 * a per-client fixed-window rate limit on compute routes,
 * a process-wide cap on concurrent compute requests with a short wait queue,
-* a request-body size cap, and
-* feature flags that hide the demo and legacy surfaces unless enabled.
+* and a request-body size cap.
 
 Every request carries an ``X-Request-ID`` that is attached to its log records.
 """
@@ -24,7 +23,7 @@ import uuid
 from collections import OrderedDict
 from typing import Awaitable, Callable
 
-from fastapi import HTTPException, Request
+from fastapi import Request
 from fastapi.responses import JSONResponse, Response
 
 from app import settings
@@ -38,8 +37,7 @@ _request_id: contextvars.ContextVar[str] = contextvars.ContextVar(
 )
 
 # Paths that run Monte Carlo or call upstream market-data providers.
-_COMPUTE_PREFIXES = ("/api/v1/", "/bb/", "/price/")
-_COMPUTE_GET_PATHS = frozenset({"/api/v1/market-data/quote"})
+_COMPUTE_PREFIX = "/api/v2/"
 _UNTRACKED_PATHS = frozenset({"/health/live", "/health/metrics"})
 
 
@@ -75,10 +73,6 @@ def configure_logging() -> None:
     _logging_configured = True
 
 
-def current_request_id() -> str:
-    return _request_id.get()
-
-
 def _incoming_request_id(request: Request) -> str:
     supplied = request.headers.get(REQUEST_ID_HEADER, "")
     if _REQUEST_ID_PATTERN.fullmatch(supplied):
@@ -90,11 +84,7 @@ def _incoming_request_id(request: Request) -> str:
 
 
 def is_compute_request(method: str, path: str) -> bool:
-    if method == "GET":
-        return path in _COMPUTE_GET_PATHS
-    if method != "POST":
-        return False
-    return path.startswith(_COMPUTE_PREFIXES)
+    return method == "POST" and path.startswith(_COMPUTE_PREFIX)
 
 
 def client_key(request: Request) -> str:
@@ -191,8 +181,6 @@ def protection_status() -> dict[str, object]:
         "rate_limit_per_minute": settings.rate_limit_per_minute(),
         "max_concurrent_compute": settings.max_concurrent_compute(),
         "compute": compute_limiter.snapshot(),
-        "bb_terminal_enabled": settings.bb_terminal_enabled(),
-        "legacy_routes_enabled": settings.legacy_routes_enabled(),
     }
 
 
@@ -279,16 +267,3 @@ async def observe_request(
                 duration_ms,
             )
         _request_id.reset(token)
-
-
-# --- Feature flags ----------------------------------------------------------
-
-
-def require_bb_terminal() -> None:
-    if not settings.bb_terminal_enabled():
-        raise HTTPException(status_code=404, detail="Not Found")
-
-
-def require_legacy_routes() -> None:
-    if not settings.legacy_routes_enabled():
-        raise HTTPException(status_code=404, detail="Not Found")

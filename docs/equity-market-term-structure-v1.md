@@ -1,9 +1,8 @@
 # Equity market term structure v1
 
-`equity-market-term-structure-v1` is the Phase 5 market contract for the
-single-underlier Phoenix reference pricer. It replaces one flat `r`, `q`, and
-`sigma` with deterministic piecewise-constant segments while leaving the
-`phoenix-single-v1` payoff rules unchanged.
+`equity-market-term-structure-v1` is the market every pricing request carries.
+It describes rates, dividends and volatility as deterministic
+piecewise-constant segments rather than one flat `r`, `q` and `sigma`.
 
 The corresponding model version is `equity-gbm-piecewise-v1`.
 
@@ -63,18 +62,15 @@ This is still a deterministic-coefficient GBM. It is not local volatility,
 stochastic volatility, a smile model, or a full strike-dependent implied
 volatility surface.
 
-## Flat-model compatibility
+## Flat markets
 
-A single segment with constant values produces the same path distribution and
-discount factors as `equity-gbm-flat-v2` for the same seed and step count. This
-is tested as a compatibility invariant.
+A single segment is ordinary constant-coefficient GBM. The tests check that it
+reproduces the closed-form GBM path for the same shocks.
 
-The response includes equivalent maturity-average values in the legacy `r` and
-`sigma` parameter slots for summary and compatibility purposes. The actual path
-generation and discounting use the complete term structure included in
-`market_term_structure`.
+## Request
 
-## Full request
+Every `POST /api/v2/phoenix/*` request sends the market as `market`, beside
+the [contract](phoenix-contract.md):
 
 ```json
 {
@@ -102,24 +98,12 @@ generation and discounting use the complete term structure included in
     ],
     "calendar": "XNYS",
     "day_count": "ACT/365F",
-    "source": "manual-research-curve"
+    "source": "request"
   },
-  "terms": {
-    "maturity_years": 1.0,
-    "autocall_barrier_frac": 1.05,
-    "coupon_barrier_frac": 1.0,
-    "coupon_rate": 0.02,
-    "knock_in_frac": 0.7,
-    "obs_count": 6
-  },
-  "n_paths": 2000
+  "contract": { "contract_version": "phoenix-single-v3", "...": "..." },
+  "n_paths": 2000,
+  "seed": 42
 }
-```
-
-Send the request to:
-
-```text
-POST /api/v1/products/phoenix/price/term-structure
 ```
 
 ## Provenance and calibration boundary
@@ -128,12 +112,7 @@ The schema fingerprints all identity, timestamp, spot, segment, convention, and
 source fields into `term_structure_id`. This makes a pricing run attributable
 and reproducible.
 
-Phase 5 accepts a caller-supplied research term structure. Phase 6 can build the
-same immutable schema through the explicitly approximate, credential-free
-[`equity-research-market-v1`](equity-research-market-v1.md) contract. It uses
-separately attributed Treasury and option inputs while preserving the manual
-route for fully controlled experiments.
-
-Phase 7 consumes the same immutable curve for frozen-market scenarios and
-finite-difference sensitivities under
+A caller can send its own curve, or build one with the approximate,
+credential-free [research market builder](equity-research-market-v1.md). Risk
+runs freeze the same curve for scenarios and sensitivities under
 [`equity-risk-analytics-v1`](equity-risk-analytics-v1.md).

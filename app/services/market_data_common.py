@@ -42,10 +42,6 @@ class MarketDataStaleError(LiveMarketDataError):
     pass
 
 
-class MarketDataTypeMismatchError(LiveMarketDataError):
-    pass
-
-
 class MarketDataRequestError(LiveMarketDataError):
     pass
 

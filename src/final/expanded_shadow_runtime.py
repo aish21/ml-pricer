@@ -19,7 +19,6 @@ from typing import Any, Mapping
 
 import numpy as np
 
-from src.final.barrier_reverse_convertible import BarrierReverseConvertibleV1Contract
 from src.final.market import EquityMarketTermStructure
 from src.final.phoenix_contract import PhoenixSingleV3Contract
 
@@ -29,7 +28,6 @@ REGISTRY_SCHEMA = "expanded-shadow-registry-v2"
 DEFAULT_ARTIFACT_ROOT = REPO_ROOT / "final" / "shadow_artifacts"
 SUPPORTED_PRODUCTS = {
     "phoenix_v3": "phoenix-single-v3",
-    "barrier_reverse_convertible": "barrier-reverse-convertible-v1",
 }
 # One entry per artifact directory; a changed file replaces only its own entry.
 _CACHE: dict[tuple[Any, ...], "SafeTreeModel"] = {}
@@ -315,7 +313,7 @@ def _is_linear(values: tuple[float, ...]) -> bool:
 def shadow_features(
     product_key: str,
     market: EquityMarketTermStructure,
-    contract: PhoenixSingleV3Contract | BarrierReverseConvertibleV1Contract,
+    contract: PhoenixSingleV3Contract,
 ) -> dict[str, float]:
     if market.currency != "USD" or market.underlier_type not in {
         "equity",
@@ -332,60 +330,36 @@ def shadow_features(
         "volatility": equivalent["volatility"],
         "maturity_years": contract.maturity_years,
     }
-    if product_key == "phoenix_v3":
-        if not isinstance(contract, PhoenixSingleV3Contract):
-            raise ExpandedShadowDomainError("contract type does not match Phoenix v3")
-        if not _is_even_schedule(
-            contract.observation_times_years, contract.maturity_years
-        ):
-            raise ExpandedShadowDomainError("model requires evenly spaced observations")
-        if not _is_linear(contract.autocall_barrier_fracs):
-            raise ExpandedShadowDomainError(
-                "model requires a linear autocall step-down"
-            )
-        first, final = (
-            contract.autocall_barrier_fracs[0],
-            contract.autocall_barrier_fracs[-1],
-        )
-        return {
-            **common,
-            "first_autocall_barrier_frac": first,
-            "final_autocall_barrier_frac": final,
-            "coupon_barrier_frac": contract.coupon_barrier_frac,
-            "coupon_rate": contract.coupon_rate,
-            "knock_in_frac": contract.knock_in_frac,
-            "observation_count": float(len(contract.observation_times_years)),
-            "memory_coupon": float(contract.memory_coupon),
-            "unpaid_coupon_count": float(contract.unpaid_coupon_count),
-            "prior_knock_in_breached": float(contract.prior_knock_in_breached),
-            "spot_minus_first_autocall": spot_ratio - first,
-            "spot_minus_final_autocall": spot_ratio - final,
-            "spot_minus_coupon_barrier": spot_ratio - contract.coupon_barrier_frac,
-            "spot_minus_knock_in": spot_ratio - contract.knock_in_frac,
-            "autocall_stepdown": first - final,
-            "coupon_including_unpaid": contract.coupon_rate
-            * (1 + contract.unpaid_coupon_count),
-        }
-    if not isinstance(contract, BarrierReverseConvertibleV1Contract):
-        raise ExpandedShadowDomainError(
-            "contract type does not match reverse convertible"
-        )
-    if not _is_even_schedule(contract.coupon_times_years, contract.maturity_years):
-        raise ExpandedShadowDomainError(
-            "model requires evenly spaced coupon observations"
-        )
-    count = len(contract.coupon_times_years)
+    if product_key not in SUPPORTED_PRODUCTS:
+        raise ExpandedShadowDomainError(f"no shadow model for {product_key}")
+    if not isinstance(contract, PhoenixSingleV3Contract):
+        raise ExpandedShadowDomainError("contract type does not match Phoenix v3")
+    if not _is_even_schedule(contract.observation_times_years, contract.maturity_years):
+        raise ExpandedShadowDomainError("model requires evenly spaced observations")
+    if not _is_linear(contract.autocall_barrier_fracs):
+        raise ExpandedShadowDomainError("model requires a linear autocall step-down")
+    first, final = (
+        contract.autocall_barrier_fracs[0],
+        contract.autocall_barrier_fracs[-1],
+    )
     return {
         **common,
-        "coupon_rate_per_period": contract.coupon_rate_per_period,
-        "strike_frac": contract.strike_frac,
+        "first_autocall_barrier_frac": first,
+        "final_autocall_barrier_frac": final,
+        "coupon_barrier_frac": contract.coupon_barrier_frac,
+        "coupon_rate": contract.coupon_rate,
         "knock_in_frac": contract.knock_in_frac,
-        "coupon_count": float(count),
+        "observation_count": float(len(contract.observation_times_years)),
+        "memory_coupon": float(contract.memory_coupon),
+        "unpaid_coupon_count": float(contract.unpaid_coupon_count),
         "prior_knock_in_breached": float(contract.prior_knock_in_breached),
-        "spot_minus_strike": spot_ratio - contract.strike_frac,
+        "spot_minus_first_autocall": spot_ratio - first,
+        "spot_minus_final_autocall": spot_ratio - final,
+        "spot_minus_coupon_barrier": spot_ratio - contract.coupon_barrier_frac,
         "spot_minus_knock_in": spot_ratio - contract.knock_in_frac,
-        "strike_minus_knock_in": contract.strike_frac - contract.knock_in_frac,
-        "total_coupon_rate": contract.coupon_rate_per_period * count,
+        "autocall_stepdown": first - final,
+        "coupon_including_unpaid": contract.coupon_rate
+        * (1 + contract.unpaid_coupon_count),
     }
 
 

@@ -81,25 +81,6 @@ class MlPricerApi:
             return False
         return body.get("status") in {"ready", "online", "success"}
 
-    def ml_evidence(
-        self,
-        *,
-        monitoring_limit: int = 5_000,
-        series_limit: int = 250,
-    ) -> dict[str, Any]:
-        bounded_monitoring = max(1, min(int(monitoring_limit), 100_000))
-        bounded_series = max(1, min(int(series_limit), 5_000))
-        body = self._request(
-            "GET",
-            (
-                "/api/v1/surrogate-shadow/evidence"
-                f"?monitoring_limit={bounded_monitoring}"
-                f"&series_limit={bounded_series}"
-            ),
-            timeout_seconds=30,
-        )
-        return dict(body["evidence"])
-
     def build_research_market(
         self,
         *,
@@ -124,7 +105,7 @@ class MlPricerApi:
     ) -> dict[str, Any]:
         body = self._request(
             "POST",
-            "/api/v1/market-data/research-term-structure",
+            "/api/v2/market-data/research-term-structure",
             payload={
                 "market": {
                     "symbol": symbol,
@@ -140,108 +121,51 @@ class MlPricerApi:
             "snapshot": dict(body.get("market_snapshot") or {}),
         }
 
+    def _post_phoenix(
+        self,
+        operation: str,
+        *,
+        market: Mapping[str, Any],
+        contract: Mapping[str, Any],
+        **fields: Any,
+    ) -> dict[str, Any]:
+        return self._request(
+            "POST",
+            f"/api/v2/phoenix/{operation}",
+            payload={"market": dict(market), "contract": dict(contract), **fields},
+        )
+
     def price(
         self,
         *,
         market: Mapping[str, Any],
-        terms: Mapping[str, Any],
-        contract: Mapping[str, Any] | None,
+        contract: Mapping[str, Any],
         n_paths: int,
+        seed: int,
     ) -> dict[str, Any]:
-        if contract is None:
-            path = "/api/v1/products/phoenix/price/term-structure"
-            payload = {
-                "market": dict(market),
-                "terms": dict(terms),
-                "n_paths": n_paths,
-            }
-        else:
-            version = str(contract.get("contract_version", ""))
-            path = (
-                "/api/v1/products/phoenix/price/richer/term-structure"
-                if version == "phoenix-single-v3"
-                else "/api/v1/products/phoenix/price/seasoned/term-structure"
-            )
-            payload = {
-                "market": dict(market),
-                "contract": dict(contract),
-                "n_paths": n_paths,
-            }
-        return dict(self._request("POST", path, payload=payload)["result"])
+        body = self._post_phoenix(
+            "price", market=market, contract=contract, n_paths=n_paths, seed=seed
+        )
+        return dict(body["result"])
 
     def diagnostics(
         self,
         *,
         market: Mapping[str, Any],
-        terms: Mapping[str, Any],
-        contract: Mapping[str, Any] | None,
-        n_paths: int,
-        seed: int,
-        spot_shocks_pct: list[float],
-        volatility_shocks_abs: list[float],
-    ) -> dict[str, Any]:
-        common = {
-            "market": dict(market),
-            "n_paths": min(int(n_paths), 5_000),
-            "seed": int(seed),
-            "spot_shocks_pct": spot_shocks_pct,
-            "volatility_shocks_abs": volatility_shocks_abs,
-        }
-        if contract is None:
-            path = "/api/v1/products/phoenix/diagnostics/term-structure"
-            payload = {**common, "terms": dict(terms)}
-        else:
-            version = str(contract.get("contract_version", ""))
-            path = (
-                "/api/v1/products/phoenix/diagnostics/richer/term-structure"
-                if version == "phoenix-single-v3"
-                else "/api/v1/products/phoenix/diagnostics/seasoned/term-structure"
-            )
-            payload = {**common, "contract": dict(contract)}
-        return dict(self._request("POST", path, payload=payload)["diagnostics"])
-
-    def price_barrier_reverse_convertible(
-        self,
-        *,
-        market: Mapping[str, Any],
-        contract: Mapping[str, Any],
-        n_paths: int,
-    ) -> dict[str, Any]:
-        body = self._request(
-            "POST",
-            "/api/v1/products/barrier-reverse-convertible/price/term-structure",
-            payload={
-                "market": dict(market),
-                "contract": dict(contract),
-                "n_paths": n_paths,
-            },
-        )
-        return dict(body["result"])
-
-    def barrier_reverse_convertible_diagnostics(
-        self,
-        *,
-        market: Mapping[str, Any],
         contract: Mapping[str, Any],
         n_paths: int,
         seed: int,
         spot_shocks_pct: list[float],
         volatility_shocks_abs: list[float],
     ) -> dict[str, Any]:
-        body = self._request(
-            "POST",
-            (
-                "/api/v1/products/barrier-reverse-convertible/"
-                "diagnostics/term-structure"
-            ),
-            payload={
-                "market": dict(market),
-                "contract": dict(contract),
-                "n_paths": min(int(n_paths), 5_000),
-                "seed": int(seed),
-                "spot_shocks_pct": spot_shocks_pct,
-                "volatility_shocks_abs": volatility_shocks_abs,
-            },
+        body = self._post_phoenix(
+            "diagnostics",
+            market=market,
+            contract=contract,
+            n_paths=min(int(n_paths), 5_000),
+            seed=int(seed),
+            spot_shocks_pct=spot_shocks_pct,
+            volatility_shocks_abs=volatility_shocks_abs,
         )
         return dict(body["diagnostics"])
 
@@ -249,21 +173,18 @@ class MlPricerApi:
         self,
         *,
         market: Mapping[str, Any],
-        terms: Mapping[str, Any],
+        contract: Mapping[str, Any],
         shock: Mapping[str, Any],
         n_paths: int,
         seed: int,
     ) -> dict[str, Any]:
-        body = self._request(
-            "POST",
-            "/api/v1/products/phoenix/scenario/term-structure",
-            payload={
-                "market": dict(market),
-                "terms": dict(terms),
-                "shock": dict(shock),
-                "n_paths": n_paths,
-                "seed": seed,
-            },
+        body = self._post_phoenix(
+            "scenario",
+            market=market,
+            contract=contract,
+            shock=dict(shock),
+            n_paths=n_paths,
+            seed=seed,
         )
         return dict(body["result"])
 
@@ -271,20 +192,17 @@ class MlPricerApi:
         self,
         *,
         market: Mapping[str, Any],
-        terms: Mapping[str, Any],
+        contract: Mapping[str, Any],
         bumps: Mapping[str, Any],
         n_paths: int,
         seed: int,
     ) -> dict[str, Any]:
-        body = self._request(
-            "POST",
-            "/api/v1/products/phoenix/risk/term-structure",
-            payload={
-                "market": dict(market),
-                "terms": dict(terms),
-                "bumps": dict(bumps),
-                "n_paths": n_paths,
-                "seed": seed,
-            },
+        body = self._post_phoenix(
+            "risk",
+            market=market,
+            contract=contract,
+            bumps=dict(bumps),
+            n_paths=n_paths,
+            seed=seed,
         )
         return dict(body["result"])

@@ -6,11 +6,7 @@ from app.services.expanded_shadow_service import (
     evaluate_expanded_shadow,
     get_expanded_shadow_status,
 )
-from app.services.pricing_service import (
-    price_barrier_reverse_convertible_with_term_structure,
-    price_phoenix_v3_with_term_structure,
-)
-from src.final.barrier_reverse_convertible import BarrierReverseConvertibleV1Contract
+from app.services.pricing_service import price_phoenix
 from src.final.market import EquityMarketSegment, EquityMarketTermStructure
 from src.final.phoenix_contract import PhoenixSingleV3Contract
 
@@ -46,18 +42,6 @@ def phoenix_contract(*, schedule=(0.25, 0.5, 0.75, 1.0)):
     )
 
 
-def brc_contract():
-    return BarrierReverseConvertibleV1Contract(
-        reference_level=100.0,
-        maturity_years=1.0,
-        coupon_times_years=(0.25, 0.5, 0.75, 1.0),
-        coupon_rate_per_period=0.02,
-        strike_frac=1.0,
-        knock_in_frac=0.65,
-        prior_knock_in_breached=False,
-    )
-
-
 def evaluate(product_key, contract, market=None, **kwargs):
     return evaluate_expanded_shadow(
         product_key=product_key,
@@ -75,7 +59,7 @@ def test_pinned_artifacts_validate_but_start_disabled():
     status = get_expanded_shadow_status()
 
     assert status["automatic_promotion_permitted"] is False
-    assert set(status["products"]) == {"phoenix_v3", "barrier_reverse_convertible"}
+    assert set(status["products"]) == {"phoenix_v3"}
     assert all(item["artifact_available"] for item in status["products"].values())
     assert all(item["enabled"] is False for item in status["products"].values())
     assert all(
@@ -83,15 +67,8 @@ def test_pinned_artifacts_validate_but_start_disabled():
     )
 
 
-@pytest.mark.parametrize(
-    ("product_key", "contract"),
-    [
-        ("phoenix_v3", phoenix_contract()),
-        ("barrier_reverse_convertible", brc_contract()),
-    ],
-)
-def test_safe_tree_runtime_evaluates_both_pinned_models(product_key, contract):
-    result = evaluate(product_key, contract)
+def test_safe_tree_runtime_evaluates_the_pinned_model():
+    result = evaluate("phoenix_v3", phoenix_contract())
 
     assert result["status"] == "success"
     assert result["mode"] == "shadow-only"
@@ -176,39 +153,15 @@ def test_disabled_and_unsampled_controls_are_distinct(monkeypatch):
     assert unsampled["status"] == "not_sampled"
 
 
-@pytest.mark.parametrize(
-    ("product_key", "enabled_env", "price_function", "contract"),
-    [
-        (
-            "phoenix_v3",
-            "PHOENIX_V3_SHADOW_ENABLED",
-            price_phoenix_v3_with_term_structure,
-            phoenix_contract(),
-        ),
-        (
-            "barrier_reverse_convertible",
-            "BRC_V1_SHADOW_ENABLED",
-            price_barrier_reverse_convertible_with_term_structure,
-            brc_contract(),
-        ),
-    ],
-)
-def test_pricing_integration_keeps_monte_carlo_authoritative(
-    monkeypatch, product_key, enabled_env, price_function, contract
-):
-    monkeypatch.setenv(enabled_env, "true")
-    sample_env = (
-        "PHOENIX_V3_SHADOW_SAMPLE_RATE"
-        if product_key == "phoenix_v3"
-        else "BRC_V1_SHADOW_SAMPLE_RATE"
-    )
-    monkeypatch.setenv(sample_env, "1")
+def test_pricing_integration_keeps_monte_carlo_authoritative(monkeypatch):
+    monkeypatch.setenv("PHOENIX_V3_SHADOW_ENABLED", "true")
+    monkeypatch.setenv("PHOENIX_V3_SHADOW_SAMPLE_RATE", "1")
 
-    result = price_function(make_market(), contract, n_paths=100)
+    result = price_phoenix(make_market(), phoenix_contract(), n_paths=100)
 
     assert result["surrogate_shadow"]["status"] == "success"
     assert result["surrogate_shadow"]["used_for_price"] is False
-    assert result["price"] == result["mc_price"]
+    assert result["price"] == result["reference"]["price"]
     assert result["pricing_method"] == "monte_carlo_reference"
 
 

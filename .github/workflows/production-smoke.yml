@@ -68,10 +68,10 @@ jobs:
           assert metrics["status"] == "ok"
           assert metrics["operations"]["version"] == "operations-monitoring-v1"
 
-          status, body = fetch(f"{backend}/api/v1/products")
-          products = json.loads(body)
+          status, body = fetch(f"{backend}/api/v2/phoenix/shadow/status")
+          shadow = json.loads(body)
           assert status == 200
-          assert products["status"] == "success"
+          assert shadow["status"] == "success"
 
           status, body = fetch(frontend)
           assert status == 200

@@ -11,7 +11,7 @@ from app.services.expanded_shadow_service import (
     evaluate_expanded_shadow,
     get_expanded_shadow_status,
 )
-from app.services.pricing_service import price_phoenix_v3_with_term_structure
+from app.services.pricing_service import price_phoenix
 from app.services.shadow_runtime import (
     BackgroundTelemetryWriter,
     ShadowTimeoutError,
@@ -35,7 +35,7 @@ def _count_artifact_loads(monkeypatch):
     return calls
 
 
-def test_both_products_stay_cached_across_status_calls(monkeypatch):
+def test_the_pinned_artifact_stays_cached_across_status_calls(monkeypatch):
     with artifact_runtime._CACHE_LOCK:
         artifact_runtime._CACHE.clear()
     loads = _count_artifact_loads(monkeypatch)
@@ -48,7 +48,7 @@ def test_both_products_stay_cached_across_status_calls(monkeypatch):
     assert loads_after_first > 0
     assert len(loads) == loads_after_first, "status reloaded a cached artifact"
     assert second == first
-    assert len(artifact_runtime._CACHE) == 2
+    assert len(artifact_runtime._CACHE) == 1
 
 
 def test_unsampled_requests_never_load_the_artifact(monkeypatch):
@@ -162,9 +162,7 @@ def test_pricing_queues_telemetry_instead_of_writing_inline(monkeypatch, tmp_pat
         "app.services.shadow_runtime.telemetry_writer.submit", capture, raising=True
     )
 
-    result = price_phoenix_v3_with_term_structure(
-        make_market(), phoenix_contract(), n_paths=100
-    )
+    result = price_phoenix(make_market(), phoenix_contract(), n_paths=100)
 
     assert result["surrogate_shadow"]["telemetry_status"] == "queued"
     assert not database.exists(), "telemetry was written on the request path"
@@ -179,9 +177,7 @@ def test_disabled_telemetry_is_reported_without_queueing(monkeypatch):
     monkeypatch.setenv("PHOENIX_V3_SHADOW_SAMPLE_RATE", "1")
     monkeypatch.delenv("EXPANDED_SURROGATE_TELEMETRY_ENABLED", raising=False)
 
-    result = price_phoenix_v3_with_term_structure(
-        make_market(), phoenix_contract(), n_paths=100
-    )
+    result = price_phoenix(make_market(), phoenix_contract(), n_paths=100)
 
     assert result["surrogate_shadow"]["telemetry_status"] == "disabled"
 
