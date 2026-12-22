@@ -281,40 +281,57 @@ def test_fast_engine_agrees_with_high_precision_reference(case_id):
     assert abs(fast["price"] - case["price"]) <= tolerance
 
 
-# Chosen by a pilot on seeds 10,000 to 10,019 that looked only at batch counts
-# (median 4), so the stopping rule decides every run. Fixed before any coverage
-# result was seen; never changed to make the test pass.
+# Both coverage scenarios price the stored ``coverage`` note. Each target was
+# chosen by a pilot on seeds disjoint from the test's that looked only at batch
+# counts, and fixed before any coverage result was seen; seeds and threshold
+# are never changed to make a test pass.
+COVERAGE_MIN_SHARE = 0.92
+# Pilot on seeds 10,000 to 10,019: every run took 4 batches.
 COVERAGE_SEEDS = range(400)
 COVERAGE_HALF_WIDTH = 0.001
-COVERAGE_MIN_SHARE = 0.92
+# Pilot on seeds 20,000 to 20,039: 22 runs took 3 batches and 18 took 4, so the
+# data-dependent stopping time itself is exercised.
+VARYING_STOP_SEEDS = range(400, 800)
+VARYING_STOP_HALF_WIDTH = 0.0011
 
 
-def test_stopping_rule_covers_the_true_price():
+def coverage_runs(seeds, half_width):
+    """Share of runs whose interval covers the reference, and their batch counts."""
     reference = REFERENCE["coverage"]
     contract, market = golden_contract_and_market(reference)
 
-    covered = 0
-    for seed in COVERAGE_SEEDS:
+    covered, batches = 0, []
+    for seed in seeds:
         result = price_phoenix_fast(
-            contract,
-            market,
-            seed=seed,
-            half_width=COVERAGE_HALF_WIDTH,
-            deadline_ms=None,
+            contract, market, seed=seed, half_width=half_width, deadline_ms=None
         )
         # A run stopped by the path cap would not test the stopping rule.
         assert result["stopped_by"] == "target"
         error = abs(result["price"] - reference["price"])
         covered += error <= result["achieved_half_width"]
+        batches.append(result["batches"])
 
-    trials = len(COVERAGE_SEEDS)
+    trials = len(seeds)
     share = covered / trials
     low, high = wilson_interval(covered, trials)
     print(
-        f"coverage {covered}/{trials} = {share:.4f}, "
+        f"coverage at +/-{half_width}: {covered}/{trials} = {share:.4f}, "
         f"Wilson 95% interval ({low:.4f}, {high:.4f})"
     )
+    return share, batches
+
+
+def test_stopping_rule_covers_the_true_price():
+    share, _ = coverage_runs(COVERAGE_SEEDS, COVERAGE_HALF_WIDTH)
+
     assert share >= COVERAGE_MIN_SHARE
+
+
+def test_stopping_rule_covers_when_stop_times_vary():
+    share, batches = coverage_runs(VARYING_STOP_SEEDS, VARYING_STOP_HALF_WIDTH)
+
+    assert share >= COVERAGE_MIN_SHARE
+    assert len(set(batches)) >= 2
 
 
 FAST_GOLDEN = Path(__file__).parent / "golden" / "phoenix-fast-mc-v1.json"
