@@ -1,5 +1,11 @@
+import json
+import math
+from statistics import NormalDist
+
 import numpy as np
 import pytest
+
+from benchmarks.reference_values import DEFAULT_OUT, pool_chunks
 
 from src.final import fast_engine
 from src.final.fast_engine import (
@@ -220,3 +226,52 @@ def test_variance_reduction_flags_are_unbiased(
 
     tolerance = 2.5 * np.hypot(baseline["standard_error"], result["standard_error"])
     assert abs(result["price"] - baseline["price"]) <= tolerance
+
+
+def test_pooled_chunks_equal_one_variance_over_all_samples():
+    rng = np.random.default_rng(5)
+    first = rng.normal(1.0, 2.0, 500)
+    second = rng.normal(1.5, 3.0, 500)
+    samples = np.concatenate([first, second])
+
+    mean, standard_error = pool_chunks(
+        [first.mean(), second.mean()],
+        [first.var(ddof=1), second.var(ddof=1)],
+        500,
+    )
+
+    assert mean == pytest.approx(samples.mean(), rel=0, abs=1e-12)
+    expected = math.sqrt(samples.var(ddof=1) / samples.size)
+    assert standard_error == pytest.approx(expected, rel=1e-12)
+
+
+REFERENCE_CASES = [
+    case["case_id"]
+    for case in json.loads(DEFAULT_OUT.read_text(encoding="utf-8"))["cases"]
+    if case["case_id"] != "coverage"
+]
+AGREEMENT_PATHS = 500_000
+AGREEMENT_SEED = 2026
+AGREEMENT_Z = NormalDist().inv_cdf(1 - 0.05 / (2 * 4))
+
+
+@pytest.mark.parametrize("case_id", REFERENCE_CASES)
+def test_fast_engine_agrees_with_high_precision_reference(case_id):
+    (case,) = (
+        stored
+        for stored in json.loads(DEFAULT_OUT.read_text(encoding="utf-8"))["cases"]
+        if stored["case_id"] == case_id
+    )
+    contract, market = golden_contract_and_market(case)
+
+    fast = price_phoenix_fast(
+        contract,
+        market,
+        seed=AGREEMENT_SEED,
+        half_width=None,
+        deadline_ms=None,
+        max_paths=AGREEMENT_PATHS,
+    )
+
+    tolerance = AGREEMENT_Z * math.hypot(fast["standard_error"], case["standard_error"])
+    assert abs(fast["price"] - case["price"]) <= tolerance
