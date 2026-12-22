@@ -19,6 +19,20 @@ web/
   openapi.json     API schema exported from the backend, checked in
 ```
 
+## Price requests
+
+The form asks for an accuracy, not a path count: ±0.005, ±0.002 (the default),
+±0.001 or ±0.0005, the target 95% half-width. The app sends it as
+`accuracy: {half_width, deadline_ms: 1000}` with seed 42; the deadline is fixed
+and not shown. The price card shows the achieved half-width, the paths used and
+the time taken, and adds a note when the target was not met. Reproduce shows
+the request body exactly as sent. How the service meets the target is in
+[accuracy-budgeted pricing](accuracy-budgeted-pricing.md).
+
+Statistics and the detail tabs come from separate reference-engine runs on the
+same market and contract, keyed to the run on screen: diagnostics use
+`min(paths used, 5,000)` paths and the Risk tab `min(paths used, 10,000)`.
+
 ## Run locally
 
 With Docker, from the repository root:

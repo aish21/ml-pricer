@@ -24,8 +24,9 @@ of executable market quotes.
 **Partly.** A gradient-boosted tree model (LightGBM) trained on Monte Carlo
 prices passes its accuracy gates on a sealed audit, with an average error of
 about 0.6% of notional. That accuracy is worth only about 500–1,000 Monte Carlo
-paths, though, and the app's default 2,000-path price is significantly more
-accurate.
+paths, though, and the app's default price is far more accurate: it asks for a
+95% half-width of ±0.002, and on the saved market it used 12,288 paths to
+reach ±0.00074 in 26 ms.
 
 ![Error against time per price for the surrogate and two Monte Carlo estimators](docs/figures/surrogate-vs-monte-carlo.svg)
 
@@ -47,6 +48,10 @@ Prices are per unit notional, so an error of 0.0059 is 0.59% of notional. The
 speedups are ranges because the surrogate's accuracy falls between Monte Carlo
 at 500 and at 1,000 paths. The studies also covered a barrier reverse
 convertible; the app now serves the Phoenix only.
+
+The 2,000-path default in the table and below was the production default when
+the studies ran. The app now prices to an accuracy target instead; see
+[accuracy-budgeted pricing](docs/accuracy-budgeted-pricing.md).
 
 What this means:
 
@@ -120,12 +125,18 @@ at today's spot) and a seasoned note (with its own reference level, remaining
 dates, knock-in history and missed coupons).
 
 Every price comes from deterministic Monte Carlo with a reported standard
-error and 95% confidence interval.
+error and 95% confidence interval. A request states either a path count or a
+target accuracy with a deadline; for a target, the service adds paths until it
+is met and reports the accuracy it achieved
+([accuracy-budgeted pricing](docs/accuracy-budgeted-pricing.md)).
 
 ## What the project includes
 
 - A FastAPI backend for pricing, scenarios, risk, diagnostics, and model
   evidence.
+- Accuracy-budgeted pricing: a streaming Monte Carlo engine with antithetic
+  paths and a control variate that stops at a target 95% half-width or a
+  deadline, benchmarked against the reference engine and checked for coverage.
 - A React web app that opens already priced on a saved market, shows each
   price with its 95% interval, path count and time taken, and charts its
   Greeks and diagnostics.
@@ -150,16 +161,18 @@ licensed production feed.
                  FastAPI
                     |
         Phoenix contract + frozen market
-                    |
-      deterministic Monte Carlo reference
-          |                     |
-    diagnostics/risk       ML shadow estimate
-                                |
-                         audit + telemetry
+           |                        |
+   accuracy target            path count
+           |                        |
+  fast adaptive Monte Carlo   Monte Carlo reference
+                               |                |
+                        diagnostics/risk   ML shadow estimate
+                                                |
+                                         audit + telemetry
 ```
 
-The ML estimate is observational. It does not change the served reference
-price.
+The ML estimate is observational. It runs only beside reference-engine prices
+and does not change the served price.
 
 ## Run locally with Docker
 
@@ -201,9 +214,10 @@ every run; the regeneration command is at the top of each lockfile.
 Run the checks:
 
 ```powershell
-python -m black --check app src unittests
-python -m ruff check app src unittests
+python -m black --check app src unittests benchmarks
+python -m ruff check app src unittests benchmarks
 python -m pytest -q
+python benchmarks/fast_engine.py --check 1.8
 ```
 
 Start the services without Docker:
@@ -225,7 +239,10 @@ The web app's layout, checks and deployment are in [Web app](docs/web-app.md).
 The deployed app can run surrogates in shadow mode: they price alongside Monte
 Carlo and their error and latency are recorded, but they never change the
 served price. Kill switches and sample rates default to off,
-`runtime_approved` is false, and promotion is a separate human decision.
+`runtime_approved` is false, and promotion is a separate human decision. The
+shadow runs only beside reference-engine prices, so accuracy requests, which
+the web app sends, report it as `disabled`; the evidence campaign is
+unaffected.
 
 The pinned package is the candidate from the earlier v2 experiment, which labelled flat markets on a coarse 64-step grid. Re-audited
 on the production teacher, it scores an MAE of 0.0147 with intervals that
@@ -283,7 +300,7 @@ settings are documented in [Market quotes](docs/market-quotes.md) and
 ## API
 
 ```text
-POST /api/v2/phoenix/price          Monte Carlo price with standard error
+POST /api/v2/phoenix/price          Monte Carlo price to a target accuracy or a path count
 POST /api/v2/phoenix/diagnostics    cashflows, convergence, spot/vol surface
 POST /api/v2/phoenix/scenario       paired shocked revaluation
 POST /api/v2/phoenix/risk           Delta, Gamma, Vega, Rho, dividend Rho
@@ -314,9 +331,11 @@ src/final/
   simulation.py               Time grid, shocks and piecewise GBM paths
   payoffs.py                  The Phoenix cashflow ledger
   reference_pricer.py         The Monte Carlo reference price
+  fast_engine.py              Streaming Monte Carlo that prices to a target accuracy
   expanded_shadow_runtime.py  Verifies and evaluates pinned shadow artifacts
-  evaluation_stats.py         Bootstrap intervals for evaluation gates
+  evaluation_stats.py         Bootstrap and Wilson intervals for evaluation gates
 
+benchmarks/                   Fast-engine speed benchmark and CI gate; reference-value script
 docs/                         Contract, market, risk and shadow specifications
 docs/figures/                 Figures generated from research reports
 requirements/                 Hash-checked lockfiles for the container images
@@ -330,6 +349,7 @@ Key specifications:
 - [Market term structure](docs/equity-market-term-structure-v1.md)
 - [Research market data](docs/equity-research-market-v1.md)
 - [Risk analytics](docs/equity-risk-analytics-v1.md)
+- [Accuracy-budgeted pricing](docs/accuracy-budgeted-pricing.md)
 - [Web app](docs/web-app.md)
 - [Shadow surrogate](docs/shadow-surrogate.md)
 - [Research log](docs/research-log.md)

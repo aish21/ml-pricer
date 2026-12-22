@@ -65,7 +65,9 @@ POST /api/v2/phoenix/risk
 ```
 
 Each takes `market` (an `equity-market-term-structure-v1` curve), `contract`,
-`n_paths` and `seed`, plus the shock or bumps for scenario and risk. Because
+`n_paths` and `seed`, plus the shock or bumps for scenario and risk. A price
+request may send an `accuracy` target instead of `n_paths`
+([accuracy-budgeted pricing](accuracy-budgeted-pricing.md)). Because
 all four take the full contract, scenario and Greeks honour a seasoned note's
 reference level, knock-in history and memory balance.
 

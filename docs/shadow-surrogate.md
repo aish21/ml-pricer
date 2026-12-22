@@ -50,6 +50,13 @@ confidence interval, or diagnostics.
 
 ## Eligible requests
 
+The shadow runs only beside reference-engine prices, that is, price requests
+that send `n_paths` or neither field. Its telemetry compares against the
+reference engine's price, error and latency. A request with an accuracy target
+(see [accuracy-budgeted pricing](accuracy-budgeted-pricing.md)), which is what
+the web app sends, reports the shadow as `disabled`. The evidence campaign
+prices with the reference engine and is unaffected.
+
 The model covers USD equity-like underliers (`equity`, `etf`, or `index`)
 inside the numeric training ranges recorded in its manifest, with evenly spaced
 observations and a linear autocall step-down. Other valid contracts are fully
