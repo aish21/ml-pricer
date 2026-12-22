@@ -25,13 +25,6 @@ api = [
     "uvicorn[standard]==0.30.0",
     "yfinance==1.5.1",
 ]
-frontend = [
-    "pandas==2.2.2",
-    "plotly==5.19.0",
-    "pyarrow==21.0.0",
-    "requests==2.34.2",
-    "streamlit==1.59.0",
-]
 test = [
     "black==24.8.0",
     "build==1.2.1",

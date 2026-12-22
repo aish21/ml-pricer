@@ -45,6 +45,29 @@ jobs:
               raise RuntimeError(f"{url} did not become healthy: {last_error}")
 
 
+          def preflight(url, origin, *, attempts=6):
+              request = urllib.request.Request(
+                  url,
+                  method="OPTIONS",
+                  headers={
+                      "Origin": origin,
+                      "Access-Control-Request-Method": "POST",
+                      "Access-Control-Request-Headers": "content-type",
+                  },
+              )
+              allowed = None
+              for attempt in range(attempts):
+                  try:
+                      with urllib.request.urlopen(request, timeout=20) as response:
+                          allowed = response.headers.get("access-control-allow-origin")
+                  except Exception:
+                      allowed = None
+                  if allowed == origin:
+                      return allowed
+                  time.sleep(min(2 ** attempt, 15))
+              return allowed
+
+
           backend = os.environ["BACKEND_URL"].rstrip("/")
           frontend = os.environ["FRONTEND_URL"].rstrip("/")
 
@@ -75,6 +98,10 @@ jobs:
 
           status, body = fetch(frontend)
           assert status == 200
-          assert b"streamlit" in body.lower()
+          assert b'id="root"' in body
+
+          origin = frontend
+          allowed = preflight(f"{backend}/api/v2/phoenix/price", origin)
+          assert allowed == origin, f"CORS allow-origin {allowed!r} != {origin!r}"
           print("Production frontend and backend are healthy.")
           PY

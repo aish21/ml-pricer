@@ -93,3 +93,9 @@ Thumbs.db
 # Ignore large binary files
 *.npz
 *.keras
+
+# Web app
+web/node_modules
+web/dist
+web/test-results
+web/playwright-report

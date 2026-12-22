@@ -1,0 +1,114 @@
+/* A text link in looks; a button in behaviour, since it opens a dialog. */
+.trigger {
+  align-self: flex-start;
+  min-height: 24px; /* WCAG 2.5.8 target size */
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  font-size: 0.875rem;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.trigger:hover {
+  color: var(--color-accent-hover);
+}
+
+.dialog {
+  width: min(36rem, calc(100vw - 2 * var(--space-4)));
+  padding: var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.dialog::backdrop {
+  background: rgb(27 31 36 / 0.4);
+}
+
+.heading {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.text {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.values {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-2) var(--space-4);
+  margin: var(--space-5) 0 0;
+  font-size: 0.875rem;
+}
+
+.values dt {
+  color: var(--color-text-muted);
+}
+
+/* Ids are 64-character hashes: let them wrap anywhere rather than overflow. */
+.values dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+}
+
+.primary,
+.secondary {
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.primary {
+  background: var(--color-accent);
+  color: #ffffff;
+}
+
+.primary:hover {
+  border-color: var(--color-accent-hover);
+  background: var(--color-accent-hover);
+}
+
+.secondary {
+  border-color: var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.secondary:hover {
+  border-color: var(--color-text-muted);
+}
+
+@media (max-width: 480px) {
+  .dialog {
+    padding: var(--space-5) var(--space-4);
+  }
+
+  .values {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .values dd + dt {
+    margin-top: var(--space-3);
+  }
+}

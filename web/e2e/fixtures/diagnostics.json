@@ -1,0 +1,346 @@
+{
+  "status": "success",
+  "diagnostics": {
+    "diagnostic_id": "sha256:7ea4555a2ba10574582bbe502c98e9dad673acc6b2c3e5424c93f13838133e8e",
+    "base": {
+      "price": 0.9726850641899197,
+      "standard_error": 0.0018045973590112563,
+      "confidence_interval_low": 0.9691480533662576,
+      "confidence_interval_high": 0.9762220750135818,
+      "payoff_std": 0.08070404733531523
+    },
+    "convergence": [
+      {
+        "price": 0.9826859259538898,
+        "standard_error": 0.0061493992219359035,
+        "confidence_interval_low": 0.9706331034788954,
+        "confidence_interval_high": 0.9947387484288842,
+        "n_paths": 100,
+        "payoff_std": 0.061493992219359035
+      },
+      {
+        "price": 0.9753595579135329,
+        "standard_error": 0.004996168391444166,
+        "confidence_interval_low": 0.9655670678663023,
+        "confidence_interval_high": 0.9851520479607635,
+        "n_paths": 250,
+        "payoff_std": 0.07899635845351635
+      },
+      {
+        "price": 0.9764833934297197,
+        "standard_error": 0.003351488854029552,
+        "confidence_interval_low": 0.9699144752758218,
+        "confidence_interval_high": 0.9830523115836176,
+        "n_paths": 500,
+        "payoff_std": 0.07494156903442949
+      },
+      {
+        "price": 0.9747039546409099,
+        "standard_error": 0.0024548375084685347,
+        "confidence_interval_low": 0.9698924731243115,
+        "confidence_interval_high": 0.9795154361575082,
+        "n_paths": 1000,
+        "payoff_std": 0.07762877812373452
+      },
+      {
+        "price": 0.9726850641899197,
+        "standard_error": 0.0018045973590112563,
+        "confidence_interval_low": 0.9691480533662576,
+        "confidence_interval_high": 0.9762220750135818,
+        "n_paths": 2000,
+        "payoff_std": 0.08070404733531523
+      }
+    ],
+    "cashflows": {
+      "components": [
+        {
+          "component": "coupon_pv",
+          "expected_pv": 0.021020295550097344,
+          "standard_error": 0.0003530451630189439
+        },
+        {
+          "component": "autocall_principal_pv",
+          "expected_pv": 0.6070032442541495,
+          "standard_error": 0.010619499229367555
+        },
+        {
+          "component": "maturity_protected_pv",
+          "expected_pv": 0.30195586113213085,
+          "standard_error": 0.009924747560517538
+        },
+        {
+          "component": "maturity_downside_pv",
+          "expected_pv": 0.042705663253541915,
+          "standard_error": 0.003704138606673635
+        }
+      ],
+      "autocall_probability": 0.6205,
+      "downside_probability": 0.063,
+      "expected_coupon_count": 1.074,
+      "expected_coupon_amount": 0.021479999999999996,
+      "expected_unpaid_coupon_count_at_exit": 0
+    },
+    "surface": {
+      "spot_shocks_pct": [
+        -20,
+        -10,
+        0,
+        10,
+        20
+      ],
+      "volatility_shocks_abs": [
+        -0.05,
+        0,
+        0.05
+      ],
+      "cells": [
+        {
+          "spot_shock_pct": -20,
+          "volatility_shock_abs": -0.05,
+          "price": 0.8741433804603725,
+          "price_change": -0.09854168372954719,
+          "standard_error": 0.003037938746234913,
+          "spot": 585.239990234375
+        },
+        {
+          "spot_shock_pct": -10,
+          "volatility_shock_abs": -0.05,
+          "price": 0.9477995771692765,
+          "price_change": -0.024885487020643193,
+          "standard_error": 0.0017441373563913366,
+          "spot": 658.3949890136719
+        },
+        {
+          "spot_shock_pct": 0,
+          "volatility_shock_abs": -0.05,
+          "price": 0.9896620668952861,
+          "price_change": 0.016977002705366395,
+          "standard_error": 0.0008277702802677306,
+          "spot": 731.5499877929688
+        },
+        {
+          "spot_shock_pct": 10,
+          "volatility_shock_abs": -0.05,
+          "price": 1.007271421038423,
+          "price_change": 0.03458635684850331,
+          "standard_error": 0.00021951960085916003,
+          "spot": 804.7049865722657
+        },
+        {
+          "spot_shock_pct": 20,
+          "volatility_shock_abs": -0.05,
+          "price": 1.0087909697120199,
+          "price_change": 0.036105905522100135,
+          "standard_error": 0.00003800969557089592,
+          "spot": 877.8599853515625
+        },
+        {
+          "spot_shock_pct": -20,
+          "volatility_shock_abs": 0,
+          "price": 0.8337175576821537,
+          "price_change": -0.13896750650776601,
+          "standard_error": 0.003574971964250195,
+          "spot": 585.239990234375
+        },
+        {
+          "spot_shock_pct": -10,
+          "volatility_shock_abs": 0,
+          "price": 0.9189584044899225,
+          "price_change": -0.05372665969999724,
+          "standard_error": 0.002754430914691871,
+          "spot": 658.3949890136719
+        },
+        {
+          "spot_shock_pct": 0,
+          "volatility_shock_abs": 0,
+          "price": 0.9726850641899197,
+          "price_change": 0,
+          "standard_error": 0.0018045973590112563,
+          "spot": 731.5499877929688
+        },
+        {
+          "spot_shock_pct": 10,
+          "volatility_shock_abs": 0,
+          "price": 1.0009750960285964,
+          "price_change": 0.02829003183867662,
+          "standard_error": 0.0008143717473175436,
+          "spot": 804.7049865722657
+        },
+        {
+          "spot_shock_pct": 20,
+          "volatility_shock_abs": 0,
+          "price": 1.0082489926393323,
+          "price_change": 0.035563928449412585,
+          "standard_error": 0.00012783025155701166,
+          "spot": 877.8599853515625
+        },
+        {
+          "spot_shock_pct": -20,
+          "volatility_shock_abs": 0.05,
+          "price": 0.8045443324561843,
+          "price_change": -0.16814073173373545,
+          "standard_error": 0.003970292444675167,
+          "spot": 585.239990234375
+        },
+        {
+          "spot_shock_pct": -10,
+          "volatility_shock_abs": 0.05,
+          "price": 0.8903780579772267,
+          "price_change": -0.08230700621269305,
+          "standard_error": 0.003448437681030429,
+          "spot": 658.3949890136719
+        },
+        {
+          "spot_shock_pct": 0,
+          "volatility_shock_abs": 0.05,
+          "price": 0.9489238612659066,
+          "price_change": -0.02376120292401318,
+          "standard_error": 0.002636209380475537,
+          "spot": 731.5499877929688
+        },
+        {
+          "spot_shock_pct": 10,
+          "volatility_shock_abs": 0.05,
+          "price": 0.9875324298147025,
+          "price_change": 0.014847365624782727,
+          "standard_error": 0.001627470770170465,
+          "spot": 804.7049865722657
+        },
+        {
+          "spot_shock_pct": 20,
+          "volatility_shock_abs": 0.05,
+          "price": 1.003988267327186,
+          "price_change": 0.03130320313726631,
+          "standard_error": 0.0007451282559955108,
+          "spot": 877.8599853515625
+        }
+      ]
+    },
+    "diagnostic_version": "phoenix-reference-diagnostics-v1",
+    "contract_version": "phoenix-single-v3",
+    "model_version": "equity-gbm-piecewise-v1",
+    "distribution": {
+      "quantiles": [
+        {
+          "probability": 0.01,
+          "value": 0.6163983800086247
+        },
+        {
+          "probability": 0.05,
+          "value": 0.7343669507606484
+        },
+        {
+          "probability": 0.25,
+          "value": 0.9731278936959669
+        },
+        {
+          "probability": 0.5,
+          "value": 0.9968238455900318
+        },
+        {
+          "probability": 0.75,
+          "value": 1.0088384173449574
+        },
+        {
+          "probability": 0.95,
+          "value": 1.0166049910281683
+        },
+        {
+          "probability": 0.99,
+          "value": 1.0242313202488742
+        }
+      ],
+      "histogram": {
+        "bin_edges": [
+          0.5156456041188555,
+          0.537150639772923,
+          0.5586556754269905,
+          0.5801607110810579,
+          0.6016657467351254,
+          0.623170782389193,
+          0.6446758180432604,
+          0.6661808536973279,
+          0.6876858893513954,
+          0.7091909250054629,
+          0.7306959606595304,
+          0.7522009963135978,
+          0.7737060319676653,
+          0.7952110676217328,
+          0.8167161032758004,
+          0.8382211389298677,
+          0.8597261745839353,
+          0.8812312102380027,
+          0.9027362458920702,
+          0.9242412815461377,
+          0.9457463172002052,
+          0.9672513528542727,
+          0.9887563885083401,
+          1.0102614241624077,
+          1.031766459816475
+        ],
+        "counts": [
+          2,
+          4,
+          1,
+          5,
+          12,
+          14,
+          15,
+          21,
+          11,
+          14,
+          8,
+          8,
+          4,
+          2,
+          2,
+          2,
+          0,
+          0,
+          1,
+          0,
+          359,
+          298,
+          928,
+          289
+        ]
+      }
+    },
+    "provenance": {
+      "market_term_structure_id": "sha256:486f520f2ff80bd3c7a872d7c56e64d1f5ecc37b30c58dd2f7851d31793aaafe",
+      "contract": {
+        "contract_version": "phoenix-single-v3",
+        "reference_level": 731.5499877929688,
+        "maturity_years": 1,
+        "observation_times_years": [
+          0.25,
+          0.5,
+          0.75,
+          1
+        ],
+        "autocall_barrier_fracs": [
+          1.05,
+          1.05,
+          1.05,
+          1.05
+        ],
+        "coupon_barrier_frac": 1,
+        "coupon_rate": 0.02,
+        "knock_in_frac": 0.7,
+        "prior_knock_in_breached": false,
+        "memory_coupon": false,
+        "unpaid_coupon_count": 0,
+        "contract_id": "sha256:886d066f6f2efbac02f133e5838675f75e546ffae8f7ce4a5d971c4ae7baa682",
+        "remaining_observation_count": 4,
+        "autocall_stepdown": 0
+      },
+      "n_paths": 2000,
+      "base_monitoring_steps": 252,
+      "effective_simulation_steps": 252,
+      "seed": 42,
+      "common_random_numbers": true,
+      "raw_paths_returned": false,
+      "surface_path_evaluations": 30000
+    }
+  }
+}

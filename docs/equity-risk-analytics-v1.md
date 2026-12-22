@@ -131,11 +131,13 @@ sizes, base and shocked identifiers, values, and uncertainty estimates.
 
 ## Frontend
 
-The Streamlit frontend supports:
+The web app shows:
 
-- price plus scenario, including one optional segment shock;
-- price plus Delta, Gamma, Vega, Rho, and dividend rho;
-- tables and charts showing values, standard errors, and resolution flags.
+- the price with its standard error and 95% confidence interval, and summary statistics;
+- a Value breakdown and a Convergence chart;
+- a Risk tab with price changes for standard moves in spot, volatility, rates and dividends, and a spot/volatility grid.
+
+Scenarios are available through the API but are not in the web app.
 
 Analysis always reuses the exact market and contract the price was computed
 on, so a seasoned note keeps its reference level, knock-in history and memory

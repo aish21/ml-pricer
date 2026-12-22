@@ -1,0 +1,77 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.intro {
+  max-width: 48rem;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.lede {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-muted);
+}
+
+.layout {
+  display: grid;
+  gap: var(--space-6);
+}
+
+/* Each column is a one-line caption over a card, so the two cards align. */
+.results,
+.terms {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.caption {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.note {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+}
+
+.termsCard {
+  padding: var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+@media (min-width: 900px) {
+  .layout {
+    grid-template-columns: 320px minmax(0, 1fr);
+    grid-template-areas: "terms results";
+    align-items: start;
+  }
+
+  .results {
+    grid-area: results;
+  }
+
+  .terms {
+    grid-area: terms;
+  }
+}
+
+@media (max-width: 480px) {
+  .termsCard {
+    padding: var(--space-5) var(--space-4);
+  }
+}

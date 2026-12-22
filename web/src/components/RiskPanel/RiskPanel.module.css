@@ -1,0 +1,102 @@
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  table-layout: fixed;
+}
+
+/* Each fits its header and widest figure ("within noise") with padding, in the table's em. */
+.colChange {
+  width: 7em;
+}
+
+.colError {
+  width: 5.4em;
+}
+
+.colResolved {
+  width: 6em;
+}
+
+.caption {
+  margin-bottom: var(--space-2);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.unit {
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+.table th,
+.table td {
+  padding: var(--space-2) var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: baseline;
+}
+
+.table th:first-child,
+.table td:first-child {
+  padding-left: 0;
+}
+
+.table th:last-child,
+.table td:last-child {
+  padding-right: 0;
+}
+
+.table thead th {
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.move {
+  font-weight: 400;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.table .num {
+  text-align: right;
+}
+
+.muted {
+  color: var(--color-text-muted);
+}
+
+.check {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.note {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+}
+
+/* A figure still loading: a bar the height of the text it stands for. */
+.placeholder {
+  display: inline-block;
+  width: 3.5rem;
+  max-width: 100%;
+  height: 0.875em;
+  border-radius: var(--radius);
+  background: var(--color-placeholder);
+  vertical-align: middle;
+}
+
+@media (max-width: 480px) {
+  .table {
+    font-size: 0.8125rem;
+  }
+
+}

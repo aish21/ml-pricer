@@ -7,7 +7,7 @@ machine learning can match it.
 [![Production smoke](https://github.com/aish21/ml-pricer/actions/workflows/production-smoke.yml/badge.svg)](https://github.com/aish21/ml-pricer/actions/workflows/production-smoke.yml)
 
 ML Pricer prices Phoenix autocallables with a deterministic Monte Carlo engine, served through a FastAPI backend and a
-Streamlit workspace. Alongside the engine runs a research programme that asks
+React web app. Alongside the engine runs a research programme that asks
 one question:
 
 **Can a machine-learning model price these notes as accurately as Monte Carlo,
@@ -98,7 +98,7 @@ only the product. Check out the tag and install its `training` extra:
 
 ```powershell
 git checkout research-v1
-python -m pip install -e ".[api,frontend,training,test]"
+python -m pip install -e ".[api,training,test]"
 python -m src.final.expanded_surrogate_phase1
 python -m src.final.expanded_surrogate_phase2
 python -m src.final.surrogate_error_diagnosis
@@ -126,8 +126,9 @@ error and 95% confidence interval.
 
 - A FastAPI backend for pricing, scenarios, risk, diagnostics, and model
   evidence.
-- A Streamlit workspace with a direct Quant mode and a beginner-friendly Guided
-  mode.
+- A React web app that opens already priced on a saved market, shows each
+  price with its 95% interval, path count and time taken, and charts its
+  Greeks and diagnostics.
 - Credential-free research data built from Treasury yields and yfinance equity,
   ETF, distribution, and option data.
 - Immutable market-calibration snapshots with quality checks and provenance.
@@ -144,7 +145,7 @@ licensed production feed.
 ## Architecture
 
 ```text
-     Streamlit / API client
+  React app (nginx) / API client
                     |
                  FastAPI
                     |
@@ -168,7 +169,7 @@ docker compose up --build
 
 Then open:
 
-- Frontend: <http://localhost:8501>
+- Web app: <http://localhost:8501>
 - Backend readiness: <http://localhost:8000/health/ready>
 - Operations metrics: <http://localhost:8000/health/metrics>
 
@@ -190,7 +191,7 @@ Python 3.11 is the tested version.
 python -m venv venv
 .\venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
-python -m pip install -e ".[api,frontend,test]"
+python -m pip install -e ".[api,test]"
 ```
 
 `pyproject.toml` holds the direct pins. The container images install from
@@ -211,9 +212,13 @@ Start the services without Docker:
 # Terminal 1
 python -m uvicorn app.backend:app --reload --host 127.0.0.1 --port 8000
 
-# Terminal 2 (API_URL defaults to the local backend)
-streamlit run app/frontend.py
+# Terminal 2: the Vite dev server proxies /api to the backend
+cd web
+npm ci
+npm run dev
 ```
+
+The web app's layout, checks and deployment are in [Web app](docs/web-app.md).
 
 ## Shadow models in production
 
@@ -265,7 +270,7 @@ Runtime configuration is read in one place, `app/settings.py`:
 | --- | --- | --- |
 | `MAX_CONCURRENT_COMPUTE` | `4` | Monte Carlo and market-data requests running at once |
 | `COMPUTE_QUEUE_TIMEOUT_S` | `10` | Wait for a compute slot before returning 503 |
-| `RATE_LIMIT_PER_MINUTE` | `120` | Compute requests per client; `0` disables. The Streamlit frontend counts as one client |
+| `RATE_LIMIT_PER_MINUTE` | `120` | Compute requests per client address; `0` disables |
 | `MAX_REQUEST_BODY_BYTES` | `256000` | Larger bodies get 413 |
 | `CORS_ALLOWED_ORIGINS` | empty | Comma-separated browser origins allowed to call the API; empty turns CORS off |
 | `LOG_LEVEL` | `INFO` | Application log level |
@@ -300,7 +305,8 @@ app/
   api/v2.py                   The Phoenix pricing, analytics and shadow API
   services/                   Pricing, market data, storage, and monitoring
   jobs/                       The daily shadow evidence campaign
-  ui/                         Streamlit configuration, charts, and results
+
+web/                          React and TypeScript app, served by nginx
 
 src/final/
   phoenix_contract.py         The Phoenix contract and its validation
@@ -324,7 +330,7 @@ Key specifications:
 - [Market term structure](docs/equity-market-term-structure-v1.md)
 - [Research market data](docs/equity-research-market-v1.md)
 - [Risk analytics](docs/equity-risk-analytics-v1.md)
-- [Quant and Guided workspace](docs/quant-workspace-v1.md)
+- [Web app](docs/web-app.md)
 - [Shadow surrogate](docs/shadow-surrogate.md)
 - [Research log](docs/research-log.md)
 

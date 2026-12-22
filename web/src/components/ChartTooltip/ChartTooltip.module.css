@@ -1,0 +1,28 @@
+.tooltip {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  box-shadow: 0 2px 8px rgb(27 31 36 / 0.08);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  pointer-events: none;
+}
+
+.value {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.label,
+.detail {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.detail {
+  font-variant-numeric: tabular-nums;
+}

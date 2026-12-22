@@ -1,0 +1,43 @@
+:root {
+  /* Surfaces and text */
+  --color-page: #f5f6f8;
+  --color-surface: #ffffff;
+  --color-border: #d9dde3;
+  --color-text: #1b1f24;
+  --color-text-muted: #55606e;
+
+  /* Accent */
+  --color-accent: #1d5fb8;
+  --color-accent-hover: #174c93;
+  --color-focus: #1d5fb8;
+
+  /* Status */
+  --color-error: #b42318;
+  --color-placeholder: #e6e9ee;
+
+  /*
+   * Diverging scale, centred on a light neutral: start (blue) for a rise, end
+   * (orange) for a fall. Both poles sit at OKLCH L 0.65, C 0.13, so the arms are
+   * balanced and dark text stays above 4.5:1 on every mix towards either.
+   */
+  --color-diverging-start: #4f93dc;
+  --color-diverging-mid: #eceef1;
+  --color-diverging-end: #ce7443;
+
+  /* Spacing, 4 px scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* Type */
+  --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-numeric: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, "Liberation Mono", monospace;
+
+  --radius: 6px;
+}

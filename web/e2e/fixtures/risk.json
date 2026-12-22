@@ -1,0 +1,320 @@
+{
+  "status": "success",
+  "result": {
+    "risk_id": "sha256:f5280344e10f724dac097100fe7f2a166948ee54eb8627adc2d5b00ee4d1ea53",
+    "base_valuation": {
+      "price": 0.9726850641899197,
+      "sample_std": 0.08070404733531523,
+      "standard_error": 0.0018045973590112563,
+      "confidence_level": 0.95,
+      "confidence_interval": [
+        0.9691480533662576,
+        0.9762220750135818
+      ],
+      "statistically_resolved_95pct": true,
+      "signal_to_noise": 539.0039275702235,
+      "term_structure_id": "sha256:486f520f2ff80bd3c7a872d7c56e64d1f5ecc37b30c58dd2f7851d31793aaafe"
+    },
+    "sensitivities": {
+      "delta": {
+        "value": 0.0005931695943392965,
+        "standard_error": 0.0000529991127941525,
+        "statistically_resolved_95pct": true,
+        "units": "price per 1 currency unit of spot",
+        "sample_std": 0.0023701923790980764,
+        "confidence_level": 0.95,
+        "confidence_interval": [
+          0.0004892913332627575,
+          0.0006970478554158354
+        ],
+        "signal_to_noise": 11.192066490681746,
+        "bump": {
+          "spot_relative": 0.01
+        },
+        "up_price": 0.9771407694889365,
+        "down_price": 0.968462105298975
+      },
+      "gamma": {
+        "value": 0.000004349055726554373,
+        "standard_error": 0.000014228061575977386,
+        "statistically_resolved_95pct": false,
+        "units": "price per squared currency unit of spot",
+        "sample_std": 0.0006362982574387645,
+        "confidence_level": 0.95,
+        "confidence_interval": [
+          -0.000023537944962361305,
+          0.00003223605641547005
+        ],
+        "signal_to_noise": 0.3056674799536505,
+        "bump": {
+          "spot_relative": 0.01
+        },
+        "up_price": 0.9771407694889365,
+        "down_price": 0.968462105298975
+      },
+      "vega": {
+        "value": -0.004516366014147796,
+        "standard_error": 0.0004885646085613775,
+        "statistically_resolved_95pct": true,
+        "units": "price change per 1 volatility point",
+        "sample_std": 0.02184927352287632,
+        "confidence_level": 0.95,
+        "confidence_interval": [
+          -0.005473952646928096,
+          -0.003558779381367496
+        ],
+        "signal_to_noise": 9.244153045482852,
+        "bump": {
+          "volatility_absolute": 0.01
+        },
+        "up_price": 0.9684470324108074,
+        "down_price": 0.9774797644391031
+      },
+      "rho": {
+        "value": -0.002156192379617403,
+        "standard_error": 0.001474065537465995,
+        "statistically_resolved_95pct": false,
+        "units": "price change per 100 basis points of rates",
+        "sample_std": 0.06592221490127456,
+        "confidence_level": 0.95,
+        "confidence_interval": [
+          -0.005045360833050753,
+          0.000732976073815947
+        ],
+        "signal_to_noise": 1.4627520451526355,
+        "bump": {
+          "rate_bps": 10
+        },
+        "up_price": 0.972566776285572,
+        "down_price": 0.9729980147614956
+      },
+      "dividend_rho": {
+        "value": -0.004289277301847863,
+        "standard_error": 0.0014736496283748878,
+        "statistically_resolved_95pct": true,
+        "units": "price change per 100 basis points of dividend yield",
+        "sample_std": 0.06590361488127104,
+        "confidence_level": 0.95,
+        "confidence_interval": [
+          -0.007177630573462643,
+          -0.001400924030233083
+        ],
+        "signal_to_noise": 2.9106493288896593,
+        "bump": {
+          "dividend_bps": 10
+        },
+        "up_price": 0.9723521142376744,
+        "down_price": 0.973209969698044
+      }
+    },
+    "risk_version": "equity-risk-analytics-v1",
+    "product_key": "phoenix",
+    "model": "Monte Carlo reference",
+    "pricing_method": "common_random_number_finite_difference",
+    "contract": {
+      "contract_version": "phoenix-single-v3",
+      "reference_level": 731.5499877929688,
+      "maturity_years": 1,
+      "observation_times_years": [
+        0.25,
+        0.5,
+        0.75,
+        1
+      ],
+      "autocall_barrier_fracs": [
+        1.05,
+        1.05,
+        1.05,
+        1.05
+      ],
+      "coupon_barrier_frac": 1,
+      "coupon_rate": 0.02,
+      "knock_in_frac": 0.7,
+      "prior_knock_in_breached": false,
+      "memory_coupon": false,
+      "unpaid_coupon_count": 0,
+      "contract_id": "sha256:886d066f6f2efbac02f133e5838675f75e546ffae8f7ce4a5d971c4ae7baa682",
+      "remaining_observation_count": 4,
+      "autocall_stepdown": 0
+    },
+    "bumps": {
+      "spot_relative": 0.01,
+      "volatility_absolute": 0.01,
+      "rate_bps": 10,
+      "dividend_bps": 10
+    },
+    "base_market": {
+      "schema_version": "equity-market-term-structure-v1",
+      "symbol": "SPY",
+      "underlier_type": "etf",
+      "currency": "USD",
+      "valuation_time": "2026-12-22T04:57:40.657822Z",
+      "market_data_time": "2026-12-21T20:59:00Z",
+      "spot": 731.5499877929688,
+      "segments": [
+        {
+          "end_time_years": 0.08333333333333333,
+          "risk_free_rate": 0.04264216340736775,
+          "dividend_yield": 0.0107776089258674,
+          "volatility": 0.13864234169006348
+        },
+        {
+          "end_time_years": 0.25,
+          "risk_free_rate": 0.04469715908416003,
+          "dividend_yield": 0.0107776089258674,
+          "volatility": 0.17265193102383578
+        },
+        {
+          "end_time_years": 0.5,
+          "risk_free_rate": 0.04792318503627206,
+          "dividend_yield": 0.0107776089258674,
+          "volatility": 0.19525889435797406
+        },
+        {
+          "end_time_years": 1,
+          "risk_free_rate": 0.04811710738463262,
+          "dividend_yield": 0.0107776089258674,
+          "volatility": 0.21636858723715166
+        },
+        {
+          "end_time_years": 2,
+          "risk_free_rate": 0.04899541975871583,
+          "dividend_yield": 0.0107776089258674,
+          "volatility": 0.21766189511081935
+        }
+      ],
+      "calendar": "NYSEARCA",
+      "day_count": "ACT/365F",
+      "source": "us-treasury-par-proxy+yfinance-options-v1",
+      "term_structure_id": "sha256:486f520f2ff80bd3c7a872d7c56e64d1f5ecc37b30c58dd2f7851d31793aaafe",
+      "age_seconds": 28720.657822,
+      "max_time_years": 2
+    },
+    "bump_valuations": {
+      "spot_up": {
+        "sample_std": 0.07503821285012419,
+        "standard_error": 0.0016779054484297592,
+        "confidence_level": 0.95,
+        "confidence_interval": [
+          0.9738520748100141,
+          0.9804294641678588
+        ],
+        "statistically_resolved_95pct": true,
+        "signal_to_noise": 582.3574685947757,
+        "price": 0.9771407694889365,
+        "term_structure_id": "sha256:57cbf03c01e5c52359344aceb4027d0be52b8267962b61c017fd9ee7e01fbc8c"
+      },
+      "spot_down": {
+        "sample_std": 0.085083672534012,
+        "standard_error": 0.0019025287556138262,
+        "confidence_level": 0.95,
+        "confidence_interval": [
+          0.9647331489379719,
+          0.9721910616599782
+        ],
+        "statistically_resolved_95pct": true,
+        "signal_to_noise": 509.03940476132954,
+        "price": 0.968462105298975,
+        "term_structure_id": "sha256:65ccd520e5719da4b76be04baeb1b88ed13e4a9d5d51e1770964f5bf4f575139"
+      },
+      "volatility_up": {
+        "sample_std": 0.08861913379141448,
+        "standard_error": 0.0019815840726475145,
+        "confidence_level": 0.95,
+        "confidence_interval": [
+          0.9645631276284183,
+          0.9723309371931965
+        ],
+        "statistically_resolved_95pct": true,
+        "signal_to_noise": 488.72366596936985,
+        "price": 0.9684470324108074,
+        "term_structure_id": "sha256:72a4e6c796a9fea02192832551ac419eea96a2ce90f40a2d0dfe6ea1160745b4"
+      },
+      "volatility_down": {
+        "sample_std": 0.07086257936034653,
+        "standard_error": 0.001584535445107084,
+        "confidence_level": 0.95,
+        "confidence_interval": [
+          0.9743740749666933,
+          0.980585453911513
+        ],
+        "statistically_resolved_95pct": true,
+        "signal_to_noise": 616.887282299352,
+        "price": 0.9774797644391031,
+        "term_structure_id": "sha256:bccf2e8f58233e447980ec4bf05e4eefcf3736feb04adcb2aed1d13adb424b15"
+      },
+      "rate_up": {
+        "sample_std": 0.07981995393124897,
+        "standard_error": 0.0017848284295117426,
+        "confidence_level": 0.95,
+        "confidence_interval": [
+          0.969068512563729,
+          0.976065040007415
+        ],
+        "statistically_resolved_95pct": true,
+        "signal_to_noise": 544.9077122508785,
+        "price": 0.972566776285572,
+        "term_structure_id": "sha256:ab756eee5660ac0c3b9284c73eb9d02400d8cc7760725afdc976afc7027fac46"
+      },
+      "rate_down": {
+        "sample_std": 0.08099105853779794,
+        "standard_error": 0.001811015124601809,
+        "confidence_level": 0.95,
+        "confidence_interval": [
+          0.969448425117276,
+          0.9765476044057152
+        ],
+        "statistically_resolved_95pct": true,
+        "signal_to_noise": 537.2666420858469,
+        "price": 0.9729980147614956,
+        "term_structure_id": "sha256:357359d41bcdda284298c5cdf5b8b3f8dd7b4b4236c46b631f3ac2422ecfab9d"
+      },
+      "dividend_up": {
+        "sample_std": 0.08105227200600496,
+        "standard_error": 0.001812383899362303,
+        "confidence_level": 0.95,
+        "confidence_interval": [
+          0.9687998417949243,
+          0.9759043866804246
+        ],
+        "statistically_resolved_95pct": true,
+        "signal_to_noise": 536.5044980700842,
+        "price": 0.9723521142376744,
+        "term_structure_id": "sha256:3d8579d2297af1f99108b1dff7a82a0afea43fb04de6f40d1aa896016d0a1ce2"
+      },
+      "dividend_down": {
+        "sample_std": 0.07975611407215691,
+        "standard_error": 0.001783400926865704,
+        "confidence_level": 0.95,
+        "confidence_interval": [
+          0.9697145038813871,
+          0.9767054355147008
+        ],
+        "statistically_resolved_95pct": true,
+        "signal_to_noise": 545.7045328603947,
+        "price": 0.973209969698044,
+        "term_structure_id": "sha256:4bf7a57afa0324c73a835b25ce7d065672711cffe6260ddf09baa9f9dcf2aac3"
+      }
+    },
+    "provenance": {
+      "contract_version": "phoenix-single-v3",
+      "contract_id": "sha256:886d066f6f2efbac02f133e5838675f75e546ffae8f7ce4a5d971c4ae7baa682",
+      "model_version": "equity-gbm-piecewise-v1",
+      "market_data_version": "equity-market-term-structure-v1",
+      "base_term_structure_id": "sha256:486f520f2ff80bd3c7a872d7c56e64d1f5ecc37b30c58dd2f7851d31793aaafe",
+      "market_calibration_id": null,
+      "n_paths": 2000,
+      "base_monitoring_steps": 252,
+      "n_steps": 252,
+      "seed": 42,
+      "common_random_numbers": true
+    },
+    "market_calibration": null,
+    "warnings": [
+      "Finite-difference Greeks freeze the calibrated curve except for the named bump.",
+      "Phoenix barriers are discontinuous; inspect confidence intervals and bump stability.",
+      "The contract's reference level and barriers stay fixed; only the market moves."
+    ],
+    "latency_ms": 85
+  }
+}
