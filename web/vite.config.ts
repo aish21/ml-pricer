@@ -13,5 +13,7 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["./src/test-setup.ts"],
     css: false,
+    // Node's fetch needs absolute URLs; msw intercepts this origin.
+    env: { VITE_API_URL: "http://api.test" },
   },
 });

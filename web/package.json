@@ -13,6 +13,7 @@
     "gen:api": "cd .. && python -m app.openapi_export web/openapi.json && cd web && openapi-typescript openapi.json -o src/api/schema.d.ts"
   },
   "dependencies": {
+    "@tanstack/react-query": "^5.108.9",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router": "^7.18.8"
@@ -30,6 +31,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.1",
     "jsdom": "^28.1.0",
+    "msw": "^2.15.0",
     "openapi-typescript": "^7.13.0",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.77.0",
