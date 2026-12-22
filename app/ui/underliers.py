@@ -159,14 +159,6 @@ def available_underliers(market_source: str) -> tuple[UnderlierOption, ...]:
     return UNDERLIER_CATALOG
 
 
-def underlier_by_symbol(symbol: str) -> UnderlierOption | None:
-    normalized = symbol.strip().upper()
-    return next(
-        (item for item in UNDERLIER_CATALOG if item.symbol == normalized),
-        None,
-    )
-
-
 def parse_underlier_selection(
     selection: str,
     *,

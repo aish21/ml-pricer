@@ -39,7 +39,6 @@ from app.services.market_data_common import (
     MarketDataRateLimitError,
     MarketDataRequestError,
     MarketDataStaleError,
-    MarketDataTypeMismatchError,
     MarketDataUpstreamError,
 )
 from app.services.market_snapshot_store import (
@@ -258,7 +257,6 @@ _CLIENT_ERRORS = (
     MarketDataValidationError,
     PhoenixContractValidationError,
     MarketDataRequestError,
-    MarketDataTypeMismatchError,
 )
 _UPSTREAM_ERRORS = (MarketDataInvalidResponseError, MarketDataUpstreamError)
 _UNAVAILABLE_ERRORS = (

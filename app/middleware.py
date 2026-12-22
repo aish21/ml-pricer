@@ -73,10 +73,6 @@ def configure_logging() -> None:
     _logging_configured = True
 
 
-def current_request_id() -> str:
-    return _request_id.get()
-
-
 def _incoming_request_id(request: Request) -> str:
     supplied = request.headers.get(REQUEST_ID_HEADER, "")
     if _REQUEST_ID_PATTERN.fullmatch(supplied):

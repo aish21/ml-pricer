@@ -1141,12 +1141,6 @@ _RESEARCH_SERVICE: Optional[ResearchMarketDataService] = None
 _RESEARCH_SERVICE_LOCK = Lock()
 
 
-def clear_research_market_data_service() -> None:
-    global _RESEARCH_SERVICE
-    with _RESEARCH_SERVICE_LOCK:
-        _RESEARCH_SERVICE = None
-
-
 def get_research_market_data_service() -> ResearchMarketDataService:
     global _RESEARCH_SERVICE
     with _RESEARCH_SERVICE_LOCK:

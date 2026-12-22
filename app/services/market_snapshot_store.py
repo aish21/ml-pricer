@@ -179,30 +179,6 @@ def get_research_market_snapshot(
     }
 
 
-def list_research_market_snapshots(
-    *,
-    limit: int = 20,
-    db_path: Path | None = None,
-) -> list[dict[str, Any]]:
-    bounded_limit = max(1, min(int(limit), 100))
-    connection = _connect(db_path)
-    try:
-        rows = connection.execute(
-            """
-            SELECT *
-            FROM research_market_snapshots
-            ORDER BY created_at DESC, snapshot_id DESC
-            LIMIT ?
-            """,
-            (bounded_limit,),
-        ).fetchall()
-    except sqlite3.Error as exc:
-        raise MarketSnapshotStoreError("market snapshot store is unavailable") from exc
-    finally:
-        connection.close()
-    return [_snapshot_metadata(row) for row in rows]
-
-
 def get_market_snapshot_store_status(
     *,
     db_path: Path | None = None,

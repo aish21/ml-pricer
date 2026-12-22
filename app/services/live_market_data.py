@@ -23,7 +23,6 @@ from app.services.market_data_common import (  # noqa: F401 - re-exported
     MarketDataRateLimitError,
     MarketDataRequestError,
     MarketDataStaleError,
-    MarketDataTypeMismatchError,
     MarketDataUpstreamError,
     TTLCache,
     call_with_retries,
@@ -401,12 +400,6 @@ class LiveMarketDataService:
 
 _SERVICE: Optional[LiveMarketDataService] = None
 _SERVICE_LOCK = Lock()
-
-
-def clear_live_market_data_service() -> None:
-    global _SERVICE
-    with _SERVICE_LOCK:
-        _SERVICE = None
 
 
 def get_live_market_data_service() -> LiveMarketDataService:
