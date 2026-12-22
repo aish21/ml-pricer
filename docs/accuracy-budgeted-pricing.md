@@ -72,10 +72,12 @@ the current level, the running minimum, coupon and autocall present values, an
 active flag and the memory-coupon balance. Memory grows with the batch size,
 not with the number of steps.
 
-A profile of the reference engine at 20,000 paths found 52% of its time in
-numpy's legacy `RandomState.randn`, and about 40% in building the path matrix.
-The fast engine removes the matrix and draws from `numpy.random.Generator`
-(PCG64), seeded from the request seed.
+A profile of the reference engine at 20,000 paths, taken for the design,
+found 52% of its time in numpy's legacy `RandomState.randn`, and about 40% in
+building the path matrix. The fast engine removes the matrix and draws from
+`numpy.random.Generator` (PCG64), seeded from the request seed. Measured one
+change at a time, each makes plain Monte Carlo about 1.6× faster (see
+[where the speed-up comes from](#where-the-speed-up-comes-from)).
 
 ### Variance reduction
 
@@ -111,8 +113,9 @@ per batch up to 2,000,000. A target stop therefore needs at least 12,288 paths.
 
 Given the seed, the batches and the stopping test depend only on the
 simulated data, never on the clock. A run stopped by its target or by the path
-cap therefore returns the same price wherever it runs, unless a slower machine
-reaches the deadline first. A deadline stop depends on how fast the machine is,
+cap therefore returns the same price on another machine, to floating-point
+rounding, unless a slower machine reaches the deadline first; the golden test
+below pins it to 1e-12. A deadline stop depends on how fast the machine is,
 and `stopped_by` says so.
 
 The engine's seeded output is pinned in a frozen golden file,
@@ -147,6 +150,29 @@ paths with both variance reductions on.
 
 Across four runs of the benchmark the ratio ranged from 2.51 to 2.85, about
 ±6%. Run it with `python benchmarks/fast_engine.py`.
+
+### Where the speed-up comes from
+
+The fast engine makes two independent changes: the streaming kernel in place
+of the path matrix, and PCG64 in place of the legacy generator. The benchmark's
+"Speed-up by change" section times each on its own. All three runs are plain
+Monte Carlo on 20,000 paths, with no variance reduction, seed 42. The middle
+run feeds the streaming kernel the legacy `RandomState.randn` draws the
+reference engine uses, so the first step changes everything but the
+generator, and the second changes only the generator.
+
+From one run of the full benchmark on 2026-12-22, on the machine above, later
+than the tables before it:
+
+| Note | Reference engine | Kernel, legacy draws | Kernel, PCG64 draws | Kernel gain | Generator gain | Both |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| default, vol 0.20 | 128.1 ms | 81.1 ms | 51.8 ms | 1.58 | 1.57 | 2.47 |
+| vol 0.35 | 129.7 ms | 83.8 ms | 52.8 ms | 1.55 | 1.59 | 2.46 |
+
+The two changes contribute about equally, about 1.6× each and about 2.5×
+together. The throughput table's 2.64× is not their product alone: there the
+fast engine also runs antithetic pairs, which draw half the normals, on
+262,144-path batches.
 
 ### Variance reduction, one change at a time
 
@@ -219,8 +245,11 @@ The spec allowed a compiled kernel only if it was at least 2× faster again.
 A spike in a throwaway environment (numba 0.68.1) rewrote the streaming
 kernel in Numba with the same arithmetic, and timed one 262,144-path batch of
 255 steps on the same draws. Its payoffs and terminal levels were
-bit-identical to the numpy kernel's. Times are the range over the stable runs;
-one early numpy outlier of 541.8 ms is left out.
+bit-identical to the numpy kernel's. Times are the range over the later,
+stable runs. The first run (best of 5) is left out whole: its numpy time on the
+default note was an outlier, 541.8 ms against 416–423 ms in every later run,
+and its single-thread kernels measured 1.73–2.35×. The lowest, 1.73×, was the
+step-outer layout at vol 0.35, below the range in the table.
 
 | Kernel | Time for one batch | vs numpy kernel |
 | --- | ---: | ---: |
@@ -338,7 +367,7 @@ they should not be confused.
 | In the app | Not deployed | Runs in shadow, off by default; never changes a price |
 | Average error (MAE) | 0.0059, 0.59% of notional | 0.0147 (re-audit) |
 | Error at the 95th percentile | Not reported in the README | 0.041 (re-audit) |
-| Monte Carlo of equal accuracy | 500–1,000 paths | About 20 paths for its average error, about 16 for its 95th percentile; under a millisecond |
+| Monte Carlo of equal accuracy | 500–1,000 paths | About 20 paths for its average error, about 16 for its 95th percentile (scaled from the 2,000-path run); about 1 ms |
 | Speed against that Monte Carlo | 2.0–3.6× faster in pure Python, 19–34× with the compiled predictor | Slower: 2.7 ms at the 95th percentile |
 
 A router can only choose between engines the app actually runs, so the
@@ -347,12 +376,19 @@ argument is about the **shadow model**. Measured against it:
 | Engine | Error at the 95th percentile | Time |
 | --- | --- | --- |
 | LightGBM shadow model (re-audit) | 0.041 | 2.7 ms |
-| Monte Carlo, about 16 paths | 0.04 (95% half-width) | under 1 ms |
+| Monte Carlo, about 16 paths (scaled) | 0.04 (95% half-width) | about 1 ms |
 | Monte Carlo, 2,000 paths | 0.0036 | 18 ms |
 | Monte Carlo, 20,000 paths (the path-count cap) | 0.0011 | 179 ms |
 
 For Monte Carlo, the error at the 95th percentile is its 95% half-width. The
 Monte Carlo rows use the reference engine.
+
+The 16- and 20-path counts were not run for accuracy. They scale the
+2,000-path half-width by √n, and for the average error they use the fact that
+Monte Carlo's mean absolute error is √(2/π), about 0.8, times its standard
+error. Their time is measured: the benchmark's "Small runs" section timed the
+reference engine at 1.02–1.04 ms for 16 and 20 paths on both notes (best of 5,
+2026-12-22, the machine in [Speed](#machine)).
 
 Monte Carlo reaches the shadow model's accuracy faster than the model runs, so
 a cost-based router would never choose it, and including it would add code
@@ -403,7 +439,7 @@ shadow-only.
 From the repository root, with the project environment:
 
 ```powershell
-python benchmarks/fast_engine.py              # throughput, variance-reduction and end-to-end tables
+python benchmarks/fast_engine.py              # throughput, variance-reduction, end-to-end, speed-up-by-change and small-run tables
 python benchmarks/fast_engine.py --check 1.8  # the CI speed gate
 python -m pytest -q unittests/test_fast_engine.py
 ```
