@@ -31,10 +31,12 @@ describe("HowItWorksPage", () => {
     ).toBeInTheDocument();
   });
 
-  it("describes knock-in as monitored on discrete dates, at or below the barrier", () => {
+  it("describes knock-in as monitored on every simulation-grid date, at or below the barrier", () => {
     renderPage();
     expect(
-      screen.getByText(/at or below the knock-in barrier on any of the 252 monitoring dates/),
+      screen.getByText(
+        /at or below the knock-in barrier on any date of the simulation grid \(252 equal steps, plus the observation dates\)/,
+      ),
     ).toBeInTheDocument();
   });
 

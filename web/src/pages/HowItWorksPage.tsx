@@ -33,8 +33,8 @@ export function HowItWorksPage() {
         </ul>
         <p>
           At maturity a note not yet called repays par, unless the underlier was at or below the
-          knock-in barrier on any of the 252 monitoring dates over its life and ends below the
-          reference level; then it repays the final level divided by the reference, a loss.
+          knock-in barrier on any date of the simulation grid (252 equal steps, plus the observation
+          dates) and ends below the reference level; then it repays the final level divided by the reference, a loss.
         </p>
         <figure className={`${styles.figure} ${styles.ladder}`}>
           <BarrierLadder />
@@ -82,8 +82,7 @@ export function HowItWorksPage() {
           The model&rsquo;s average error is about 0.6% of notional: less accurate than the
           2,000-path default and only a few times faster than Monte Carlo of equal accuracy, so it
           does not replace the production price. Served through a compiled predictor it is about
-          20&ndash;40&times; faster, which makes it useful where many approximate prices are needed,
-          such as scenario grids or screening.
+          20&ndash;40&times; faster, which makes it useful where many approximate prices are needed.
         </p>
         <p>
           The app therefore prices with Monte Carlo.{" "}
