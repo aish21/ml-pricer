@@ -4,9 +4,13 @@ import { describe, expect, it, vi } from "vitest";
 import { PanelError, PanelLoading } from "./PanelStatus";
 
 describe("PanelStatus", () => {
-  it("reserves the height of the view that is loading", () => {
-    const { container } = render(<PanelLoading height={180} />);
-    expect(container.firstElementChild!.firstElementChild).toHaveStyle({ height: "180px" });
+  it("reserves the height of the view that is loading, wide and narrow", () => {
+    const { container, rerender } = render(<PanelLoading height={180} narrowHeight={210} />);
+    const block = () => container.firstElementChild!.firstElementChild as HTMLElement;
+    expect(block().style.getPropertyValue("--height")).toBe("180px");
+    expect(block().style.getPropertyValue("--narrow-height")).toBe("210px");
+    rerender(<PanelLoading height={180} />);
+    expect(block().style.getPropertyValue("--narrow-height")).toBe("180px");
     expect(screen.getByText("Loading…")).toBeInTheDocument();
   });
 

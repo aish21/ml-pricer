@@ -1,11 +1,16 @@
 import { lazy, Suspense, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { Diagnostics } from "../../api/types";
 import type { PricedRun } from "../../pages/usePricerState";
-import { CONVERGENCE_HEIGHT } from "../Convergence/estimates";
+import { CONVERGENCE_HEIGHT, CONVERGENCE_NARROW_HEIGHT } from "../Convergence/estimates";
 import { PanelError, PanelLoading } from "../PanelStatus/PanelStatus";
-import { RISK_TABLE_HEIGHT, RiskPanel } from "../RiskPanel/RiskPanel";
-import { SPOT_VOL_GRID_HEIGHT, SpotVolGrid } from "../SpotVolGrid/SpotVolGrid";
+import { RiskPanel } from "../RiskPanel/RiskPanel";
+import {
+  SPOT_VOL_GRID_HEIGHT,
+  SPOT_VOL_GRID_NARROW_HEIGHT,
+  SpotVolGrid,
+} from "../SpotVolGrid/SpotVolGrid";
 import { VALUE_BREAKDOWN_HEIGHT } from "../ValueBreakdown/breakdown";
+import { ViewBoundary } from "../ViewBoundary/ViewBoundary";
 import styles from "./DetailTabs.module.css";
 
 // The chart library loads after the price, in its own chunk.
@@ -23,6 +28,16 @@ const TABS = [
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
+
+/** A view's reserved height, wide and at phone width where its text wraps more. */
+interface Height {
+  wide: number;
+  narrow?: number;
+}
+
+const VALUE: Height = { wide: VALUE_BREAKDOWN_HEIGHT };
+const CONVERGENCE: Height = { wide: CONVERGENCE_HEIGHT, narrow: CONVERGENCE_NARROW_HEIGHT };
+const GRID: Height = { wide: SPOT_VOL_GRID_HEIGHT, narrow: SPOT_VOL_GRID_NARROW_HEIGHT };
 
 interface DetailTabsProps {
   /** The last successful price and its request; risk is priced for exactly this. */
@@ -49,6 +64,8 @@ export function DetailTabs({
   const id = useId();
 
   function onKeyDown(event: KeyboardEvent) {
+    // Alt+Left is the browser's Back; modified keys are not the tabs' to take.
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
     const index = TABS.findIndex((t) => t.id === active);
     const last = TABS.length - 1;
     const next = {
@@ -65,28 +82,55 @@ export function DetailTabs({
   }
 
   /** A diagnostics view, or its loading or error state at the same height. */
-  function fromDiagnostics(height: number, view: (d: Diagnostics) => ReactNode) {
-    const loading = <PanelLoading height={height} />;
-    if (diagnostics) return <Suspense fallback={loading}>{view(diagnostics)}</Suspense>;
-    if (diagnosticsError) return <PanelError message={diagnosticsError} height={height} />;
+  function fromDiagnostics(
+    height: Height,
+    view: (d: Diagnostics) => ReactNode,
+    { stale = false }: { stale?: boolean } = {},
+  ) {
+    const loading = <PanelLoading height={height.wide} narrowHeight={height.narrow} />;
+    if (diagnostics && !stale) return view(diagnostics);
+    if (diagnosticsError) return <PanelError message={diagnosticsError} height={height.wide} />;
     return loading;
+  }
+
+  /** A lazily loaded chart: a failed chunk stays inside its panel. */
+  function chart(height: Height, view: ReactNode) {
+    return (
+      <ViewBoundary height={height.wide}>
+        <Suspense fallback={<PanelLoading height={height.wide} narrowHeight={height.narrow} />}>
+          {view}
+        </Suspense>
+      </ViewBoundary>
+    );
   }
 
   function panel(tab: TabId) {
     switch (tab) {
       case "value":
-        return fromDiagnostics(VALUE_BREAKDOWN_HEIGHT, (d) => (
-          <ValueBreakdown components={d.cashflows.components} basePrice={d.base.price} />
-        ));
+        return fromDiagnostics(VALUE, (d) =>
+          chart(
+            VALUE,
+            <ValueBreakdown components={d.cashflows.components} basePrice={d.base.price} />,
+          ),
+        );
       case "convergence":
-        return fromDiagnostics(CONVERGENCE_HEIGHT, (d) => <Convergence points={d.convergence} />);
+        return fromDiagnostics(CONVERGENCE, (d) =>
+          chart(CONVERGENCE, <Convergence points={d.convergence} />),
+        );
       case "risk":
+        // Beside the Greeks, a surface for earlier terms would read as this run's.
         return (
           <div className={styles.stack}>
-            {run ? <RiskPanel run={run} /> : <PanelLoading height={RISK_TABLE_HEIGHT} />}
-            {fromDiagnostics(SPOT_VOL_GRID_HEIGHT, (d) => (
-              <SpotVolGrid surface={d.surface} />
-            ))}
+            <RiskPanel run={run} />
+            {fromDiagnostics(
+              GRID,
+              (d) => (
+                <SpotVolGrid surface={d.surface} />
+              ),
+              {
+                stale: diagnosticsStale,
+              },
+            )}
           </div>
         );
     }

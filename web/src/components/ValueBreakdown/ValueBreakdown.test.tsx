@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { BASE_PRICE, DIAGNOSTICS } from "../../test/fixtures";
+import { VALUE_BREAKDOWN_HEIGHT } from "./breakdown";
 import { ValueBreakdown } from "./ValueBreakdown";
 
 describe("ValueBreakdown", () => {
@@ -27,6 +28,13 @@ describe("ValueBreakdown", () => {
     expect(chart).not.toBeNull();
     expect(within(chart as HTMLElement).getByText("Downside redemption")).toBeInTheDocument();
     expect(within(chart as HTMLElement).getByText("0.7389")).toBeInTheDocument();
+  });
+
+  it("draws at the height its loading state reserves, whatever the components", () => {
+    const three = DIAGNOSTICS.cashflows.components.slice(0, 3);
+    const { container } = render(<ValueBreakdown components={three} basePrice={BASE_PRICE} />);
+    const chart = container.querySelector<HTMLElement>(".recharts-responsive-container")!;
+    expect(chart.style.height).toBe(`${VALUE_BREAKDOWN_HEIGHT}px`);
   });
 
   it("summarises the largest component's share of the price", () => {

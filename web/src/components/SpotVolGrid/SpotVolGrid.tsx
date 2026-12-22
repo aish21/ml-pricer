@@ -4,8 +4,12 @@ import { formatPrice, formatSignedPrice } from "../../domain/format";
 import { cellFill, gridRows, gridSummary, maxAbsChange, spotLabel, volLabel } from "./grid";
 import styles from "./SpotVolGrid.module.css";
 
-/** The grid's height with its caption and legend, above the summary; the loading state reserves it. */
+/**
+ * The grid's height with its caption and legend, above the summary, as
+ * measured; at phone width the legend and summary each wrap to a second line.
+ */
 export const SPOT_VOL_GRID_HEIGHT = 225;
+export const SPOT_VOL_GRID_NARROW_HEIGHT = 261;
 
 /**
  * Prices under spot and volatility shocks, as a heat grid. Colour is the
@@ -61,13 +65,11 @@ export function SpotVolGrid({ surface }: { surface: Diagnostics["surface"] }) {
                     data-edge={edge}
                   >
                     {formatPrice(c.price)}
-                    {base ? (
-                      <span className="visually-hidden"> (base)</span>
-                    ) : (
-                      <span className="visually-hidden">
-                        , change {formatSignedPrice(c.price_change)}
-                      </span>
-                    )}
+                    {/* What the hover readout shows, for readers who cannot hover. */}
+                    <span className="visually-hidden">
+                      {base ? " (base)" : `, change ${formatSignedPrice(c.price_change)}`}, std.
+                      error {formatPrice(c.standard_error)}
+                    </span>
                     <span className={styles.tip} aria-hidden="true">
                       <strong>{base ? "Base price" : formatSignedPrice(c.price_change)}</strong>
                       <span>

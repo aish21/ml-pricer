@@ -1,13 +1,13 @@
 import { useRisk } from "../../api/queries";
 import type { Sensitivities } from "../../api/types";
 import { formatPrice, formatSignedPrice } from "../../domain/format";
-import { standardMoves, type Row } from "../../domain/greeks";
+import { standardMoves, STANDARD_MOVE_LABELS, type Row } from "../../domain/greeks";
 import type { PricedRun } from "../../pages/usePricerState";
-import { PanelError, PanelLoading } from "../PanelStatus/PanelStatus";
+import { PanelError } from "../PanelStatus/PanelStatus";
 import styles from "./RiskPanel.module.css";
 
-/** The table's height with its caption, above the note line; loading and error states reserve it. */
-export const RISK_TABLE_HEIGHT = 250;
+/** The loaded table's height with its caption at desktop width; an error keeps it. */
+const RISK_TABLE_HEIGHT = 250;
 
 const UNREADABLE = "The risk figures could not be read.";
 
@@ -25,15 +25,20 @@ function readMoves(sensitivities: Sensitivities, spot: number): Row[] | null {
   }
 }
 
-/** Greeks for the run on screen, as the price change for a standard move. */
-export function RiskPanel({ run }: { run: PricedRun }) {
+/**
+ * Greeks for the run on screen, as the price change for a standard move.
+ * Until that run's risk arrives the table keeps its rows, labelled, with
+ * placeholders for the figures, so it wraps as the loaded table does.
+ */
+export function RiskPanel({ run }: { run: PricedRun | null }) {
+  return run ? <RunRisk run={run} /> : <MovesTable moves={null} />;
+}
+
+function RunRisk({ run }: { run: PricedRun }) {
   const { market, contract, n_paths } = run.request;
   const risk = useRisk(market, contract, n_paths, true);
 
-  if (risk.isPending || (risk.isError && risk.isFetching)) {
-    return <PanelLoading height={RISK_TABLE_HEIGHT} />;
-  }
-  if (risk.isError) {
+  if (risk.isError && !risk.isFetching) {
     return (
       <PanelError
         message={risk.error.message}
@@ -42,19 +47,33 @@ export function RiskPanel({ run }: { run: PricedRun }) {
       />
     );
   }
+  if (!risk.data) return <MovesTable moves={null} />;
   const moves = readMoves(risk.data.sensitivities, market.spot);
   if (!moves) return <PanelError message={UNREADABLE} height={RISK_TABLE_HEIGHT} />;
+  return <MovesTable moves={moves} />;
+}
 
+function Placeholder() {
+  return <span className={styles.placeholder} aria-hidden="true" />;
+}
+
+/** `moves` is null while loading. */
+function MovesTable({ moves }: { moves: Row[] | null }) {
+  const rows = moves ?? STANDARD_MOVE_LABELS.map((label) => ({ label, row: null }));
   return (
-    <div
-      className={styles.wrap}
-      data-stale={risk.isPlaceholderData}
-      aria-busy={risk.isPlaceholderData}
-    >
-      <table className={styles.table}>
+    <div>
+      <table className={styles.table} aria-busy={moves === null}>
         <caption className={styles.caption}>
           Price change for a standard move <span className={styles.unit}>per 1 of notional</span>
+          {moves === null && <span className="visually-hidden"> (loading)</span>}
         </caption>
+        {/* Fixed widths: wrapping must not depend on the figures, or loading would jump. */}
+        <colgroup>
+          <col />
+          <col className={styles.colChange} />
+          <col className={styles.colError} />
+          <col className={styles.colResolved} />
+        </colgroup>
         <thead>
           <tr>
             <th scope="col">Move</th>
@@ -64,30 +83,35 @@ export function RiskPanel({ run }: { run: PricedRun }) {
             <th scope="col" className={styles.num}>
               Std. error
             </th>
-            <th scope="col" className={styles.resolved}>
-              Resolved
-            </th>
+            <th scope="col">Resolved</th>
           </tr>
         </thead>
         <tbody>
-          {moves.map((m) => (
-            <tr key={m.name}>
-              <th scope="row" className={styles.move}>
-                {keepUnit(m.label)}
-              </th>
-              <td className={styles.num}>{formatSignedPrice(m.value)}</td>
-              <td className={`${styles.num} ${styles.muted}`}>{formatPrice(m.standardError)}</td>
-              <td className={styles.resolved}>
-                {m.resolved ? (
-                  <span role="img" aria-label="Resolved" className={styles.check}>
-                    ✓
-                  </span>
-                ) : (
-                  <span className={styles.muted}>within noise</span>
-                )}
-              </td>
-            </tr>
-          ))}
+          {rows.map((r) => {
+            const m = "row" in r ? null : r;
+            return (
+              <tr key={r.label}>
+                <th scope="row" className={styles.move}>
+                  {keepUnit(r.label)}
+                </th>
+                <td className={styles.num}>{m ? formatSignedPrice(m.value) : <Placeholder />}</td>
+                <td className={`${styles.num} ${styles.muted}`}>
+                  {m ? formatPrice(m.standardError) : <Placeholder />}
+                </td>
+                <td>
+                  {!m ? (
+                    <Placeholder />
+                  ) : m.resolved ? (
+                    <span role="img" aria-label="Resolved" className={styles.check}>
+                      ✓
+                    </span>
+                  ) : (
+                    <span className={styles.muted}>within noise</span>
+                  )}
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
       <p className={styles.note}>A move is resolved when its 95% interval excludes zero.</p>

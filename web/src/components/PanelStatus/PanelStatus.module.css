@@ -4,6 +4,16 @@
   background: var(--color-placeholder);
 }
 
+.block {
+  height: var(--height);
+}
+
+@media (max-width: 480px) {
+  .block {
+    height: var(--narrow-height);
+  }
+}
+
 /* The summary line: its 12 px gap and 21 px line box (0.875rem at 1.5). */
 .line {
   width: 60%;

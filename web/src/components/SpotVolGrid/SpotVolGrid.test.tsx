@@ -21,7 +21,15 @@ describe("SpotVolGrid", () => {
     render(<SpotVolGrid surface={DIAGNOSTICS.surface} />);
     const base = screen.getByText("1.0790").closest("td")!;
     expect(base.style.getPropertyValue("--cell-fill")).toBe("var(--color-diverging-mid)");
-    expect(within(base).getByText("(base)")).toBeInTheDocument();
+    expect(base).toHaveTextContent("(base)");
+  });
+
+  it("gives each cell's change and standard error without hovering", () => {
+    render(<SpotVolGrid surface={DIAGNOSTICS.surface} />);
+    const cell = screen.getByText("0.9480").closest("td")!;
+    expect(cell).toHaveTextContent(/0\.9480, change −0\.1310, std\. error 0\.0068/);
+    const base = screen.getByText("1.0790").closest("td")!;
+    expect(base).toHaveTextContent(/1\.0790 \(base\), std\. error 0\.0026/);
   });
 
   it("summarises the effect of a spot fall and a volatility rise", () => {

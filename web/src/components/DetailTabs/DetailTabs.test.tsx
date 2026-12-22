@@ -6,17 +6,17 @@ import { describe, expect, it } from "vitest";
 import { createQueryClient } from "../../api/queryClient";
 import type { PricedRun } from "../../pages/usePricerState";
 import { DIAGNOSTICS, makeRun } from "../../test/fixtures";
-import { mockRiskApi } from "../../test/risk";
+import { mockRiskApi, riskFigures } from "../../test/risk";
 import { DetailTabs } from "./DetailTabs";
 
-function renderTabs(run: PricedRun | null = makeRun()) {
+function renderTabs(run: PricedRun | null = makeRun(), diagnosticsStale = false) {
   const client = createQueryClient();
   const tabs = (r: PricedRun | null) => (
     <DetailTabs
       run={r}
       diagnostics={DIAGNOSTICS}
       diagnosticsError={null}
-      diagnosticsStale={false}
+      diagnosticsStale={diagnosticsStale}
     />
   );
   const wrap = (ui: ReactElement) => (
@@ -30,8 +30,6 @@ function renderTabs(run: PricedRun | null = makeRun()) {
 async function settle() {
   await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
 }
-
-const riskTable = () => screen.findByRole("table", { name: /price change for a standard move/i });
 
 describe("DetailTabs", () => {
   it("follows the tabs pattern, opening on the value breakdown", async () => {
@@ -71,6 +69,29 @@ describe("DetailTabs", () => {
     expect(screen.getByRole("tab", { name: "Value breakdown" })).toHaveFocus();
   });
 
+  it("leaves Alt, Ctrl and Meta arrow keys to the browser", async () => {
+    const user = userEvent.setup();
+    renderTabs(null);
+    await user.click(screen.getByRole("tab", { name: "Value breakdown" }));
+    for (const modifier of ["Alt", "Control", "Meta"]) {
+      await user.keyboard(`{${modifier}>}{ArrowRight}{End}{/${modifier}}`);
+    }
+    expect(screen.getByRole("tab", { name: "Value breakdown" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+  });
+
+  it("shows no grid for earlier terms while the current ones load", async () => {
+    mockRiskApi();
+    const user = userEvent.setup();
+    renderTabs(makeRun(), true);
+    await user.click(screen.getByRole("tab", { name: "Risk" }));
+    await riskFigures();
+    expect(screen.queryByRole("table", { name: /spot and volatility/i })).toBeNull();
+    expect(screen.queryByText("0.9480")).toBeNull();
+  });
+
   it("tabs from the active tab into its panel", async () => {
     const user = userEvent.setup();
     renderTabs(null);
@@ -87,7 +108,7 @@ describe("DetailTabs", () => {
     expect(bodies).toHaveLength(0);
 
     await user.click(screen.getByRole("tab", { name: "Risk" }));
-    await riskTable();
+    await riskFigures();
     expect(bodies).toHaveLength(1);
     expect(bodies[0]).toMatchObject({ n_paths: 2000, seed: 42 });
     expect(bodies[0]!.market.spot).toBe(100);
@@ -98,10 +119,10 @@ describe("DetailTabs", () => {
     const user = userEvent.setup();
     const { rerenderWith } = renderTabs(makeRun(2000));
     await user.click(screen.getByRole("tab", { name: "Risk" }));
-    await riskTable();
+    await riskFigures();
     await user.click(screen.getByRole("tab", { name: "Convergence" }));
     await user.click(screen.getByRole("tab", { name: "Risk" }));
-    await riskTable();
+    await riskFigures();
     await settle();
     expect(bodies).toHaveLength(1);
 

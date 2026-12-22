@@ -5,6 +5,8 @@ export type ConvergencePoint = Diagnostics["convergence"][number];
 
 /** The chart's height including its x-axis band; the loading state reserves the same. */
 export const CONVERGENCE_HEIGHT = 260;
+/** At phone width the summary takes a second line; the loading state adds it. */
+export const CONVERGENCE_NARROW_HEIGHT = CONVERGENCE_HEIGHT + 21;
 
 export interface Estimate {
   paths: number;

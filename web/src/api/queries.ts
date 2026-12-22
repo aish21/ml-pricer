@@ -107,7 +107,7 @@ export function useRisk(
     queryKey: ["risk", request],
     queryFn: async ({ signal }) =>
       (await apiPost<{ result: RiskResult }>("/api/v2/phoenix/risk", request, signal)).result,
-    placeholderData: keepPreviousData,
+    // No placeholder: Greeks for another run must never sit beside this run's price.
     // A fixed seed makes the answer final: reopening the Risk tab reuses it.
     staleTime: Infinity,
     enabled,

@@ -50,6 +50,9 @@ const SPECS: readonly Spec[] = [
   },
 ];
 
+/** The standard moves' labels, in table order, for a table that is still loading. */
+export const STANDARD_MOVE_LABELS: readonly string[] = SPECS.map((s) => s.label);
+
 /** Throws if a sensitivity is missing or its units differ from what is expected. */
 export function standardMoves(s: Sensitivities, spot: number): Row[] {
   return SPECS.map(({ name, label, units, factor }) => {

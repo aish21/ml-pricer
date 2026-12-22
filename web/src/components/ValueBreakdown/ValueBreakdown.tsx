@@ -12,7 +12,12 @@ import {
 import type { Diagnostics } from "../../api/types";
 import { formatPct, formatPrice } from "../../domain/format";
 import { ChartTooltip } from "../ChartTooltip/ChartTooltip";
-import { breakdownRows, breakdownSummary, ROW_HEIGHT, type BreakdownRow } from "./breakdown";
+import {
+  breakdownRows,
+  breakdownSummary,
+  VALUE_BREAKDOWN_HEIGHT,
+  type BreakdownRow,
+} from "./breakdown";
 import styles from "./ValueBreakdown.module.css";
 
 const BAR_SIZE = 20;
@@ -56,7 +61,7 @@ export function ValueBreakdown({ components, basePrice }: ValueBreakdownProps) {
     <figure className={styles.figure}>
       {/* The bars repeat the table below for sighted readers; values are labelled on each bar. */}
       <div className={styles.chart} aria-hidden="true">
-        <ResponsiveContainer width="100%" height={rows.length * ROW_HEIGHT}>
+        <ResponsiveContainer width="100%" height={VALUE_BREAKDOWN_HEIGHT}>
           <BarChart
             data={rows}
             layout="vertical"

@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { createQueryClient } from "../api/queryClient";
 import { SAVED_MARKET } from "../fixtures/savedMarket";
 import { API, mockPricingApi } from "../test/pricing";
-import { mockRiskApi } from "../test/risk";
+import { mockRiskApi, riskFigures } from "../test/risk";
 import { server } from "../test/server";
 import { PricerPage } from "./PricerPage";
 
@@ -87,7 +87,7 @@ describe("PricerPage", () => {
     expect(risk).toEqual([]);
 
     await user.click(screen.getByRole("tab", { name: "Risk" }));
-    await screen.findByRole("table", { name: /price change for a standard move/i });
+    await riskFigures();
     const priced = calls.price.at(-1)!;
     expect(risk).toEqual([
       { market: priced.market, contract: priced.contract, n_paths: priced.n_paths, seed: 42 },

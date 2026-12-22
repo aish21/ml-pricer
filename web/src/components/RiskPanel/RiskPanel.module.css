@@ -2,6 +2,20 @@
   width: 100%;
   border-collapse: collapse;
   font-size: 0.875rem;
+  table-layout: fixed;
+}
+
+/* Each fits its header and widest figure ("within noise") with padding, in the table's em. */
+.colChange {
+  width: 7em;
+}
+
+.colError {
+  width: 5.4em;
+}
+
+.colResolved {
+  width: 6em;
 }
 
 .caption {
@@ -54,10 +68,6 @@
   text-align: right;
 }
 
-.resolved {
-  width: 6.5rem;
-}
-
 .muted {
   color: var(--color-text-muted);
 }
@@ -73,10 +83,15 @@
   font-size: 0.8125rem;
 }
 
-/* An earlier run's figures held while the new run's load. */
-.wrap[data-stale="true"] .table td,
-.wrap[data-stale="true"] .table th[scope="row"] {
-  color: var(--color-text-muted);
+/* A figure still loading: a bar the height of the text it stands for. */
+.placeholder {
+  display: inline-block;
+  width: 3.5rem;
+  max-width: 100%;
+  height: 0.875em;
+  border-radius: var(--radius);
+  background: var(--color-placeholder);
+  vertical-align: middle;
 }
 
 @media (max-width: 480px) {
@@ -84,7 +99,4 @@
     font-size: 0.8125rem;
   }
 
-  .resolved {
-    width: 5rem;
-  }
 }
