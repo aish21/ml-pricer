@@ -19,7 +19,9 @@ async function priced(page: Page) {
 test("opens already priced, without waiting on a live market", async ({ page, api }) => {
   await page.goto("/");
   await expect(page.getByText(/± .* \(95%\)/)).toBeVisible({ timeout: 3000 });
-  await expect(page.getByText(/\d paths/)).toBeVisible();
+  await expect(page.getByText(/^[\d,]+ paths · \d+ ms$/)).toBeVisible();
+  await expect(page.getByText("Adaptive Monte Carlo")).toBeVisible();
+  await expect(page.getByText(/^Statistics and details come from a separate run/)).toBeVisible();
   expect(api.calls).toContain("price");
   expect(api.calls).not.toContain("research-term-structure");
 });

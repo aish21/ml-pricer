@@ -22,7 +22,7 @@ function note(patch: Partial<NoteInputs> = {}): NoteInputs {
 }
 
 describe("DEFAULT_NOTE", () => {
-  it("is a one-year quarterly 105/100/2.0/70 note on 2,000 paths", () => {
+  it("is a one-year quarterly 105/100/2.0/70 note priced to ±0.002", () => {
     expect(DEFAULT_NOTE).toEqual({
       maturityYears: 1,
       frequency: "quarterly",
@@ -31,7 +31,7 @@ describe("DEFAULT_NOTE", () => {
       couponRatePct: 2.0,
       knockInPct: 70,
       seasoned: null,
-      paths: 2000,
+      accuracy: 0.002,
     });
   });
 

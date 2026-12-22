@@ -83,6 +83,13 @@
   transition: color 120ms ease-out;
 }
 
+/* Muted text, as the meta line: a fact about the estimate, not an error. */
+.shortfall {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
 .errorRow {
   display: flex;
   flex-wrap: wrap;

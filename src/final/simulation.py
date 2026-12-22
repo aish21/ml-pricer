@@ -68,15 +68,13 @@ def standard_normal_shocks(seed: int, n_paths: int, n_steps: int) -> np.ndarray:
     return np.random.RandomState(seed).randn(n_paths, n_steps)
 
 
-def simulate_piecewise_gbm_paths(
-    market: EquityMarketTermStructure,
-    time_grid_years: np.ndarray,
-    shocks: np.ndarray,
-) -> np.ndarray:
-    """Simulate GBM using exactly integrated piecewise carry and variance.
+def interval_log_moments(
+    market: EquityMarketTermStructure, time_grid_years: np.ndarray
+) -> tuple[np.ndarray, np.ndarray]:
+    """Per-interval log drift and integrated variance of the piecewise GBM.
 
-    Returns levels of shape ``(n_paths, len(time_grid_years))``; ``shocks``
-    supplies one standard normal draw per path and grid interval.
+    The drift is ``integral(r) - integral(q) - 0.5 * integral(sigma^2)`` over
+    each interval; the second array is ``integral(sigma^2)``.
     """
     if not isinstance(market, EquityMarketTermStructure):
         raise MarketDataValidationError("invalid equity market term structure")
@@ -95,13 +93,6 @@ def simulate_piecewise_gbm_paths(
         raise MarketDataValidationError(
             "term structure does not cover the product maturity"
         )
-    draws = np.asarray(shocks, dtype=np.float64)
-    if draws.ndim != 2 or draws.shape[0] < 1 or draws.shape[1] != len(times) - 1:
-        raise MarketDataValidationError(
-            "shocks must have shape (n_paths, len(time_grid_years) - 1)"
-        )
-    if not np.all(np.isfinite(draws)):
-        raise MarketDataValidationError("shocks must contain only finite values")
 
     intervals = list(zip(times[:-1], times[1:]))
     integrated_rates = np.array(
@@ -114,6 +105,29 @@ def simulate_piecewise_gbm_paths(
         [market.integrated_variance(start, end) for start, end in intervals]
     )
     drift = integrated_rates - integrated_dividends - 0.5 * integrated_variances
+    return drift, integrated_variances
+
+
+def simulate_piecewise_gbm_paths(
+    market: EquityMarketTermStructure,
+    time_grid_years: np.ndarray,
+    shocks: np.ndarray,
+) -> np.ndarray:
+    """Simulate GBM using exactly integrated piecewise carry and variance.
+
+    Returns levels of shape ``(n_paths, len(time_grid_years))``; ``shocks``
+    supplies one standard normal draw per path and grid interval.
+    """
+    drift, integrated_variances = interval_log_moments(market, time_grid_years)
+    times = np.asarray(time_grid_years, dtype=np.float64)
+    draws = np.asarray(shocks, dtype=np.float64)
+    if draws.ndim != 2 or draws.shape[0] < 1 or draws.shape[1] != len(times) - 1:
+        raise MarketDataValidationError(
+            "shocks must have shape (n_paths, len(time_grid_years) - 1)"
+        )
+    if not np.all(np.isfinite(draws)):
+        raise MarketDataValidationError("shocks must contain only finite values")
+
     increments = drift + np.sqrt(integrated_variances) * draws
 
     log_paths = np.zeros((draws.shape[0], len(times)), dtype=np.float64)

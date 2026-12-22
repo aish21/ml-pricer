@@ -18,6 +18,29 @@ DEFAULT_RESAMPLES = 2_000
 DEFAULT_CONFIDENCE = 0.95
 
 
+def wilson_interval(
+    successes: int, trials: int, z: float = 1.96
+) -> tuple[float, float]:
+    """Wilson score interval for a binomial proportion.
+
+    Unlike the normal approximation it stays inside [0, 1] and keeps a sensible
+    width when the share is near 0 or 1, as a coverage share near 0.95 is.
+    """
+    if trials < 1 or not 0 <= successes <= trials:
+        raise ValueError("need trials >= 1 and 0 <= successes <= trials")
+    share = successes / trials
+    z_squared = z * z
+    denominator = 1.0 + z_squared / trials
+    centre = (share + z_squared / (2 * trials)) / denominator
+    half_width = (
+        z
+        * math.sqrt(share * (1 - share) / trials + z_squared / (4 * trials * trials))
+        / denominator
+    )
+    # Clamp the rounding noise at the ends, where the exact bound is 0 or 1.
+    return max(0.0, centre - half_width), min(1.0, centre + half_width)
+
+
 def _validated_values(values: Sequence[float] | np.ndarray) -> np.ndarray:
     array = np.asarray(values, dtype=np.float64)
     if array.ndim != 1 or len(array) == 0 or not np.all(np.isfinite(array)):

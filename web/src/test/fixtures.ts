@@ -118,8 +118,18 @@ const MARKET: MarketInput = {
   source: "test",
 };
 
-/** A priced run on a spot of 100, so a 1% spot move is one unit of spot. */
-export function makeRun(paths = 2000): PricedRun {
-  const request = priceRequest(MARKET, buildContract(DEFAULT_NOTE, 100), paths);
-  return { request, result: { price: BASE_PRICE, n_paths: paths } as PriceResult };
+/**
+ * An adaptive run at the default accuracy on a spot of 100, so a 1% spot move is one unit of
+ * spot. `pathsUsed` is the paths the engine took to reach the target.
+ */
+export function makeRun(pathsUsed = 12_288): PricedRun {
+  const request = priceRequest(MARKET, buildContract(DEFAULT_NOTE, 100), DEFAULT_NOTE.accuracy);
+  return {
+    request,
+    result: {
+      pricing_method: "monte_carlo_adaptive",
+      price: BASE_PRICE,
+      n_paths: pathsUsed,
+    } as PriceResult,
+  };
 }

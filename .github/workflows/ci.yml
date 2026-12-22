@@ -39,10 +39,12 @@ jobs:
           done
       - name: Static checks
         run: |
-          python -m black --check app src unittests
-          python -m ruff check app src unittests
+          python -m black --check app src unittests benchmarks
+          python -m ruff check app src unittests benchmarks
       - name: Unit and integration tests
         run: python -m pytest -q
+      - name: Fast engine speed gate
+        run: python benchmarks/fast_engine.py --check 1.8
       - name: Build package
         run: python -m build
 

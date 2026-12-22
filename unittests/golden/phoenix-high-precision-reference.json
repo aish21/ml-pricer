@@ -1,0 +1,214 @@
+{
+  "description": "Frozen high-precision reference prices, never regenerated. Each price is the exact pooled mean of reference-engine (price_phoenix_reference) runs of 20,000 paths, seeded 1000000 + chunk index, made by benchmarks/reference_values.py. standard_error pools within-chunk and between-chunk variance exactly. Generated on 2026-12-22.",
+  "cases": [
+    {
+      "case_id": "golden-baseline",
+      "contract": {
+        "reference_level": 100.0,
+        "maturity_years": 1.0,
+        "observation_times_years": [
+          0.16666666666666666,
+          0.3333333333333333,
+          0.5,
+          0.6666666666666666,
+          0.8333333333333334,
+          1.0
+        ],
+        "autocall_barrier_fracs": [
+          1.1,
+          1.1,
+          1.1,
+          1.1,
+          1.1,
+          1.1
+        ],
+        "coupon_barrier_frac": 1.0,
+        "coupon_rate": 0.02,
+        "knock_in_frac": 0.7,
+        "prior_knock_in_breached": false,
+        "memory_coupon": false,
+        "unpaid_coupon_count": 0
+      },
+      "market": {
+        "spot": 100.0,
+        "segments": [
+          {
+            "end_time_years": 1.0,
+            "risk_free_rate": 0.0,
+            "dividend_yield": 0.0,
+            "volatility": 0.2
+          }
+        ]
+      },
+      "n_paths": 2000000,
+      "chunk_paths": 20000,
+      "first_chunk_seed": 1000000,
+      "price": 1.0075144091045016,
+      "standard_error": 6.879376730790357e-05
+    },
+    {
+      "case_id": "seasoned-memory-unpaid",
+      "contract": {
+        "reference_level": 120.0,
+        "maturity_years": 1.0,
+        "observation_times_years": [
+          0.2,
+          0.45,
+          0.7,
+          1.0
+        ],
+        "autocall_barrier_fracs": [
+          1.05,
+          1.05,
+          1.05,
+          1.05
+        ],
+        "coupon_barrier_frac": 1.0,
+        "coupon_rate": 0.02,
+        "knock_in_frac": 0.7,
+        "prior_knock_in_breached": false,
+        "memory_coupon": true,
+        "unpaid_coupon_count": 2
+      },
+      "market": {
+        "spot": 100.0,
+        "segments": [
+          {
+            "end_time_years": 1.0,
+            "risk_free_rate": 0.03,
+            "dividend_yield": 0.0,
+            "volatility": 0.2
+          }
+        ]
+      },
+      "n_paths": 2000000,
+      "chunk_paths": 20000,
+      "first_chunk_seed": 1000000,
+      "price": 0.8980170698596508,
+      "standard_error": 0.00012106158791751327
+    },
+    {
+      "case_id": "new-issue-memory",
+      "contract": {
+        "reference_level": 100.0,
+        "maturity_years": 1.0,
+        "observation_times_years": [
+          0.2,
+          0.45,
+          0.7,
+          1.0
+        ],
+        "autocall_barrier_fracs": [
+          1.05,
+          1.05,
+          1.05,
+          1.05
+        ],
+        "coupon_barrier_frac": 1.0,
+        "coupon_rate": 0.02,
+        "knock_in_frac": 0.7,
+        "prior_knock_in_breached": false,
+        "memory_coupon": true,
+        "unpaid_coupon_count": 0
+      },
+      "market": {
+        "spot": 100.0,
+        "segments": [
+          {
+            "end_time_years": 1.0,
+            "risk_free_rate": 0.03,
+            "dividend_yield": 0.0,
+            "volatility": 0.2
+          }
+        ]
+      },
+      "n_paths": 2000000,
+      "chunk_paths": 20000,
+      "first_chunk_seed": 1000000,
+      "price": 0.9926914674314737,
+      "standard_error": 5.923103559475825e-05
+    },
+    {
+      "case_id": "knocked-in-step-down",
+      "contract": {
+        "reference_level": 100.0,
+        "maturity_years": 1.0,
+        "observation_times_years": [
+          0.2,
+          0.45,
+          0.7,
+          1.0
+        ],
+        "autocall_barrier_fracs": [
+          1.05,
+          1.0,
+          0.95,
+          0.9
+        ],
+        "coupon_barrier_frac": 0.9,
+        "coupon_rate": 0.02,
+        "knock_in_frac": 0.7,
+        "prior_knock_in_breached": true,
+        "memory_coupon": false,
+        "unpaid_coupon_count": 0
+      },
+      "market": {
+        "spot": 100.0,
+        "segments": [
+          {
+            "end_time_years": 1.0,
+            "risk_free_rate": 0.03,
+            "dividend_yield": 0.0,
+            "volatility": 0.2
+          }
+        ]
+      },
+      "n_paths": 2000000,
+      "chunk_paths": 20000,
+      "first_chunk_seed": 1000000,
+      "price": 0.9755395158003783,
+      "standard_error": 7.230203122392225e-05
+    },
+    {
+      "case_id": "coverage",
+      "contract": {
+        "reference_level": 100.0,
+        "maturity_years": 1.0,
+        "observation_times_years": [
+          0.2,
+          0.45,
+          0.7,
+          1.0
+        ],
+        "autocall_barrier_fracs": [
+          1.05,
+          1.05,
+          1.05,
+          1.05
+        ],
+        "coupon_barrier_frac": 1.0,
+        "coupon_rate": 0.02,
+        "knock_in_frac": 0.7,
+        "prior_knock_in_breached": false,
+        "memory_coupon": false,
+        "unpaid_coupon_count": 0
+      },
+      "market": {
+        "spot": 100.0,
+        "segments": [
+          {
+            "end_time_years": 1.0,
+            "risk_free_rate": 0.03,
+            "dividend_yield": 0.0,
+            "volatility": 0.35
+          }
+        ]
+      },
+      "n_paths": 10000000,
+      "chunk_paths": 20000,
+      "first_chunk_seed": 1000000,
+      "price": 0.91935102567738,
+      "standard_error": 5.2826072115530804e-05
+    }
+  ]
+}

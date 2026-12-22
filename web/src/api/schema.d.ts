@@ -178,6 +178,42 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AccuracyRequest */
+        AccuracyRequest: {
+            /**
+             * Deadline Ms
+             * @default 1000
+             */
+            deadline_ms: number;
+            /** Half Width */
+            half_width: number;
+        };
+        /** AccuracyResult */
+        AccuracyResult: {
+            /** Achieved Half Width */
+            achieved_half_width: number;
+            /** Batches */
+            batches: number;
+            /** Deadline Ms */
+            deadline_ms: number;
+            /** Elapsed Ms */
+            elapsed_ms: number;
+            /** Engine Version */
+            engine_version: string;
+            /** N Paths */
+            n_paths: number;
+            /**
+             * Stopped By
+             * @enum {string}
+             */
+            stopped_by: "target" | "deadline" | "path_cap";
+            /** Target Half Width */
+            target_half_width: number;
+            /** Target Met */
+            target_met: boolean;
+        } & {
+            [key: string]: unknown;
+        };
         /** BaseValuation */
         BaseValuation: {
             /** Price */
@@ -473,13 +509,11 @@ export interface components {
         };
         /** PhoenixPricingRequest */
         PhoenixPricingRequest: {
+            accuracy?: components["schemas"]["AccuracyRequest"] | null;
             contract: components["schemas"]["PhoenixContractRequest"];
             market: components["schemas"]["EquityMarketTermStructureRequest"];
-            /**
-             * N Paths
-             * @default 2000
-             */
-            n_paths: number;
+            /** N Paths */
+            n_paths?: number | null;
             /**
              * Seed
              * @default 42
@@ -531,6 +565,7 @@ export interface components {
         };
         /** PriceResult */
         PriceResult: {
+            accuracy?: components["schemas"]["AccuracyResult"] | null;
             /** Confidence Interval */
             confidence_interval: [
                 number,
@@ -544,6 +579,11 @@ export interface components {
             n_paths: number;
             /** Price */
             price: number;
+            /**
+             * Pricing Method
+             * @enum {string}
+             */
+            pricing_method: "monte_carlo_reference" | "monte_carlo_adaptive";
             /** Seed */
             seed: number;
             /** Standard Error */

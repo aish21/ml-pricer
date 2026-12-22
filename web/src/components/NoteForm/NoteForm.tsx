@@ -1,6 +1,6 @@
 import { useId, type ReactNode } from "react";
 import type { Frequency, NoteInputs } from "../../domain/note";
-import { formatCount } from "../../domain/format";
+import { formatHalfWidth } from "../../domain/format";
 import { UNDERLIERS, type Underlier } from "../../domain/underliers";
 import { openSeasoned, type NoteFormValues } from "./formValues";
 import styles from "./NoteForm.module.css";
@@ -32,7 +32,7 @@ const FREQUENCIES: { value: Frequency; label: string }[] = [
   { value: "annual", label: "Annual" },
 ];
 
-const PATHS: NoteInputs["paths"][] = [1000, 2000, 5000, 10000];
+const ACCURACIES: NoteInputs["accuracy"][] = [0.005, 0.002, 0.001, 0.0005];
 
 const GROUPS: { label: string; type: Underlier["type"] }[] = [
   { label: "ETFs", type: "etf" },
@@ -138,16 +138,18 @@ export function NoteForm({
       </div>
 
       <div className={styles.group}>
-        <Row label="Simulation paths" htmlFor={`${id}-paths`}>
+        <Row label="Accuracy" htmlFor={`${id}-accuracy`}>
           <select
-            id={`${id}-paths`}
+            id={`${id}-accuracy`}
             className={styles.control}
-            value={values.paths}
-            onChange={(e) => set({ paths: Number(e.target.value) as NoteInputs["paths"] })}
+            value={values.accuracy}
+            onChange={(e) =>
+              set({ accuracy: Number(e.target.value) as NoteInputs["accuracy"] })
+            }
           >
-            {PATHS.map((p) => (
-              <option key={p} value={p}>
-                {formatCount(p)}
+            {ACCURACIES.map((a) => (
+              <option key={a} value={a}>
+                ±{formatHalfWidth(a)}
               </option>
             ))}
           </select>

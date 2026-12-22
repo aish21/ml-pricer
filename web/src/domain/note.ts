@@ -19,7 +19,8 @@ export interface NoteInputs {
   couponRatePct: number;
   knockInPct: number;
   seasoned: null | SeasonedInputs;
-  paths: 1000 | 2000 | 5000 | 10000;
+  /** The target 95% half-width, in price per 1 of notional. */
+  accuracy: 0.005 | 0.002 | 0.001 | 0.0005;
 }
 
 export const DEFAULT_NOTE: NoteInputs = {
@@ -30,7 +31,7 @@ export const DEFAULT_NOTE: NoteInputs = {
   couponRatePct: 2.0,
   knockInPct: 70,
   seasoned: null,
-  paths: 2000,
+  accuracy: 0.002,
 };
 
 const PER_YEAR: Record<Frequency, number> = {

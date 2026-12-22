@@ -1,4 +1,5 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import type { PricedRun } from "../pages/usePricerState";
 import { apiPost } from "./client";
 import type {
   ContractInput,
@@ -15,30 +16,41 @@ import type {
 } from "./types";
 
 const SEED = 42;
+/** The compute budget of an accuracy request; fixed, and not shown. */
+const DEADLINE_MS = 1000;
 const MAX_DIAGNOSTIC_PATHS = 5000;
+/** Today's largest risk run, so the Greeks are no noisier than before. */
+const MAX_RISK_PATHS = 10_000;
 const RESEARCH_MATURITY_YEARS = 2;
 const SPOT_SHOCKS_PCT = [-20, -10, 0, 10, 20];
 const VOLATILITY_SHOCKS_ABS = [-0.05, 0, 0.05];
 
 // Each builder returns the exact body that is sent, and the query key holds it.
 
+/** Asks for a price to within `halfWidth` (95%), not for a path count. */
 export function priceRequest(
   market: MarketInput,
   contract: ContractInput,
-  paths: number,
+  halfWidth: number,
 ): PriceRequest {
-  return { market, contract, n_paths: paths, seed: SEED };
+  return {
+    market,
+    contract,
+    seed: SEED,
+    accuracy: { half_width: halfWidth, deadline_ms: DEADLINE_MS },
+  };
 }
 
+/** `pathsUsed` is the paths the price on screen took; details run on a capped reference run. */
 export function diagnosticsRequest(
   market: MarketInput,
   contract: ContractInput,
-  paths: number,
+  pathsUsed: number,
 ): DiagnosticsRequest {
   return {
     market,
     contract,
-    n_paths: Math.min(paths, MAX_DIAGNOSTIC_PATHS),
+    n_paths: Math.min(pathsUsed, MAX_DIAGNOSTIC_PATHS),
     seed: SEED,
     spot_shocks_pct: SPOT_SHOCKS_PCT,
     volatility_shocks_abs: VOLATILITY_SHOCKS_ABS,
@@ -49,9 +61,9 @@ export function diagnosticsRequest(
 export function riskRequest(
   market: MarketInput,
   contract: ContractInput,
-  paths: number,
+  pathsUsed: number,
 ): RiskRequest {
-  return { market, contract, n_paths: paths, seed: SEED };
+  return { market, contract, n_paths: Math.min(pathsUsed, MAX_RISK_PATHS), seed: SEED };
 }
 
 export function researchMarketRequest(
@@ -64,8 +76,8 @@ export function researchMarketRequest(
   };
 }
 
-export function usePrice(market: MarketInput, contract: ContractInput, paths: number) {
-  const request = priceRequest(market, contract, paths);
+export function usePrice(market: MarketInput, contract: ContractInput, halfWidth: number) {
+  const request = priceRequest(market, contract, halfWidth);
   return useQuery({
     queryKey: ["price", request],
     queryFn: async ({ signal }) =>
@@ -76,13 +88,17 @@ export function usePrice(market: MarketInput, contract: ContractInput, paths: nu
   });
 }
 
-export function useDiagnostics(
-  market: MarketInput,
-  contract: ContractInput,
-  paths: number,
-  enabled: boolean,
-) {
-  const request = diagnosticsRequest(market, contract, paths);
+/**
+ * Diagnostics for the run on screen, keyed by its request and the paths it used, so
+ * the statistics never belong to a newer or older run. Nothing is fetched while
+ * `run` is null. The last run's diagnostics stay, as placeholder data, while the
+ * next run's load.
+ */
+export function useDiagnostics(run: PricedRun | null) {
+  const request =
+    run === null
+      ? null
+      : diagnosticsRequest(run.request.market, run.request.contract, run.result.n_paths);
   return useQuery({
     queryKey: ["diagnostics", request],
     queryFn: async ({ signal }) =>
@@ -95,17 +111,17 @@ export function useDiagnostics(
       ).diagnostics,
     staleTime: Infinity,
     placeholderData: keepPreviousData,
-    enabled,
+    enabled: request !== null,
   });
 }
 
 export function useRisk(
   market: MarketInput,
   contract: ContractInput,
-  paths: number,
+  pathsUsed: number,
   enabled: boolean,
 ) {
-  const request = riskRequest(market, contract, paths);
+  const request = riskRequest(market, contract, pathsUsed);
   return useQuery({
     queryKey: ["risk", request],
     queryFn: async ({ signal }) =>

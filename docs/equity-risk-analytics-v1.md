@@ -123,6 +123,11 @@ Scenario example, with `market` an `equity-market-term-structure-v1` curve
 Risk requests replace `shock` with optional `bumps`. Omitting `bumps` uses the
 documented defaults.
 
+Scenario and risk requests always take a path count and run the reference
+engine, so base and bumped valuations share common random numbers. Only
+`POST /api/v2/phoenix/price` also accepts an accuracy target instead of
+`n_paths`; see [accuracy-budgeted pricing](accuracy-budgeted-pricing.md).
+
 ## Provenance
 
 Each result carries the frozen curve's identifier, the contract id, contract
@@ -141,7 +146,9 @@ Scenarios are available through the API but are not in the web app.
 
 Analysis always reuses the exact market and contract the price was computed
 on, so a seasoned note keeps its reference level, knock-in history and memory
-balance under every shock.
+balance under every shock. The price itself comes from the adaptive engine;
+the Risk tab is a separate reference-engine run on `min(paths used, 10,000)`
+paths.
 
 ## Limitations
 

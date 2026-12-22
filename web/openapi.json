@@ -1,6 +1,88 @@
 {
   "components": {
     "schemas": {
+      "AccuracyRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "deadline_ms": {
+            "default": 1000,
+            "maximum": 2000.0,
+            "minimum": 50.0,
+            "title": "Deadline Ms",
+            "type": "integer"
+          },
+          "half_width": {
+            "maximum": 0.05,
+            "minimum": 0.0002,
+            "title": "Half Width",
+            "type": "number"
+          }
+        },
+        "required": [
+          "half_width"
+        ],
+        "title": "AccuracyRequest",
+        "type": "object"
+      },
+      "AccuracyResult": {
+        "additionalProperties": true,
+        "properties": {
+          "achieved_half_width": {
+            "title": "Achieved Half Width",
+            "type": "number"
+          },
+          "batches": {
+            "title": "Batches",
+            "type": "integer"
+          },
+          "deadline_ms": {
+            "title": "Deadline Ms",
+            "type": "integer"
+          },
+          "elapsed_ms": {
+            "title": "Elapsed Ms",
+            "type": "integer"
+          },
+          "engine_version": {
+            "title": "Engine Version",
+            "type": "string"
+          },
+          "n_paths": {
+            "title": "N Paths",
+            "type": "integer"
+          },
+          "stopped_by": {
+            "enum": [
+              "target",
+              "deadline",
+              "path_cap"
+            ],
+            "title": "Stopped By",
+            "type": "string"
+          },
+          "target_half_width": {
+            "title": "Target Half Width",
+            "type": "number"
+          },
+          "target_met": {
+            "title": "Target Met",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "target_half_width",
+          "achieved_half_width",
+          "target_met",
+          "stopped_by",
+          "n_paths",
+          "batches",
+          "deadline_ms",
+          "elapsed_ms",
+          "engine_version"
+        ],
+        "title": "AccuracyResult",
+        "type": "object"
+      },
       "BaseValuation": {
         "additionalProperties": true,
         "properties": {
@@ -797,6 +879,16 @@
       "PhoenixPricingRequest": {
         "additionalProperties": false,
         "properties": {
+          "accuracy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AccuracyRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "contract": {
             "$ref": "#/components/schemas/PhoenixContractRequest"
           },
@@ -804,11 +896,17 @@
             "$ref": "#/components/schemas/EquityMarketTermStructureRequest"
           },
           "n_paths": {
-            "default": 2000,
-            "maximum": 20000.0,
-            "minimum": 1.0,
-            "title": "N Paths",
-            "type": "integer"
+            "anyOf": [
+              {
+                "maximum": 20000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "N Paths"
           },
           "seed": {
             "default": 42,
@@ -915,6 +1013,16 @@
       "PriceResult": {
         "additionalProperties": true,
         "properties": {
+          "accuracy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AccuracyResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "confidence_interval": {
             "maxItems": 2,
             "minItems": 2,
@@ -947,6 +1055,14 @@
             "title": "Price",
             "type": "number"
           },
+          "pricing_method": {
+            "enum": [
+              "monte_carlo_reference",
+              "monte_carlo_adaptive"
+            ],
+            "title": "Pricing Method",
+            "type": "string"
+          },
           "seed": {
             "title": "Seed",
             "type": "integer"
@@ -957,6 +1073,7 @@
           }
         },
         "required": [
+          "pricing_method",
           "price",
           "standard_error",
           "confidence_interval",
