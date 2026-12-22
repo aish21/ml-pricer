@@ -19,6 +19,7 @@ from src.final.fast_engine import (
     price_phoenix_fast,
     simulate_payoffs,
 )
+from src.final.market import EquityMarketSegment
 from src.final.payoffs import discounted_payoffs
 from src.final.reference_pricer import phoenix_ledger
 from src.final.simulation import simulate_piecewise_gbm_paths, standard_normal_shocks
@@ -229,6 +230,50 @@ def test_variance_reduction_flags_are_unbiased(
 
     tolerance = 2.5 * np.hypot(baseline["standard_error"], result["standard_error"])
     assert abs(result["price"] - baseline["price"]) <= tolerance
+
+
+def test_control_mean_matches_its_expectation_with_dividends():
+    # Pre-registered: seed, z, market and path count were fixed before the
+    # first run. Outside the Bonferroni agreement family.
+    contract = make_contract(
+        maturity_years=2.0,
+        observation_times_years=(0.5, 1.0, 1.5, 2.0),
+    )
+    market = make_term_structure(
+        [
+            EquityMarketSegment(
+                end_time_years=0.5,
+                risk_free_rate=0.03,
+                dividend_yield=0.010,
+                volatility=0.20,
+            ),
+            EquityMarketSegment(
+                end_time_years=1.0,
+                risk_free_rate=0.035,
+                dividend_yield=0.015,
+                volatility=0.22,
+            ),
+            EquityMarketSegment(
+                end_time_years=2.0,
+                risk_free_rate=0.04,
+                dividend_yield=0.020,
+                volatility=0.25,
+            ),
+        ]
+    )
+    plan = build_path_plan(contract, market)
+    n_paths = 200_000
+    rng = np.random.Generator(np.random.PCG64(2027))
+
+    _, controls = simulate_payoffs(
+        plan, lambda _: rng.standard_normal(n_paths), n_paths
+    )
+
+    z = NormalDist().inv_cdf(1 - 0.001 / 2)
+    standard_error = controls.std(ddof=1) / math.sqrt(n_paths)
+    assert abs(controls.mean() - plan.control_expectation) <= z * standard_error
+    # Strong enough to catch an expectation that ignores dividends.
+    assert abs(plan.spot - plan.control_expectation) > 3 * z * standard_error
 
 
 def test_pooled_chunks_equal_one_variance_over_all_samples():
