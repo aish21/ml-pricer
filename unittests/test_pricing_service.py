@@ -1,56 +1,12 @@
-from datetime import datetime, timezone
-
 import pytest
 
-from src.final.market import EquityMarketSegment, EquityMarketTermStructure
-from src.final.phoenix_contract import PhoenixSingleV3Contract
+from src.final.market import EquityMarketSegment
 from app.services.pricing_service import (
     InvalidPricingInputError,
     price_phoenix,
     validate_reference_path_count,
 )
-
-
-def make_term_structure(segments=None, spot=100.0):
-    timestamp = datetime(2026, 7, 13, 12, 0, tzinfo=timezone.utc)
-    return EquityMarketTermStructure(
-        symbol="SPY",
-        underlier_type="etf",
-        currency="USD",
-        valuation_time=timestamp,
-        market_data_time=timestamp,
-        spot=spot,
-        segments=tuple(
-            segments
-            or [
-                EquityMarketSegment(
-                    end_time_years=1.0,
-                    risk_free_rate=0.03,
-                    dividend_yield=0.0,
-                    volatility=0.2,
-                )
-            ]
-        ),
-        calendar="XNYS",
-        day_count="ACT/365F",
-        source="test-fixture",
-    )
-
-
-def make_contract(**overrides):
-    values = {
-        "reference_level": 100.0,
-        "maturity_years": 1.0,
-        "observation_times_years": (0.2, 0.45, 0.7, 1.0),
-        "autocall_barrier_fracs": (1.05,) * 4,
-        "coupon_barrier_frac": 1.0,
-        "coupon_rate": 0.02,
-        "knock_in_frac": 0.7,
-        "prior_knock_in_breached": False,
-        "memory_coupon": False,
-    }
-    values.update(overrides)
-    return PhoenixSingleV3Contract(**values)
+from unittests.conftest import make_contract, make_term_structure
 
 
 def test_pricing_returns_a_versioned_attributable_reference_price():

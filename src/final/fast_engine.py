@@ -2,11 +2,14 @@
 
 The engine prices the same model and payoff as the reference engine, but steps
 a batch through time and settles each observation as it is reached, so memory
-grows with the number of paths and not with the number of time steps.
+grows with the number of paths and not with the number of time steps. The
+adaptive pricer runs growing batches until a target 95% half-width, a deadline
+or a path cap stops it.
 """
 
+import time
 from dataclasses import dataclass
-from typing import Callable
+from typing import Any, Callable
 
 import numpy as np
 
@@ -15,6 +18,15 @@ from .phoenix_contract import PhoenixSingleV3Contract
 from .reference_pricer import DEFAULT_REFERENCE_STEPS, phoenix_time_grid
 from .simulation import interval_log_moments
 from .time_grid import locate_event_indices
+
+FAST_ENGINE_VERSION = "phoenix-fast-mc-v1"
+FIRST_BATCH_PATHS = 4096
+MAX_BATCH_PATHS = 262_144
+MAX_FAST_PATHS = 2_000_000
+# The target may stop a run only once this many batches have run, so a lucky
+# small first sample cannot end it with too narrow an interval.
+MIN_TARGET_BATCHES = 2
+CONFIDENCE_Z = 1.96
 
 
 @dataclass(frozen=True, eq=False)
@@ -138,3 +150,134 @@ def simulate_payoffs(
     )
     payoffs = coupon_pv + autocall_pv + maturity_protected + maturity_downside
     return payoffs, plan.maturity_discount * final_level
+
+
+def _batch_samples(
+    plan: PhoenixPathPlan,
+    rng: np.random.Generator,
+    n_paths: int,
+    antithetic: bool,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Independent samples of discounted payoff and control for one batch.
+
+    With antithetics the batch's second half replays the first half's draws
+    negated, and each sample is the mean of a pair.
+    """
+    if not antithetic:
+        return simulate_payoffs(plan, lambda _: rng.standard_normal(n_paths), n_paths)
+
+    half = n_paths // 2
+
+    def mirrored_normals(_: int) -> np.ndarray:
+        draws = rng.standard_normal(half)
+        return np.concatenate([draws, -draws])
+
+    payoffs, controls = simulate_payoffs(plan, mirrored_normals, n_paths)
+    return (
+        (payoffs[:half] + payoffs[half:]) / 2,
+        (controls[:half] + controls[half:]) / 2,
+    )
+
+
+def _control_coefficient(payoffs: np.ndarray, controls: np.ndarray) -> float:
+    """``cov(Y, C) / var(C)``, or 0 when the control does not vary."""
+    centred_controls = controls - controls.mean()
+    variance = float(centred_controls @ centred_controls)
+    if variance == 0.0:
+        return 0.0
+    return float(centred_controls @ (payoffs - payoffs.mean())) / variance
+
+
+def price_phoenix_fast(
+    contract: PhoenixSingleV3Contract,
+    market: EquityMarketTermStructure,
+    *,
+    seed: int,
+    half_width: float | None,
+    deadline_ms: float | None,
+    max_paths: int = MAX_FAST_PATHS,
+    antithetic: bool = True,
+    control_variate: bool = True,
+    min_target_batches: int = MIN_TARGET_BATCHES,
+    clock: Callable[[], float] = time.perf_counter,
+) -> dict[str, Any]:
+    """Price until the 95% half-width meets ``half_width``, or time or paths run out.
+
+    Batches start at ``FIRST_BATCH_PATHS`` and double up to ``MAX_BATCH_PATHS``.
+    After each batch the run stops on the target (from ``min_target_batches``
+    on) or on ``max_paths``; before the next one it stops if that batch is
+    predicted to overrun ``deadline_ms``. The first batch always runs.
+    ``half_width=None`` never stops on target and ``deadline_ms=None`` sets no
+    deadline.
+    """
+    if max_paths < 4 or max_paths % 2:
+        raise ValueError("max_paths must be an even number of at least 4")
+    started = clock()
+    plan = build_path_plan(contract, market)
+    rng = np.random.Generator(np.random.PCG64(seed))
+
+    beta = None
+    count, mean, m2 = 0, 0.0, 0.0
+    paths_run, batches = 0, 0
+    batch_paths = min(FIRST_BATCH_PATHS, max_paths)
+    while True:
+        payoffs, controls = _batch_samples(plan, rng, batch_paths, antithetic)
+        if control_variate:
+            if beta is None:
+                beta = _control_coefficient(payoffs, controls)
+            samples = payoffs - beta * (controls - plan.control_expectation)
+        else:
+            samples = payoffs
+        paths_run += batch_paths
+        batches += 1
+
+        # Chan et al.'s parallel update of the running mean and squared deviations.
+        batch_count = samples.size
+        batch_mean = float(samples.mean())
+        batch_m2 = float(np.sum((samples - batch_mean) ** 2))
+        total = count + batch_count
+        delta = batch_mean - mean
+        mean += delta * batch_count / total
+        m2 += batch_m2 + delta * delta * count * batch_count / total
+        count = total
+
+        standard_error = float(np.sqrt(m2 / (count - 1) / count))
+        achieved_half_width = CONFIDENCE_Z * standard_error
+        if (
+            half_width is not None
+            and batches >= min_target_batches
+            and achieved_half_width <= half_width
+        ):
+            stopped_by = "target"
+            break
+        if paths_run >= max_paths:
+            stopped_by = "path_cap"
+            break
+        batch_paths = min(2 * batch_paths, MAX_BATCH_PATHS, max_paths - paths_run)
+        if deadline_ms is not None:
+            elapsed_ms = (clock() - started) * 1000.0
+            predicted_ms = elapsed_ms + batch_paths * elapsed_ms / paths_run
+            if predicted_ms > deadline_ms:
+                stopped_by = "deadline"
+                break
+
+    return {
+        "price": mean,
+        "standard_error": standard_error,
+        "confidence_interval": [
+            mean - achieved_half_width,
+            mean + achieved_half_width,
+        ],
+        "achieved_half_width": achieved_half_width,
+        "target_half_width": half_width,
+        "target_met": stopped_by == "target",
+        "stopped_by": stopped_by,
+        "n_paths": paths_run,
+        "batches": batches,
+        "deadline_ms": deadline_ms,
+        "elapsed_ms": (clock() - started) * 1000.0,
+        "seed": seed,
+        "n_steps": len(plan.time_grid) - 1,
+        "engine_version": FAST_ENGINE_VERSION,
+        "control_variate_beta": beta,
+    }

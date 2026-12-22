@@ -1,11 +1,6 @@
-import json
-from datetime import datetime, timezone
-from pathlib import Path
-
 import numpy as np
 import pytest
 
-from src.final.market import EquityMarketSegment, EquityMarketTermStructure
 from src.final.payoffs import (
     CASHFLOW_COMPONENTS,
     discounted_payoffs,
@@ -13,8 +8,11 @@ from src.final.payoffs import (
 )
 from src.final.phoenix_contract import PhoenixSingleV3Contract
 from src.final.reference_pricer import price_phoenix_reference
-
-VALUATION_TIME = datetime(2026, 1, 2, tzinfo=timezone.utc)
+from unittests.conftest import (
+    golden_contract_and_market,
+    load_golden_fixture,
+    make_market,
+)
 
 
 def make_contract(autocall=1.10, **overrides):
@@ -33,28 +31,6 @@ def make_contract(autocall=1.10, **overrides):
         "autocall_barrier_fracs", (autocall,) * len(values["observation_times_years"])
     )
     return PhoenixSingleV3Contract(**values)
-
-
-def make_market(spot=100.0, rate=0.0, dividend=0.0, volatility=0.2):
-    return EquityMarketTermStructure(
-        symbol="SPY",
-        underlier_type="etf",
-        currency="USD",
-        valuation_time=VALUATION_TIME,
-        market_data_time=VALUATION_TIME,
-        spot=spot,
-        segments=(
-            EquityMarketSegment(
-                end_time_years=1.0,
-                risk_free_rate=rate,
-                dividend_yield=dividend,
-                volatility=volatility,
-            ),
-        ),
-        calendar="XNYS",
-        day_count="ACT/365F",
-        source="test-fixture",
-    )
 
 
 def ledger(paths, contract, path_times=(0.0, 0.5, 1.0)):
@@ -209,26 +185,9 @@ def test_reference_pricing_is_seeded_and_reports_uncertainty():
 
 
 def test_reference_pricing_matches_frozen_golden_case():
-    fixture_path = Path(__file__).parent / "golden" / "phoenix-single-v3.json"
-    fixture = json.loads(fixture_path.read_text(encoding="utf-8"))
+    fixture = load_golden_fixture()
     case = fixture["cases"][0]
-    contract_values = case["contract"]
-    contract = PhoenixSingleV3Contract(
-        **{
-            **contract_values,
-            "observation_times_years": tuple(
-                contract_values["observation_times_years"]
-            ),
-            "autocall_barrier_fracs": tuple(contract_values["autocall_barrier_fracs"]),
-        }
-    )
-    (segment,) = case["market"]["segments"]
-    market = make_market(
-        spot=case["market"]["spot"],
-        rate=segment["risk_free_rate"],
-        dividend=segment["dividend_yield"],
-        volatility=segment["volatility"],
-    )
+    contract, market = golden_contract_and_market(case)
 
     result = price_phoenix_reference(
         contract,
