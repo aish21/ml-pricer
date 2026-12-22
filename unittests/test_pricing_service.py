@@ -167,6 +167,8 @@ def test_accuracy_pricing_is_deterministic_for_a_seed():
     first = price_phoenix_to_accuracy(market, contract, 0.02, 1000, seed=5)
     again = price_phoenix_to_accuracy(market, contract, 0.02, 1000, seed=5)
 
+    assert first["accuracy"]["stopped_by"] == "target"
+    assert again["accuracy"]["stopped_by"] == "target"
     assert first["price"] == again["price"]
     assert first["n_paths"] == again["n_paths"]
 

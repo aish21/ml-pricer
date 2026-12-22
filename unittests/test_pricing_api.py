@@ -513,18 +513,26 @@ def test_response_models_drop_nothing_the_services_return(monkeypatch):
         "spot_shocks_pct": [-10.0, 0.0],
         "volatility_shocks_abs": [0.0],
     }
-    routes = {
-        "/api/v2/phoenix/price": (SEASONED_REQUEST, v2.PhoenixPricingRequest),
-        "/api/v2/phoenix/diagnostics": (
+    adaptive_request = {
+        "market": MARKET,
+        "contract": SEASONED_CONTRACT,
+        "accuracy": {"half_width": 0.02},
+    }
+    routes = [
+        ("/api/v2/phoenix/price", SEASONED_REQUEST, v2.PhoenixPricingRequest),
+        ("/api/v2/phoenix/price", adaptive_request, v2.PhoenixPricingRequest),
+        (
+            "/api/v2/phoenix/diagnostics",
             diagnostics_request,
             v2.PhoenixDiagnosticsRequest,
         ),
-        "/api/v2/phoenix/risk": (RISK_REQUEST, v2.PhoenixRiskRequest),
-        "/api/v2/market-data/research-term-structure": (
+        ("/api/v2/phoenix/risk", RISK_REQUEST, v2.PhoenixRiskRequest),
+        (
+            "/api/v2/market-data/research-term-structure",
             RESEARCH_BUILD_REQUEST,
             v2.ResearchTermStructureBuildRequest,
         ),
-    }
+    ]
 
     def key_paths(value, prefix=""):
         if isinstance(value, dict):
@@ -535,7 +543,7 @@ def test_response_models_drop_nothing_the_services_return(monkeypatch):
         else:
             yield prefix
 
-    for path, (payload, request_model) in routes.items():
+    for path, payload, request_model in routes:
         route = next(r for r in app.routes if getattr(r, "path", None) == path)
         # The endpoint called directly: what the service built, no response model.
         raw = jsonable_encoder(route.endpoint(request_model(**payload)))

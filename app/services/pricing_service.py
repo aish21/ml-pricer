@@ -2,7 +2,7 @@
 
 import logging
 import time
-from typing import Any
+from typing import Any, Literal
 
 from src.final.market import (
     EQUITY_GBM_PIECEWISE_MODEL_VERSION,
@@ -128,22 +128,28 @@ def price_phoenix_to_accuracy(
         "elapsed_ms": int(round(estimate["elapsed_ms"])),
         "engine_version": estimate["engine_version"],
     }
-    result["surrogate_shadow"] = {
-        "status": "disabled",
+    result["surrogate_shadow"] = _inactive_shadow(
+        "disabled", "the shadow surrogate runs only beside reference-engine prices"
+    )
+    return result
+
+
+def _inactive_shadow(status: str, reason: str) -> dict[str, Any]:
+    return {
+        "status": status,
         "mode": "shadow-only",
         "used_for_price": False,
         "runtime_approved": False,
-        "reason": "the shadow surrogate runs only beside reference-engine prices",
+        "reason": reason,
         "telemetry_status": "disabled",
     }
-    return result
 
 
 def _build_result(
     market: EquityMarketTermStructure,
     contract: PhoenixSingleV3Contract,
     *,
-    pricing_method: str,
+    pricing_method: Literal["monte_carlo_reference", "monte_carlo_adaptive"],
     estimate: dict[str, Any],
     n_paths: int,
     latency_ms: int,
@@ -219,11 +225,6 @@ def _attach_expanded_shadow(
         logger.warning(
             "shadow evaluation failed; reference price unaffected", exc_info=True
         )
-        result["surrogate_shadow"] = {
-            "status": "error",
-            "mode": "shadow-only",
-            "used_for_price": False,
-            "runtime_approved": False,
-            "reason": "expanded shadow integration failed safely",
-            "telemetry_status": "disabled",
-        }
+        result["surrogate_shadow"] = _inactive_shadow(
+            "error", "expanded shadow integration failed safely"
+        )

@@ -340,6 +340,9 @@ def _unavailable(message: str) -> JSONResponse:
     return JSONResponse({"status": "error", "message": message}, status_code=503)
 
 
+# exclude_unset keeps reference results from gaining ``accuracy: null``. It is
+# route-wide and recursive: a defaulted field added to PriceResult, MarketEcho
+# or ContractEcho would vanish from price responses unless the service sets it.
 @router.post(
     "/phoenix/price", response_model=PriceEnvelope, response_model_exclude_unset=True
 )
@@ -358,7 +361,7 @@ def price(req: PhoenixPricingRequest):
         result = price_phoenix(
             market=market,
             contract=contract,
-            n_paths=req.n_paths or DEFAULT_PRICE_PATHS,
+            n_paths=DEFAULT_PRICE_PATHS if req.n_paths is None else req.n_paths,
             seed=req.seed,
         )
     return {"status": "success", "result": result}
