@@ -47,11 +47,14 @@ describe("HowItWorksPage", () => {
     ).toBeInTheDocument();
   });
 
-  it("says Monte Carlo reaches the surrogate's accuracy faster than the surrogate runs", () => {
+  it("compares Monte Carlo with the shadow model the app runs, not the research model", () => {
     renderPage();
     expect(
-      screen.getByText(/Monte Carlo reaches the surrogate.s accuracy faster than the surrogate runs/),
+      screen.getByText(
+        /The model the app runs in shadow, trained for live markets, is less accurate: about 1\.5% of notional on average\. Monte Carlo matches that with about 20 paths in under a millisecond, faster than the model.s 2\.7 ms, so the app prices with Monte Carlo\./,
+      ),
     ).toBeInTheDocument();
+    expect(screen.queryByText(/faster than the surrogate runs/)).not.toBeInTheDocument();
   });
 
   it("shows the cost-study figure with its alt text, linked at full size", () => {
