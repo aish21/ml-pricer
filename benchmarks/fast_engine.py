@@ -24,7 +24,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import numpy as np
 
-from src.final.fast_engine import CONFIDENCE_Z, price_phoenix_fast
+from src.final.fast_engine import (
+    CONFIDENCE_Z,
+    build_path_plan,
+    price_phoenix_fast,
+    simulate_payoffs,
+)
 from src.final.market import EquityMarketSegment
 from src.final.reference_pricer import price_phoenix_reference
 from unittests.helpers import make_contract, make_term_structure
@@ -38,6 +43,16 @@ SEED = 42
 # The pilot that sizes the reference run uses its own seed, so the timed run
 # does not reuse the draws it was sized on.
 PILOT_SEED = SEED + 1
+# Path counts at which plain Monte Carlo matches the shadow surrogate's error.
+SMALL_RUN_PATHS = (16, 20)
+
+# Each maps a seed to a function that returns that many standard normals.
+GENERATORS = {
+    "legacy RandomState.randn": lambda seed: np.random.RandomState(seed).randn,
+    "PCG64 standard_normal": lambda seed: np.random.Generator(
+        np.random.PCG64(seed)
+    ).standard_normal,
+}
 
 NOTES = {
     "default, vol 0.20": (make_contract(), make_term_structure()),
@@ -202,6 +217,69 @@ def end_to_end_table() -> None:
     print()
 
 
+def kernel_run(contract, market, generator: str) -> Callable[[], dict]:
+    """Plain streaming kernel on ``REFERENCE_PATHS`` paths, fed ``generator``."""
+
+    def run() -> dict[str, Any]:
+        plan = build_path_plan(contract, market)
+        draw = GENERATORS[generator](SEED)
+        payoffs, _ = simulate_payoffs(
+            plan, lambda _: draw(REFERENCE_PATHS), REFERENCE_PATHS
+        )
+        return {"price": float(payoffs.mean())}
+
+    return run
+
+
+def speed_up_by_change_table() -> None:
+    """Print the streaming kernel's and the generator's shares of the speed-up."""
+    print("## Speed-up by change\n")
+    print(
+        f"Plain Monte Carlo, {REFERENCE_PATHS:,} paths, no variance reduction. "
+        "Kernel gain = reference / (kernel + RandomState); generator gain = "
+        "(kernel + RandomState) / (kernel + PCG64); both = reference / "
+        "(kernel + PCG64).\n"
+    )
+    print(
+        "| Note | Reference (ms) | Kernel + RandomState (ms) | Kernel + PCG64 (ms) "
+        "| Kernel gain | Generator gain | Both |"
+    )
+    print("|---|---:|---:|---:|---:|---:|---:|")
+    for name, (contract, market) in NOTES.items():
+        reference_seconds, _ = best_time(
+            partial(price_phoenix_reference, contract, market, REFERENCE_PATHS, SEED)
+        )
+        legacy_seconds, _ = best_time(
+            kernel_run(contract, market, "legacy RandomState.randn")
+        )
+        pcg_seconds, _ = best_time(
+            kernel_run(contract, market, "PCG64 standard_normal")
+        )
+        print(
+            f"| {name} | {reference_seconds * 1000.0:.1f} "
+            f"| {legacy_seconds * 1000.0:.1f} | {pcg_seconds * 1000.0:.1f} "
+            f"| {reference_seconds / legacy_seconds:.2f} "
+            f"| {legacy_seconds / pcg_seconds:.2f} "
+            f"| {reference_seconds / pcg_seconds:.2f} |"
+        )
+    print()
+
+
+def small_run_table() -> None:
+    """Print the reference engine's time for the smallest useful runs."""
+    print("## Small runs\n")
+    print("Reference engine, whole pricing call.\n")
+    print("| Note | Paths | Time (ms) |")
+    print("|---|---:|---:|")
+    for name, (contract, market) in NOTES.items():
+        for n_paths in SMALL_RUN_PATHS:
+            seconds, _ = best_time(
+                partial(price_phoenix_reference, contract, market, n_paths, SEED)
+            )
+            print(f"| {name} | {n_paths} | {seconds * 1000.0:.2f} |")
+    print()
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(
@@ -226,6 +304,8 @@ def main() -> int:
         return 0
     variance_reduction_tables()
     end_to_end_table()
+    speed_up_by_change_table()
+    small_run_table()
     return 0
 
 
