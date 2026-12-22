@@ -17,7 +17,7 @@ const DEBOUNCE_MS = 300;
 
 /** A successful price and the exact request that produced it. */
 export interface PricedRun {
-  request: PriceRequest;
+  request: PriceRequest & { n_paths: number };
   result: PriceResult;
 }
 

@@ -4,6 +4,7 @@ from src.final.market import EquityMarketSegment
 from app.services.pricing_service import (
     InvalidPricingInputError,
     price_phoenix,
+    price_phoenix_to_accuracy,
     validate_reference_path_count,
 )
 from unittests.helpers import make_contract, make_term_structure
@@ -120,3 +121,58 @@ def test_pricing_rejects_insufficient_coverage():
 
     with pytest.raises(InvalidPricingInputError, match="does not cover"):
         price_phoenix(short_market, make_contract(), n_paths=5)
+
+
+def test_accuracy_pricing_has_the_shared_shape_and_the_accuracy_block():
+    market, contract = make_term_structure(), make_contract()
+    result = price_phoenix_to_accuracy(market, contract, 0.01, 1000)
+    reference = price_phoenix(market, contract, n_paths=100)
+
+    assert "reference" not in result
+    assert set(result) == (set(reference) - {"reference"}) | {"accuracy"}
+    for key in ("product_key", "contract_version", "contract", "model_version"):
+        assert result[key] == reference[key]
+    assert result["underlier"] == reference["underlier"]
+    assert result["market_term_structure"] == reference["market_term_structure"]
+    assert result["warnings"] == reference["warnings"]
+    assert result["pricing_method"] == "monte_carlo_adaptive"
+    assert isinstance(result["latency_ms"], int)
+    accuracy = result["accuracy"]
+    assert set(accuracy) == {
+        "target_half_width",
+        "achieved_half_width",
+        "target_met",
+        "stopped_by",
+        "n_paths",
+        "batches",
+        "deadline_ms",
+        "elapsed_ms",
+        "engine_version",
+    }
+    assert isinstance(accuracy["elapsed_ms"], int)
+    assert accuracy["deadline_ms"] == 1000
+    assert accuracy["n_paths"] == result["n_paths"]
+    assert result["surrogate_shadow"] == {
+        "status": "disabled",
+        "mode": "shadow-only",
+        "used_for_price": False,
+        "runtime_approved": False,
+        "reason": "the shadow surrogate runs only beside reference-engine prices",
+        "telemetry_status": "disabled",
+    }
+
+
+def test_accuracy_pricing_is_deterministic_for_a_seed():
+    market, contract = make_term_structure(), make_contract()
+    first = price_phoenix_to_accuracy(market, contract, 0.02, 1000, seed=5)
+    again = price_phoenix_to_accuracy(market, contract, 0.02, 1000, seed=5)
+
+    assert first["price"] == again["price"]
+    assert first["n_paths"] == again["n_paths"]
+
+
+def test_accuracy_pricing_rejects_inputs_of_the_wrong_type():
+    with pytest.raises(InvalidPricingInputError):
+        price_phoenix_to_accuracy("market", make_contract(), 0.01, 1000)
+    with pytest.raises(InvalidPricingInputError):
+        price_phoenix_to_accuracy(make_term_structure(), "contract", 0.01, 1000)

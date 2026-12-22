@@ -7,6 +7,7 @@ import { SAVED_MARKET } from "../../fixtures/savedMarket";
 import { PriceCard } from "./PriceCard";
 
 const result = {
+  pricing_method: "monte_carlo_reference",
   price: 0.982,
   standard_error: 0.0018367,
   confidence_interval: [0.9784, 0.9856],

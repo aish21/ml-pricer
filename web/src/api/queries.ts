@@ -26,7 +26,7 @@ export function priceRequest(
   market: MarketInput,
   contract: ContractInput,
   paths: number,
-): PriceRequest {
+): PriceRequest & { n_paths: number } {
   return { market, contract, n_paths: paths, seed: SEED };
 }
 

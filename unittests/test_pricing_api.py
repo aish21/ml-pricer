@@ -466,9 +466,22 @@ def test_openapi_describes_every_field_the_web_app_reads():
         "standard_error",
         "confidence_interval",
         "latency_ms",
+        "pricing_method",
+        "accuracy",
         "contract",
         "market_term_structure",
     } <= set(schemas["PriceResult"]["properties"])
+    assert {
+        "target_half_width",
+        "achieved_half_width",
+        "target_met",
+        "stopped_by",
+        "n_paths",
+        "batches",
+        "deadline_ms",
+        "elapsed_ms",
+        "engine_version",
+    } <= set(schemas["AccuracyResult"]["properties"])
     assert {"cashflows", "convergence", "surface"} <= set(
         schemas["Diagnostics"]["properties"]
     )
@@ -529,3 +542,60 @@ def test_response_models_drop_nothing_the_services_return(monkeypatch):
         served = client.post(path, json=payload).json()
 
         assert set(key_paths(served)) == set(key_paths(raw)), path
+
+
+ACCURACY_REQUEST = {
+    "market": MARKET,
+    "contract": NEW_ISSUE_CONTRACT,
+    "accuracy": {"half_width": 0.005},
+}
+
+
+def test_accuracy_request_returns_an_adaptive_price():
+    response = _price(ACCURACY_REQUEST)
+
+    assert response.status_code == 200
+    result = response.json()["result"]
+    assert result["pricing_method"] == "monte_carlo_adaptive"
+    assert result["accuracy"]["deadline_ms"] == 1000
+    assert result["accuracy"]["engine_version"] == "phoenix-fast-mc-v1"
+    assert result["accuracy"]["target_half_width"] == 0.005
+    assert result["n_paths"] == result["accuracy"]["n_paths"]
+    assert result["surrogate_shadow"]["status"] == "disabled"
+    assert "reference" not in result
+
+
+def test_price_request_rejects_both_paths_and_accuracy():
+    response = _price({**ACCURACY_REQUEST, "n_paths": 100})
+
+    assert response.status_code == 422
+    assert "either n_paths or accuracy" in response.text
+
+
+def test_null_paths_beside_accuracy_is_accepted():
+    response = _price({**ACCURACY_REQUEST, "n_paths": None})
+
+    assert response.status_code == 200
+    assert response.json()["result"]["pricing_method"] == "monte_carlo_adaptive"
+
+
+@pytest.mark.parametrize(
+    "accuracy",
+    [
+        {"half_width": 0.0001},
+        {"half_width": 0.06},
+        {"half_width": 0.005, "deadline_ms": 49},
+        {"half_width": 0.005, "deadline_ms": 2001},
+    ],
+)
+def test_accuracy_bounds_are_enforced(accuracy):
+    assert _price({**ACCURACY_REQUEST, "accuracy": accuracy}).status_code == 422
+
+
+def test_price_request_without_paths_or_accuracy_prices_2000_reference_paths():
+    payload = {"market": MARKET, "contract": NEW_ISSUE_CONTRACT}
+    result = _price(payload).json()["result"]
+
+    assert result["n_paths"] == 2000
+    assert result["pricing_method"] == "monte_carlo_reference"
+    assert "accuracy" not in result

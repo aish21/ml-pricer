@@ -13,6 +13,7 @@ from src.final.phoenix_contract import (
     PHOENIX_SINGLE_V3_CONTRACT_VERSION,
     PhoenixSingleV3Contract,
 )
+from src.final.fast_engine import price_phoenix_fast
 from src.final.reference_pricer import DEFAULT_REFERENCE_SEED, price_phoenix_reference
 
 logger = logging.getLogger(__name__)
@@ -69,19 +70,97 @@ def price_phoenix(
         raise InvalidPricingInputError(str(exc)) from exc
     latency_ms = int(round((time.perf_counter() - started) * 1000))
 
-    result = {
+    result = _build_result(
+        market,
+        contract,
+        pricing_method="monte_carlo_reference",
+        estimate=reference,
+        n_paths=validated_paths,
+        latency_ms=latency_ms,
+    )
+    result["reference"] = reference
+    _attach_expanded_shadow(result=result, market=market, contract=contract)
+    return result
+
+
+def price_phoenix_to_accuracy(
+    market: EquityMarketTermStructure,
+    contract: PhoenixSingleV3Contract,
+    half_width: float,
+    deadline_ms: int,
+    seed: int = DEFAULT_REFERENCE_SEED,
+) -> dict[str, Any]:
+    """Price with the fast engine until a 95% half-width or the deadline is met."""
+    if not isinstance(market, EquityMarketTermStructure):
+        raise InvalidPricingInputError("invalid equity market term structure")
+    if not isinstance(contract, PhoenixSingleV3Contract):
+        raise InvalidPricingInputError("invalid Phoenix contract")
+
+    started = time.perf_counter()
+    try:
+        estimate = price_phoenix_fast(
+            contract,
+            market,
+            seed=int(seed),
+            half_width=float(half_width),
+            deadline_ms=float(deadline_ms),
+        )
+    except MarketDataValidationError as exc:
+        raise InvalidPricingInputError(str(exc)) from exc
+    latency_ms = int(round((time.perf_counter() - started) * 1000))
+
+    result = _build_result(
+        market,
+        contract,
+        pricing_method="monte_carlo_adaptive",
+        estimate=estimate,
+        n_paths=estimate["n_paths"],
+        latency_ms=latency_ms,
+    )
+    result["accuracy"] = {
+        "target_half_width": estimate["target_half_width"],
+        "achieved_half_width": estimate["achieved_half_width"],
+        "target_met": estimate["target_met"],
+        "stopped_by": estimate["stopped_by"],
+        "n_paths": estimate["n_paths"],
+        "batches": estimate["batches"],
+        "deadline_ms": int(round(estimate["deadline_ms"])),
+        "elapsed_ms": int(round(estimate["elapsed_ms"])),
+        "engine_version": estimate["engine_version"],
+    }
+    result["surrogate_shadow"] = {
+        "status": "disabled",
+        "mode": "shadow-only",
+        "used_for_price": False,
+        "runtime_approved": False,
+        "reason": "the shadow surrogate runs only beside reference-engine prices",
+        "telemetry_status": "disabled",
+    }
+    return result
+
+
+def _build_result(
+    market: EquityMarketTermStructure,
+    contract: PhoenixSingleV3Contract,
+    *,
+    pricing_method: str,
+    estimate: dict[str, Any],
+    n_paths: int,
+    latency_ms: int,
+) -> dict[str, Any]:
+    """The fields every price result carries, whichever engine produced it."""
+    return {
         "product_key": "phoenix",
         "contract_version": PHOENIX_SINGLE_V3_CONTRACT_VERSION,
         "contract": contract.to_dict(),
         "model_version": EQUITY_GBM_PIECEWISE_MODEL_VERSION,
-        "pricing_method": "monte_carlo_reference",
-        "price": reference["price"],
-        "standard_error": reference["standard_error"],
-        "confidence_interval": reference["confidence_interval"],
-        "n_paths": validated_paths,
-        "seed": reference["seed"],
+        "pricing_method": pricing_method,
+        "price": estimate["price"],
+        "standard_error": estimate["standard_error"],
+        "confidence_interval": estimate["confidence_interval"],
+        "n_paths": n_paths,
+        "seed": estimate["seed"],
         "latency_ms": latency_ms,
-        "reference": reference,
         "underlier": {
             "symbol": market.symbol,
             "type": market.underlier_type,
@@ -90,8 +169,6 @@ def price_phoenix(
         "market_term_structure": market.to_dict(),
         "warnings": list(PRICING_WARNINGS),
     }
-    _attach_expanded_shadow(result=result, market=market, contract=contract)
-    return result
 
 
 def _attach_expanded_shadow(

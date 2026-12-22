@@ -7,7 +7,7 @@ from typing import Any, Callable, Literal
 
 from fastapi import APIRouter, Query
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from src.final.market import (
     EQUITY_MARKET_TERM_STRUCTURE_VERSION,
@@ -55,6 +55,7 @@ from app.services.pricing_service import (
     InvalidPricingInputError,
     PricingServiceError,
     price_phoenix,
+    price_phoenix_to_accuracy,
 )
 from app.services.research_market_data import get_research_market_data_service
 from app.services.risk_service import (
@@ -70,6 +71,7 @@ router = APIRouter(prefix="/api/v2", tags=["api-v2"])
 
 SHADOW_PRODUCT = "phoenix_v3"
 Seed = Field(default=42, ge=0, le=4_294_967_295)
+DEFAULT_PRICE_PATHS = 2000
 
 
 class EquityMarketSegmentRequest(BaseModel):
@@ -170,13 +172,27 @@ class PhoenixContractRequest(BaseModel):
         return PhoenixSingleV3Contract(**payload)
 
 
+class AccuracyRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    half_width: float = Field(ge=0.0002, le=0.05)
+    deadline_ms: int = Field(default=1000, ge=50, le=2000)
+
+
 class PhoenixPricingRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     market: EquityMarketTermStructureRequest
     contract: PhoenixContractRequest
-    n_paths: int = Field(default=2000, ge=1, le=20_000)
+    n_paths: int | None = Field(default=None, ge=1, le=20_000)
+    accuracy: AccuracyRequest | None = None
     seed: int = Seed
+
+    @model_validator(mode="after")
+    def _paths_or_accuracy(self) -> "PhoenixPricingRequest":
+        if self.n_paths is not None and self.accuracy is not None:
+            raise ValueError("send either n_paths or accuracy, not both")
+        return self
 
 
 class PhoenixDiagnosticsRequest(BaseModel):
@@ -324,15 +340,27 @@ def _unavailable(message: str) -> JSONResponse:
     return JSONResponse({"status": "error", "message": message}, status_code=503)
 
 
-@router.post("/phoenix/price", response_model=PriceEnvelope)
+@router.post(
+    "/phoenix/price", response_model=PriceEnvelope, response_model_exclude_unset=True
+)
 @api_errors("pricing failed")
 def price(req: PhoenixPricingRequest):
-    result = price_phoenix(
-        market=req.market.to_domain(),
-        contract=req.contract.to_domain(),
-        n_paths=req.n_paths,
-        seed=req.seed,
-    )
+    market, contract = req.market.to_domain(), req.contract.to_domain()
+    if req.accuracy is not None:
+        result = price_phoenix_to_accuracy(
+            market,
+            contract,
+            half_width=req.accuracy.half_width,
+            deadline_ms=req.accuracy.deadline_ms,
+            seed=req.seed,
+        )
+    else:
+        result = price_phoenix(
+            market=market,
+            contract=contract,
+            n_paths=req.n_paths or DEFAULT_PRICE_PATHS,
+            seed=req.seed,
+        )
     return {"status": "success", "result": result}
 
 

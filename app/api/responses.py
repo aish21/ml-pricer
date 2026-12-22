@@ -52,13 +52,27 @@ class ContractEcho(_Response):
     contract_id: str
 
 
+class AccuracyResult(_Response):
+    target_half_width: float
+    achieved_half_width: float
+    target_met: bool
+    stopped_by: Literal["target", "deadline", "path_cap"]
+    n_paths: int
+    batches: int
+    deadline_ms: int
+    elapsed_ms: int
+    engine_version: str
+
+
 class PriceResult(_Response):
+    pricing_method: Literal["monte_carlo_reference", "monte_carlo_adaptive"]
     price: float
     standard_error: float
     confidence_interval: tuple[float, float]
     n_paths: int
     seed: int
     latency_ms: int
+    accuracy: AccuracyResult | None = None
     contract: ContractEcho
     market_term_structure: MarketEcho
 
