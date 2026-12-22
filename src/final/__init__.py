@@ -10,14 +10,6 @@ from typing import Dict, Tuple
 _EXPORTS: Dict[str, Tuple[str, str]] = {
     "BasePayoff": (".payoffs", "BasePayoff"),
     "PhoenixPayoff": (".payoffs", "PhoenixPayoff"),
-    "BarrierReverseConvertiblePayoff": (
-        ".barrier_reverse_convertible",
-        "BarrierReverseConvertiblePayoff",
-    ),
-    "BarrierReverseConvertibleV1Contract": (
-        ".barrier_reverse_convertible",
-        "BarrierReverseConvertibleV1Contract",
-    ),
     "PhoenixSingleV2Contract": (".phoenix_contract", "PhoenixSingleV2Contract"),
     "PhoenixSingleV3Contract": (".phoenix_contract", "PhoenixSingleV3Contract"),
     "PhoenixContractValidationError": (
@@ -41,10 +33,6 @@ _EXPORTS: Dict[str, Tuple[str, str]] = {
     "price_phoenix_v3_piecewise_reference": (
         ".reference_pricer",
         "price_phoenix_v3_piecewise_reference",
-    ),
-    "price_barrier_reverse_convertible_reference": (
-        ".reference_pricer",
-        "price_barrier_reverse_convertible_reference",
     ),
 }
 

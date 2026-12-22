@@ -145,21 +145,6 @@ RICHER_REQUEST = {
     "n_paths": 20,
 }
 
-BARRIER_REVERSE_CONVERTIBLE_REQUEST = {
-    "market": TERM_STRUCTURE_REQUEST["market"],
-    "contract": {
-        "contract_version": "barrier-reverse-convertible-v1",
-        "reference_level": 620.0,
-        "maturity_years": 1.0,
-        "coupon_times_years": [0.25, 0.5, 0.75, 1.0],
-        "coupon_rate_per_period": 0.02,
-        "strike_frac": 1.0,
-        "knock_in_frac": 0.7,
-        "prior_knock_in_breached": False,
-    },
-    "n_paths": 20,
-}
-
 MARKET_REQUEST = {
     "market": {
         "symbol": "SPY",
@@ -468,50 +453,13 @@ def test_richer_phoenix_api_prices_memory_and_stepdown_contract():
     assert result["surrogate_shadow"]["used_for_price"] is False
 
 
-def test_barrier_reverse_convertible_api_prices_and_explains_model_status():
-    response = client.post(
-        "/api/v1/products/barrier-reverse-convertible/price/term-structure",
-        json=BARRIER_REVERSE_CONVERTIBLE_REQUEST,
-    )
-
-    assert response.status_code == 200
-    result = response.json()["result"]
-    assert result["product_key"] == "barrier_reverse_convertible"
-    assert result["contract_version"] == "barrier-reverse-convertible-v1"
-    assert result["contract"]["remaining_coupon_count"] == 4
-    assert result["surrogate_shadow"]["status"] == "disabled"
-    assert result["surrogate_shadow"]["mode"] == "shadow-only"
-    assert result["surrogate_shadow"]["used_for_price"] is False
-
-
 def test_expanded_shadow_status_and_evidence_are_exposed():
     status = client.get("/api/v1/expanded-surrogate-shadow/status")
 
     assert status.status_code == 200
     products = status.json()["runtime"]["products"]
     assert products["phoenix_v3"]["artifact_available"] is True
-    assert products["barrier_reverse_convertible"]["runtime_approved"] is False
-
-
-def test_barrier_reverse_convertible_diagnostics_decompose_downside_paths():
-    payload = {
-        **BARRIER_REVERSE_CONVERTIBLE_REQUEST,
-        "n_paths": 100,
-        "seed": 7,
-        "convergence_path_counts": [50, 100],
-        "spot_shocks_pct": [0.0],
-        "volatility_shocks_abs": [0.0],
-    }
-    response = client.post(
-        "/api/v1/products/barrier-reverse-convertible/diagnostics/term-structure",
-        json=payload,
-    )
-
-    assert response.status_code == 200
-    diagnostics = response.json()["diagnostics"]
-    assert diagnostics["contract_version"] == "barrier-reverse-convertible-v1"
-    assert len(diagnostics["cashflows"]["components"]) == 3
-    assert diagnostics["cashflows"]["contractual_coupon_count"] == 4
+    assert products["phoenix_v3"]["runtime_approved"] is False
 
 
 def test_v1_diagnostics_api_returns_bounded_visualization_data():

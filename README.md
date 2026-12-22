@@ -6,8 +6,7 @@ machine learning can match it.
 [![CI](https://github.com/aish21/ml-pricer/actions/workflows/ci.yml/badge.svg)](https://github.com/aish21/ml-pricer/actions/workflows/ci.yml)
 [![Production smoke](https://github.com/aish21/ml-pricer/actions/workflows/production-smoke.yml/badge.svg)](https://github.com/aish21/ml-pricer/actions/workflows/production-smoke.yml)
 
-ML Pricer prices Phoenix autocallables and barrier reverse convertibles with a
-deterministic Monte Carlo engine, served through a FastAPI backend and a
+ML Pricer prices Phoenix autocallables with a deterministic Monte Carlo engine, served through a FastAPI backend and a
 Streamlit workspace. Alongside the engine runs a research programme that asks
 one question:
 
@@ -46,7 +45,8 @@ served.*
 
 Prices are per unit notional, so an error of 0.0059 is 0.59% of notional. The
 speedups are ranges because the surrogate's accuracy falls between Monte Carlo
-at 500 and at 1,000 paths.
+at 500 and at 1,000 paths. The studies also covered a barrier reverse
+convertible; the app now serves the Phoenix only.
 
 What this means:
 
@@ -114,7 +114,6 @@ Each study takes about 10–30 minutes on a 12-thread desktop. Labels are cached
 | Phoenix | `phoenix-single-v1` | New-issue autocall, conditional coupons, and knock-in redemption |
 | Phoenix | `phoenix-single-v2` | Fixed reference level, remaining schedule, and prior knock-in state |
 | Phoenix | `phoenix-single-v3` | Coupon memory, unpaid coupons, and step-down autocall barriers |
-| Barrier reverse convertible | `barrier-reverse-convertible-v1` | Fixed coupons and knock-in-linked maturity redemption |
 
 All production-facing prices come from deterministic Monte Carlo with a
 reported standard error and 95% confidence interval.
@@ -130,8 +129,8 @@ reported standard error and 95% confidence interval.
 - Immutable market-calibration snapshots with quality checks and provenance.
 - Spot, rate, dividend, volatility, and term-structure scenarios.
 - Delta, Gamma, Vega, Rho, and dividend Rho with paired Monte Carlo diagnostics.
-- Checksum-verified Phoenix v1, Phoenix v3, and reverse-convertible surrogate
-  packages with independent shadow controls.
+- A checksum-verified Phoenix v3 surrogate package with its own shadow
+  controls.
 - Sealed model audits, live error and latency telemetry, drift checks, and
   non-promoting review gates.
 
@@ -176,8 +175,8 @@ Stop the stack with:
 docker compose down
 ```
 
-Runtime state is stored under `data/`. The two expanded shadow packages are
-small, safe tree exports pinned under `final/shadow_artifacts/`; unsafe training
+Runtime state is stored under `data/`. The expanded shadow package is a
+small, safe tree export pinned under `final/shadow_artifacts/`; unsafe training
 pickles remain outside Git and the API image.
 
 ## Local development
@@ -220,14 +219,12 @@ Carlo and their error and latency are recorded, but they never change the
 served price. Kill switches and sample rates default to off,
 `runtime_approved` is false, and promotion is a separate human decision.
 
-- **Phoenix v1.** The price-first surrogate was selected on development data,
-  evaluated once on a sealed audit set, and exported as a pure-NumPy artifact.
-- **Phoenix v3 and the reverse convertible.** The pinned packages are the
-  candidates from the earlier v2 experiment, which labelled flat markets on a
-  coarse 64-step grid. Re-audited on the production teacher, they
-  score an MAE of 0.0147 with intervals that cross the gates. The Phase 3
-  models above would replace them only after integration work: runtime curve
-  features, plus latency and memory measured on the production host.
+The pinned Phoenix v3 package is the candidate from the earlier v2
+experiment, which labelled flat markets on a coarse 64-step grid. Re-audited
+on the production teacher, it scores an MAE of 0.0147 with intervals that
+cross the gates. The Phase 3 model above would replace it only after
+integration work: runtime curve features, plus latency and memory measured on
+the production host.
 
 Run the daily out-of-time evidence campaign with:
 
@@ -296,7 +293,6 @@ app/
 src/final/
   payoffs.py                  Core payoff rules
   phoenix_contract.py         Versioned active Phoenix contracts
-  barrier_reverse_convertible.py
   reference_pricer.py         Monte Carlo reference engines
   expanded_shadow_runtime.py  Verifies and evaluates pinned shadow artifacts
   evaluation_stats.py         Bootstrap intervals for evaluation gates
@@ -313,7 +309,6 @@ Key specifications:
 - [Phoenix v1](docs/phoenix-single-v1.md)
 - [Phoenix v2](docs/phoenix-single-v2.md)
 - [Phoenix v3](docs/phoenix-single-v3.md)
-- [Barrier reverse convertible](docs/barrier-reverse-convertible-v1.md)
 - [Expanded surrogate experiment](docs/expanded-surrogate-experiment-v2.md)
 - [Expanded surrogate training Phase 1](docs/expanded-surrogate-phase1-v1.md)
 - [Expanded surrogate training Phase 2](docs/expanded-surrogate-phase2-v1.md)

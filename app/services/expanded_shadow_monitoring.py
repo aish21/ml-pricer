@@ -16,7 +16,6 @@ import numpy as np
 
 from app import settings
 from app.services.product_registry import REPO_ROOT
-from src.final.barrier_reverse_convertible import BarrierReverseConvertibleV1Contract
 from src.final.evaluation_stats import absolute_error_intervals, gate_with_uncertainty
 from src.final.market import EquityMarketSegment, EquityMarketTermStructure
 from src.final.phoenix_contract import PhoenixSingleV3Contract
@@ -26,7 +25,7 @@ logger = logging.getLogger(__name__)
 
 SCHEMA_VERSION = "expanded-shadow-observation-v2"
 DEFAULT_DB = REPO_ROOT / "data" / "expanded_shadow_observations.sqlite3"
-PRODUCTS = ("phoenix_v3", "barrier_reverse_convertible")
+PRODUCTS = ("phoenix_v3",)
 
 
 class ExpandedShadowMonitoringError(RuntimeError):
@@ -169,20 +168,17 @@ def _regime(market: EquityMarketTermStructure, maturity: float) -> str:
 def _region(
     product_key: str,
     market: EquityMarketTermStructure,
-    contract: PhoenixSingleV3Contract | BarrierReverseConvertibleV1Contract,
+    contract: PhoenixSingleV3Contract,
 ) -> str:
-    spot = market.spot / contract.reference_level
-    if product_key == "phoenix_v3" and isinstance(contract, PhoenixSingleV3Contract):
-        levels = {
-            "first_autocall": contract.autocall_barrier_fracs[0],
-            "final_autocall": contract.autocall_barrier_fracs[-1],
-            "coupon": contract.coupon_barrier_frac,
-            "knock_in": contract.knock_in_frac,
-        }
-    elif isinstance(contract, BarrierReverseConvertibleV1Contract):
-        levels = {"strike": contract.strike_frac, "knock_in": contract.knock_in_frac}
-    else:
+    if product_key != "phoenix_v3" or not isinstance(contract, PhoenixSingleV3Contract):
         return "unknown"
+    spot = market.spot / contract.reference_level
+    levels = {
+        "first_autocall": contract.autocall_barrier_fracs[0],
+        "final_autocall": contract.autocall_barrier_fracs[-1],
+        "coupon": contract.coupon_barrier_frac,
+        "knock_in": contract.knock_in_frac,
+    }
     name, distance = min(
         ((name, abs(spot - level)) for name, level in levels.items()),
         key=lambda item: item[1],
@@ -194,7 +190,7 @@ def record_expanded_shadow_observation(
     *,
     product_key: str,
     market: EquityMarketTermStructure,
-    contract: PhoenixSingleV3Contract | BarrierReverseConvertibleV1Contract,
+    contract: PhoenixSingleV3Contract,
     reference_price: float,
     reference_standard_error: float,
     reference_latency_ms: float,
@@ -589,7 +585,6 @@ def get_expanded_shadow_readiness(
             "first_autocall",
             "final_autocall",
         },
-        "barrier_reverse_convertible": {"broad", "strike", "knock_in"},
     }
     for key in PRODUCTS:
         observed = summary.get("products", {}).get(key, {})
@@ -709,30 +704,18 @@ def _market(payload: Mapping[str, Any]) -> EquityMarketTermStructure:
     )
 
 
-def _contract(
-    product_key: str, payload: Mapping[str, Any]
-) -> PhoenixSingleV3Contract | BarrierReverseConvertibleV1Contract:
-    if product_key == "phoenix_v3":
-        return PhoenixSingleV3Contract(
-            reference_level=float(payload["reference_level"]),
-            maturity_years=float(payload["maturity_years"]),
-            observation_times_years=tuple(payload["observation_times_years"]),
-            autocall_barrier_fracs=tuple(payload["autocall_barrier_fracs"]),
-            coupon_barrier_frac=float(payload["coupon_barrier_frac"]),
-            coupon_rate=float(payload["coupon_rate"]),
-            knock_in_frac=float(payload["knock_in_frac"]),
-            prior_knock_in_breached=bool(payload["prior_knock_in_breached"]),
-            memory_coupon=bool(payload["memory_coupon"]),
-            unpaid_coupon_count=int(payload["unpaid_coupon_count"]),
-        )
-    return BarrierReverseConvertibleV1Contract(
+def _contract(payload: Mapping[str, Any]) -> PhoenixSingleV3Contract:
+    return PhoenixSingleV3Contract(
         reference_level=float(payload["reference_level"]),
         maturity_years=float(payload["maturity_years"]),
-        coupon_times_years=tuple(payload["coupon_times_years"]),
-        coupon_rate_per_period=float(payload["coupon_rate_per_period"]),
-        strike_frac=float(payload["strike_frac"]),
+        observation_times_years=tuple(payload["observation_times_years"]),
+        autocall_barrier_fracs=tuple(payload["autocall_barrier_fracs"]),
+        coupon_barrier_frac=float(payload["coupon_barrier_frac"]),
+        coupon_rate=float(payload["coupon_rate"]),
         knock_in_frac=float(payload["knock_in_frac"]),
         prior_knock_in_breached=bool(payload["prior_knock_in_breached"]),
+        memory_coupon=bool(payload["memory_coupon"]),
+        unpaid_coupon_count=int(payload["unpaid_coupon_count"]),
     )
 
 
@@ -762,7 +745,7 @@ def replay_expanded_shadow_observations(
     results = []
     for row in rows:
         market = _market(json.loads(row["market_payload"]))
-        contract = _contract(product_key, json.loads(row["contract_payload"]))
+        contract = _contract(json.loads(row["contract_payload"]))
         replay = evaluate_expanded_shadow(
             product_key=product_key,
             market=market,

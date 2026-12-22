@@ -13,7 +13,6 @@ from src.final.market import (
     EQUITY_RESEARCH_MARKET_VERSION,
     EQUITY_RISK_ANALYTICS_VERSION,
 )
-from src.final.barrier_reverse_convertible import BarrierReverseConvertiblePayoff
 from src.final.inherited_payoffs import ReverseAccumulatorPayoff, StepDownPhoenixPayoff
 from src.final.payoffs import (
     AccumulatorPayoff,
@@ -118,32 +117,6 @@ BARRIER_FIELDS: tuple[ProductField, ...] = (
     ),
 )
 
-BARRIER_REVERSE_CONVERTIBLE_FIELDS: tuple[ProductField, ...] = (
-    ProductField("S0", "Reference", "float", 100.0, min_value=0.000001),
-    ProductField("sigma", "Vol", "float", 0.2, min_value=0.000001, max_value=5.0),
-    ProductField("r", "Rate", "float", 0.03, min_value=-0.25, max_value=1.0),
-    ProductField("T", "Mat", "float", 1.0, min_value=0.01, max_value=30.0),
-    ProductField(
-        "coupon_rate_per_period",
-        "Cpn",
-        "float",
-        0.02,
-        min_value=0.0,
-        max_value=1.0,
-    ),
-    ProductField("strike_frac", "Strike", "float", 1.0, min_value=0.01, max_value=3.0),
-    ProductField(
-        "knock_in_frac",
-        "KI",
-        "float",
-        0.7,
-        min_value=0.000001,
-        max_value=1.0,
-    ),
-    ProductField("obs_count", "Obs", "int", 4, min_value=1, max_value=252),
-)
-
-
 PRODUCT_DEFINITIONS: tuple[ProductDefinition, ...] = (
     ProductDefinition(
         key="phoenix",
@@ -164,19 +137,6 @@ PRODUCT_DEFINITIONS: tuple[ProductDefinition, ...] = (
         research_market_pricing_enabled=True,
         scenario_analytics_enabled=True,
         risk_analytics_enabled=True,
-    ),
-    ProductDefinition(
-        key="barrier_reverse_convertible",
-        display_name="Barrier Reverse Convertible",
-        terminal_label="BRC",
-        payoff_class=BarrierReverseConvertiblePayoff,
-        contract_version=BarrierReverseConvertiblePayoff.contract_version,
-        artifact_dir="barrier_reverse_convertible",
-        validated_for_pricing=True,
-        reference_pricing_enabled=True,
-        legacy_price_route_enabled=False,
-        bb_fields=BARRIER_REVERSE_CONVERTIBLE_FIELDS,
-        research_market_pricing_enabled=True,
     ),
     ProductDefinition(
         key="accumulator",

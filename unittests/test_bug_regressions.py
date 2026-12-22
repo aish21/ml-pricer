@@ -5,13 +5,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.backend import app
-from app.services.pricing_service import (
-    InvalidPricingInputError,
-    UnsupportedProductError,
-    price_product,
-)
-from src.final.barrier_reverse_convertible import BarrierReverseConvertiblePayoff
-from src.final.data_generator import simulate_gbm_paths
+from app.services.pricing_service import InvalidPricingInputError, price_product
 from src.final.time_grid import locate_event_indices
 
 client = TestClient(app)
@@ -27,34 +21,6 @@ PHOENIX_PARAMS = {
     "knock_in_frac": 0.7,
     "obs_count": 6,
 }
-
-
-def test_flat_route_refuses_products_without_legacy_permission():
-    with pytest.raises(UnsupportedProductError, match="term-structure endpoint"):
-        price_product(
-            "barrier_reverse_convertible",
-            {
-                "S0": 100.0,
-                "r": 0.03,
-                "sigma": 0.2,
-                "T": 1.0,
-                "coupon_rate_per_period": 0.02,
-                "strike_frac": 1.0,
-                "knock_in_frac": 0.7,
-                "obs_count": 4,
-            },
-            n_paths=20,
-        )
-
-    response = client.post(
-        "/api/v1/price",
-        json={
-            "payoff_type": "barrier_reverse_convertible",
-            "params": {"S0": 100.0},
-            "n_paths": 20,
-        },
-    )
-    assert response.status_code == 400
 
 
 @pytest.mark.parametrize("bad_value", [2.9, True, "6.5", float("nan")])
@@ -73,24 +39,6 @@ def test_integer_parameters_accept_integral_values(good_value):
 def test_float_parameters_reject_booleans():
     with pytest.raises(InvalidPricingInputError, match="sigma"):
         price_product("phoenix", {**PHOENIX_PARAMS, "sigma": True}, 20)
-
-
-@pytest.mark.parametrize("coupon_count", [1, 4, 5, 7, 12, 252])
-def test_flat_reverse_convertible_payoff_supports_every_coupon_count(coupon_count):
-    payoff = BarrierReverseConvertiblePayoff()
-    params = {
-        "S0": 100.0,
-        "coupon_rate_per_period": 0.01,
-        "strike_frac": 1.0,
-        "knock_in_frac": 0.7,
-        "obs_count": coupon_count,
-    }
-    paths = simulate_gbm_paths(100.0, 0.03, 0.2, 1.0, 252, 200, seed=1)
-
-    values = payoff.compute_payoff(paths, params, 0.03, 1.0)
-
-    assert values.shape == (200,)
-    assert np.all(np.isfinite(values))
 
 
 def test_event_lookup_tolerates_rounding_on_either_side_of_a_grid_point():
@@ -123,8 +71,8 @@ def test_payoff_explanations_contain_valid_latex(payoff_type):
     ],
 )
 def test_every_endpoint_shares_one_error_mapping(monkeypatch, error, status):
-    """The reverse-convertible endpoint used to return 503 for an unsupported
-    product while every other endpoint returned 400."""
+    """One endpoint used to return 503 for an unsupported product while every
+    other endpoint returned 400."""
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
 

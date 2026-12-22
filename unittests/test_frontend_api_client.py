@@ -56,21 +56,6 @@ def test_api_client_routes_richer_contract_to_v3_endpoints():
     )
 
 
-def test_api_client_routes_reverse_convertible_to_focused_endpoint():
-    session = FakeSession(FakeResponse({"status": "success", "result": {"price": 1.0}}))
-    client = MlPricerApi("http://pricing", session=session)
-
-    client.price_barrier_reverse_convertible(
-        market={"spot": 100.0},
-        contract={"contract_version": "barrier-reverse-convertible-v1"},
-        n_paths=500,
-    )
-
-    assert session.calls[0][1].endswith(
-        "/api/v1/products/barrier-reverse-convertible/price/term-structure"
-    )
-
-
 def test_api_client_surfaces_sanitized_backend_message():
     session = FakeSession(
         FakeResponse(

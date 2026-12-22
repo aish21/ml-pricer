@@ -35,7 +35,7 @@ def _count_artifact_loads(monkeypatch):
     return calls
 
 
-def test_both_products_stay_cached_across_status_calls(monkeypatch):
+def test_the_pinned_artifact_stays_cached_across_status_calls(monkeypatch):
     with artifact_runtime._CACHE_LOCK:
         artifact_runtime._CACHE.clear()
     loads = _count_artifact_loads(monkeypatch)
@@ -48,7 +48,7 @@ def test_both_products_stay_cached_across_status_calls(monkeypatch):
     assert loads_after_first > 0
     assert len(loads) == loads_after_first, "status reloaded a cached artifact"
     assert second == first
-    assert len(artifact_runtime._CACHE) == 2
+    assert len(artifact_runtime._CACHE) == 1
 
 
 def test_unsampled_requests_never_load_the_artifact(monkeypatch):

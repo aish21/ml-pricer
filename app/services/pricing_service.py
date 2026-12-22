@@ -4,10 +4,6 @@ import time
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-from src.final.barrier_reverse_convertible import (
-    BARRIER_REVERSE_CONVERTIBLE_V1,
-    BarrierReverseConvertibleV1Contract,
-)
 from src.final.market import (
     EQUITY_GBM_FLAT_MODEL_VERSION,
     EQUITY_GBM_PIECEWISE_MODEL_VERSION,
@@ -17,7 +13,6 @@ from src.final.market import (
 )
 from src.final.reference_pricer import (
     DEFAULT_REFERENCE_SEED,
-    price_barrier_reverse_convertible_reference,
     price_phoenix_piecewise_reference,
     price_phoenix_v2_piecewise_reference,
     price_phoenix_v3_piecewise_reference,
@@ -69,7 +64,7 @@ def _attach_expanded_shadow(
     result: Dict[str, Any],
     product_key: str,
     market: EquityMarketTermStructure,
-    contract: PhoenixSingleV3Contract | BarrierReverseConvertibleV1Contract,
+    contract: PhoenixSingleV3Contract,
 ) -> None:
     """Attach best-effort ML evidence without changing the reference result."""
     try:
@@ -630,75 +625,6 @@ def price_phoenix_v3_with_term_structure(
     _attach_expanded_shadow(
         result=result,
         product_key="phoenix_v3",
-        market=market,
-        contract=contract,
-    )
-    return result
-
-
-def price_barrier_reverse_convertible_with_term_structure(
-    market: EquityMarketTermStructure,
-    contract: BarrierReverseConvertibleV1Contract,
-    n_paths: int = 500,
-    seed: int = DEFAULT_REFERENCE_SEED,
-) -> Dict[str, Any]:
-    """Price a focused barrier reverse convertible reference contract."""
-    if not isinstance(market, EquityMarketTermStructure):
-        raise InvalidPricingInputError("invalid equity market term structure")
-    if not isinstance(contract, BarrierReverseConvertibleV1Contract):
-        raise InvalidPricingInputError("invalid barrier reverse convertible contract")
-    try:
-        equivalent = market.equivalent_flat_parameters(contract.maturity_years)
-    except MarketDataValidationError as exc:
-        raise InvalidPricingInputError(str(exc)) from exc
-    product = get_product_definition("barrier_reverse_convertible")
-    if product is None or not product.reference_pricing_enabled:
-        raise UnsupportedProductError(
-            "unsupported product: barrier_reverse_convertible"
-        )
-
-    validated_paths = validate_reference_path_count(n_paths)
-    started = time.perf_counter()
-    reference = price_barrier_reverse_convertible_reference(
-        payoff=product.payoff_class(),
-        contract=contract,
-        market=market,
-        n_paths=validated_paths,
-        seed=int(seed),
-    )
-    latency_ms = int(round((time.perf_counter() - started) * 1000))
-    normalized_params = contract.to_payoff_params(
-        risk_free_rate=equivalent["risk_free_rate"],
-        volatility=equivalent["volatility"],
-    )
-    result = _build_pricing_result(
-        product=product,
-        normalized_params=normalized_params,
-        n_paths=validated_paths,
-        model_version=EQUITY_GBM_PIECEWISE_MODEL_VERSION,
-        reference=reference,
-        latency_ms=latency_ms,
-        market_term_structure=market,
-        terms={
-            "maturity_years": contract.maturity_years,
-            "coupon_rate_per_period": contract.coupon_rate_per_period,
-            "strike_frac": contract.strike_frac,
-            "knock_in_frac": contract.knock_in_frac,
-            "obs_count": len(contract.coupon_times_years),
-        },
-        contract_version=BARRIER_REVERSE_CONVERTIBLE_V1,
-        contract_details=contract.to_dict(),
-        warnings=[
-            "Coupons are contractual in this simplified research payoff and "
-            "issuer credit/default risk is not modelled.",
-            "Knock-in monitoring from valuation onward is discrete on the "
-            "simulation grid.",
-            "Historical knock-in state is caller-supplied.",
-        ],
-    )
-    _attach_expanded_shadow(
-        result=result,
-        product_key="barrier_reverse_convertible",
         market=market,
         contract=contract,
     )

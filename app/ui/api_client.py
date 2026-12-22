@@ -181,51 +181,6 @@ class MlPricerApi:
             payload = {**common, "contract": dict(contract)}
         return dict(self._request("POST", path, payload=payload)["diagnostics"])
 
-    def price_barrier_reverse_convertible(
-        self,
-        *,
-        market: Mapping[str, Any],
-        contract: Mapping[str, Any],
-        n_paths: int,
-    ) -> dict[str, Any]:
-        body = self._request(
-            "POST",
-            "/api/v1/products/barrier-reverse-convertible/price/term-structure",
-            payload={
-                "market": dict(market),
-                "contract": dict(contract),
-                "n_paths": n_paths,
-            },
-        )
-        return dict(body["result"])
-
-    def barrier_reverse_convertible_diagnostics(
-        self,
-        *,
-        market: Mapping[str, Any],
-        contract: Mapping[str, Any],
-        n_paths: int,
-        seed: int,
-        spot_shocks_pct: list[float],
-        volatility_shocks_abs: list[float],
-    ) -> dict[str, Any]:
-        body = self._request(
-            "POST",
-            (
-                "/api/v1/products/barrier-reverse-convertible/"
-                "diagnostics/term-structure"
-            ),
-            payload={
-                "market": dict(market),
-                "contract": dict(contract),
-                "n_paths": min(int(n_paths), 5_000),
-                "seed": int(seed),
-                "spot_shocks_pct": spot_shocks_pct,
-                "volatility_shocks_abs": volatility_shocks_abs,
-            },
-        )
-        return dict(body["diagnostics"])
-
     def scenario(
         self,
         *,

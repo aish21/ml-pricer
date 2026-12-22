@@ -181,42 +181,6 @@ def build_v3_contract(
     }
 
 
-def build_barrier_reverse_convertible_contract(
-    *,
-    reference_level: float,
-    maturity_years: float,
-    coupon_times_years: tuple[float, ...],
-    coupon_rate_per_period: float,
-    strike_frac: float,
-    knock_in_frac: float,
-    prior_knock_in_breached: bool,
-) -> dict[str, Any]:
-    reference = float(reference_level)
-    strike = float(strike_frac)
-    knock_in = float(knock_in_frac)
-    if not math.isfinite(reference) or reference <= 0.0:
-        raise FrontendInputError("The contractual reference level must be positive.")
-    if not 0.0 < knock_in <= strike:
-        raise FrontendInputError(
-            "The knock-in barrier must be positive and no higher than the strike."
-        )
-    coupon_rate = float(coupon_rate_per_period)
-    if not 0.0 <= coupon_rate <= 1.0:
-        raise FrontendInputError(
-            "The coupon per payment date must be between 0% and 100%."
-        )
-    return {
-        "contract_version": "barrier-reverse-convertible-v1",
-        "reference_level": reference,
-        "maturity_years": float(maturity_years),
-        "coupon_times_years": list(coupon_times_years),
-        "coupon_rate_per_period": coupon_rate,
-        "strike_frac": strike,
-        "knock_in_frac": knock_in,
-        "prior_knock_in_breached": bool(prior_knock_in_breached),
-    }
-
-
 def build_flat_term_structure(
     *,
     symbol: str,

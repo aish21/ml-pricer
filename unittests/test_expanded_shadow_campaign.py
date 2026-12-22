@@ -49,20 +49,15 @@ def test_campaign_grid_covers_each_required_region_with_twelve_cases_per_product
     )
     plan = campaign_plan(config)
 
-    assert len(cases) == 24
+    assert len(cases) == 12
     assert plan["contract_grid_version"] == CONTRACT_GRID_VERSION
-    assert plan["total_cases"] == 24
+    assert plan["total_cases"] == 12
     assert plan["products"]["phoenix_v3"]["regions"] == {
         "broad": 4,
         "coupon": 2,
         "final_autocall": 2,
         "first_autocall": 2,
         "knock_in": 2,
-    }
-    assert plan["products"]["barrier_reverse_convertible"]["regions"] == {
-        "broad": 4,
-        "knock_in": 4,
-        "strike": 4,
     }
     assert all(
         _region(case.product_key, market, case.contract) == case.expected_region
@@ -124,20 +119,19 @@ def test_campaign_freezes_market_records_reliable_evidence_and_is_idempotent(
     summary = get_expanded_shadow_summary(limit=100_000, db_path=config.monitoring_db)
 
     assert first["status"] == "completed"
-    assert first["results"]["recorded"] == 24
-    assert second["results"]["already_recorded"] == 24
+    assert first["results"]["recorded"] == 12
+    assert second["results"]["already_recorded"] == 12
     assert service.calls == 1
     assert len(first["markets"]) == 1
     assert first["markets"]["SPY"]["snapshot_id"] == f"sha256:{'a' * 64}"
-    for product in ("phoenix_v3", "barrier_reverse_convertible"):
-        observed = summary["products"][product]
-        assert observed["n_observations"] == 12
-        assert observed["reliable_reference"]["n_observations"] == 12
-        assert observed["reliable_reference"][
-            "mean_reference_standard_error"
-        ] == pytest.approx(0.002)
-        assert observed["observation_sources"] == {"out_of_time_campaign": 12}
-        assert observed["campaigns"] == 1
+    observed = summary["products"]["phoenix_v3"]
+    assert observed["n_observations"] == 12
+    assert observed["reliable_reference"]["n_observations"] == 12
+    assert observed["reliable_reference"][
+        "mean_reference_standard_error"
+    ] == pytest.approx(0.002)
+    assert observed["observation_sources"] == {"out_of_time_campaign": 12}
+    assert observed["campaigns"] == 1
 
 
 def test_partial_campaign_is_reported_as_an_error(tmp_path):

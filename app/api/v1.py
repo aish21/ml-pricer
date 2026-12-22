@@ -7,11 +7,6 @@ from fastapi import APIRouter, Depends, Query
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-from src.final.barrier_reverse_convertible import (
-    BARRIER_REVERSE_CONVERTIBLE_V1,
-    BarrierReverseConvertibleV1Contract,
-    BarrierReverseConvertibleValidationError,
-)
 from src.final.market import (
     EQUITY_MARKET_SNAPSHOT_VERSION,
     EQUITY_MARKET_TERM_STRUCTURE_VERSION,
@@ -31,7 +26,6 @@ from src.final.phoenix_contract import (
 from app.middleware import require_legacy_routes
 from app.services.diagnostics_service import (
     InvalidDiagnosticsInputError,
-    get_barrier_reverse_convertible_diagnostics,
     get_phoenix_v1_diagnostics,
     get_phoenix_v2_diagnostics,
     get_phoenix_v3_diagnostics,
@@ -59,7 +53,6 @@ from app.services.pricing_service import (
     InvalidPricingInputError,
     PricingServiceError,
     UnsupportedProductError,
-    price_barrier_reverse_convertible_with_term_structure,
     price_phoenix_v2_with_term_structure,
     price_phoenix_v3_with_term_structure,
     price_phoenix_with_term_structure,
@@ -294,34 +287,6 @@ class PhoenixSingleV3TermStructurePricingRequest(BaseModel):
     n_paths: int = Field(default=2000, ge=1, le=20_000)
 
 
-class BarrierReverseConvertibleV1ContractRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    contract_version: Literal["barrier-reverse-convertible-v1"] = (
-        BARRIER_REVERSE_CONVERTIBLE_V1
-    )
-    reference_level: float = Field(gt=0.0, le=1_000_000_000.0)
-    maturity_years: float = Field(gt=0.0, le=30.0)
-    coupon_times_years: list[float] = Field(min_length=1, max_length=252)
-    coupon_rate_per_period: float = Field(ge=0.0, le=1.0)
-    strike_frac: float = Field(gt=0.0, le=3.0)
-    knock_in_frac: float = Field(gt=0.0, le=1.0)
-    prior_knock_in_breached: bool = False
-
-    def to_domain(self) -> BarrierReverseConvertibleV1Contract:
-        payload = self.model_dump()
-        payload["coupon_times_years"] = tuple(self.coupon_times_years)
-        return BarrierReverseConvertibleV1Contract(**payload)
-
-
-class BarrierReverseConvertiblePricingRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    market: EquityMarketTermStructureRequest
-    contract: BarrierReverseConvertibleV1ContractRequest
-    n_paths: int = Field(default=2000, ge=1, le=20_000)
-
-
 class PhoenixV1DiagnosticsRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -351,18 +316,6 @@ class PhoenixV3DiagnosticsRequest(BaseModel):
 
     market: EquityMarketTermStructureRequest
     contract: PhoenixSingleV3ContractRequest
-    n_paths: int = Field(default=2000, ge=100, le=5_000)
-    seed: int = Field(default=42, ge=0, le=4_294_967_295)
-    convergence_path_counts: list[int] = Field(default_factory=list, max_length=8)
-    spot_shocks_pct: list[float] = Field(default_factory=list, max_length=11)
-    volatility_shocks_abs: list[float] = Field(default_factory=list, max_length=11)
-
-
-class BarrierReverseConvertibleDiagnosticsRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    market: EquityMarketTermStructureRequest
-    contract: BarrierReverseConvertibleV1ContractRequest
     n_paths: int = Field(default=2000, ge=100, le=5_000)
     seed: int = Field(default=42, ge=0, le=4_294_967_295)
     convergence_path_counts: list[int] = Field(default_factory=list, max_length=8)
@@ -520,7 +473,6 @@ _CLIENT_ERRORS = (
     InvalidDiagnosticsInputError,
     MarketDataValidationError,
     PhoenixContractValidationError,
-    BarrierReverseConvertibleValidationError,
 )
 
 
@@ -688,36 +640,6 @@ def phoenix_v2_diagnostics(req: PhoenixV2DiagnosticsRequest):
 @api_errors("richer Phoenix diagnostics failed")
 def phoenix_v3_diagnostics(req: PhoenixV3DiagnosticsRequest):
     diagnostics = get_phoenix_v3_diagnostics(
-        market=req.market.to_domain(),
-        contract=req.contract.to_domain(),
-        n_paths=req.n_paths,
-        seed=req.seed,
-        convergence_path_counts=req.convergence_path_counts,
-        spot_shocks_pct=req.spot_shocks_pct,
-        volatility_shocks_abs=req.volatility_shocks_abs,
-    )
-    return {"status": "success", "diagnostics": diagnostics}
-
-
-@router.post("/products/barrier-reverse-convertible/price/term-structure")
-@api_errors("reverse convertible pricing failed")
-def price_barrier_reverse_convertible(
-    req: BarrierReverseConvertiblePricingRequest,
-):
-    result = price_barrier_reverse_convertible_with_term_structure(
-        market=req.market.to_domain(),
-        contract=req.contract.to_domain(),
-        n_paths=req.n_paths,
-    )
-    return {"status": "success", "result": result}
-
-
-@router.post("/products/barrier-reverse-convertible/diagnostics/term-structure")
-@api_errors("reverse convertible diagnostics failed")
-def barrier_reverse_convertible_diagnostics(
-    req: BarrierReverseConvertibleDiagnosticsRequest,
-):
-    diagnostics = get_barrier_reverse_convertible_diagnostics(
         market=req.market.to_domain(),
         contract=req.contract.to_domain(),
         n_paths=req.n_paths,
@@ -1023,7 +945,7 @@ def expanded_surrogate_shadow_promotion_readiness(
 
 @router.post("/expanded-surrogate-shadow/replay/{product_key}")
 def replay_expanded_surrogate_shadow(
-    product_key: Literal["phoenix_v3", "barrier_reverse_convertible"],
+    product_key: Literal["phoenix_v3"],
     limit: int = Query(default=100, ge=1, le=1_000),
 ):
     try:
