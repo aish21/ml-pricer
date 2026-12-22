@@ -1,5 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import { priceRequest, useDiagnostics, usePrice, useResearchMarket } from "../api/queries";
+import {
+  diagnosticsRequest,
+  priceRequest,
+  useDiagnostics,
+  usePrice,
+  useResearchMarket,
+} from "../api/queries";
 import type { MarketEcho, PriceRequest, PriceResult } from "../api/types";
 import { INITIAL_VALUES, parseNote, type NoteFormValues } from "../components/NoteForm/formValues";
 import type { Freshness } from "../components/PriceCard/PriceCard";
@@ -79,6 +85,10 @@ export function usePricerState() {
     setRun({ request: priceRequest(marketInput, contract, settled.paths), result: price.data });
   }
 
+  // The server caps diagnostics paths, so the details can run on fewer than the price.
+  const pricePaths = priceRequest(marketInput, contract, settled.paths).n_paths;
+  const detailPaths = diagnosticsRequest(marketInput, contract, settled.paths).n_paths;
+
   // A retry keeps the query's error status while it runs; it reads as updating.
   const priceFailed = price.isError && !price.isFetching;
   let freshness: Freshness = "current";
@@ -104,5 +114,7 @@ export function usePricerState() {
       void price.refetch();
     },
     diagnostics,
+    pricePaths,
+    detailPaths,
   };
 }

@@ -37,6 +37,12 @@ export function PricerPage() {
             error={state.priceError}
             onRetry={state.retryPrice}
           />
+          {state.detailPaths < state.pricePaths && (
+            <p className={styles.note}>
+              Statistics and details use {state.detailPaths.toLocaleString("en-US")} paths; the
+              price uses {state.pricePaths.toLocaleString("en-US")}.
+            </p>
+          )}
           <DetailTabs
             run={state.run}
             diagnostics={diagnostics}
