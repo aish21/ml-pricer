@@ -18,7 +18,7 @@
 }
 
 .lede {
-  margin: calc(var(--space-2) - var(--space-10)) 0 0;
+  margin: var(--space-2) 0 0;
   color: var(--color-text-muted);
 }
 
@@ -58,6 +58,17 @@
   display: block;
   max-width: 100%;
   height: auto;
+}
+
+/* The chart is a link to itself at full size, for screens too narrow to read it. */
+.chartLink {
+  display: block;
+}
+
+.open {
+  display: block;
+  margin-top: var(--space-2);
+  font-size: 0.875rem;
 }
 
 .figure figcaption {

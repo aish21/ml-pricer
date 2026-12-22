@@ -3,6 +3,12 @@ import { formatCount } from "../../domain/format";
 import type { PricedRun } from "../../pages/usePricerState";
 import styles from "./ReproducePanel.module.css";
 
+/**
+ * How long the file's URL outlives the click: FileSaver's 40 s, so a slow browser can still start
+ * a large download.
+ */
+const REVOKE_AFTER_MS = 40_000;
+
 /** Saves the exact request body and the full response as one JSON file. */
 function download({ request, result }: PricedRun) {
   const json = JSON.stringify({ request, response: result }, null, 2);
@@ -15,8 +21,7 @@ function download({ request, result }: PricedRun) {
   document.body.append(link);
   link.click();
   link.remove();
-  // Revoked once the click has been handled, so the download has its URL.
-  setTimeout(() => URL.revokeObjectURL(url));
+  setTimeout(() => URL.revokeObjectURL(url), REVOKE_AFTER_MS);
 }
 
 /**
@@ -51,8 +56,8 @@ export function ReproducePanel({ run }: { run: PricedRun | null }) {
           Reproduce this run
         </h2>
         <p className={styles.text}>
-          These values identify the run exactly: the same contract, market and seed give the same
-          price.
+          These values identify the run exactly: the same contract, market, seed and path count give
+          the same price.
         </p>
         <dl className={styles.values}>
           <dt>Contract id</dt>

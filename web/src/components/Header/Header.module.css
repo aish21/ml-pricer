@@ -40,9 +40,8 @@
   gap: var(--space-6);
 }
 
-/* NavLink sets aria-current on the page in view; show it with a heavier weight, no underline. */
+/* NavLink sets aria-current on the page in view; show it in text colour, without an underline. */
 .link[aria-current="page"] {
   color: var(--color-text);
-  font-weight: 600;
   text-decoration: none;
 }

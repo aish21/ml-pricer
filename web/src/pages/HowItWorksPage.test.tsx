@@ -24,16 +24,42 @@ describe("HowItWorksPage", () => {
 
   it("draws the barrier ladder as a labelled picture", () => {
     renderPage();
-    expect(screen.getByRole("img", { name: /autocall.*105%.*coupon.*100%.*knock-in.*70%/i }))
-      .toBeInTheDocument();
+    expect(
+      screen.getByRole("img", {
+        name: /autocall.*105%.*coupon.*100%.*knock-in.*70%/i,
+      }),
+    ).toBeInTheDocument();
   });
 
-  it("shows the cost-study figure with its alt text", () => {
+  it("describes knock-in as monitored on discrete dates, at or below the barrier", () => {
+    renderPage();
+    expect(
+      screen.getByText(/at or below the knock-in barrier on any of the 252 monitoring dates/),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the cost-study figure with its alt text, linked at full size", () => {
     renderPage();
     const figure = screen.getByRole("img", {
       name: "Error against time per price for the surrogate and two Monte Carlo estimators",
     });
     expect(figure).toHaveAttribute("src", "/surrogate-vs-monte-carlo.svg");
+    const fullSize = screen.getByRole("link", {
+      name: /open the full-size chart/i,
+    });
+    expect(fullSize).toContainElement(figure);
+    expect(fullSize).toHaveAttribute("href", "/surrogate-vs-monte-carlo.svg");
+    expect(fullSize).toHaveAttribute("target", "_blank");
+    expect(fullSize).toHaveAttribute("rel", "noreferrer");
+  });
+
+  it("explains the figure's second product", () => {
+    renderPage();
+    expect(
+      screen.getByText(
+        /also covered a barrier reverse convertible; this app prices the Phoenix only/,
+      ),
+    ).toBeInTheDocument();
   });
 
   it("links the full study and the research log in new tabs", () => {
@@ -57,13 +83,17 @@ describe("HowItWorksPage", () => {
     expect(screen.getByRole("link", { name: "Back to the pricer" })).toHaveAttribute("href", "/");
   });
 
-  it("stays under 400 words", () => {
+  it("stays under 400 words, with headroom", () => {
     const { container } = renderPage();
-    // Text nodes joined by spaces, so adjacent elements' words stay apart.
+    // Every text node on the page (headings, lists, captions, link and diagram text),
+    // joined by spaces so adjacent elements' words stay apart.
     const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
     const text: string[] = [];
     while (walker.nextNode()) text.push(walker.currentNode.textContent ?? "");
-    const words = text.join(" ").split(/\s+/).filter(Boolean);
-    expect(words.length).toBeLessThan(400);
+    const words = text
+      .join(" ")
+      .split(/\s+/)
+      .filter((word) => /\w/.test(word));
+    expect(words.length).toBeLessThan(380);
   });
 });

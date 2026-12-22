@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PriceResult } from "../../api/types";
@@ -25,10 +25,14 @@ function pricedRun(): PricedRun {
 async function openDialog() {
   const user = userEvent.setup();
   await user.click(screen.getByRole("button", { name: "Reproduce this run" }));
-  return { user, dialog: screen.getByRole("dialog", { name: "Reproduce this run" }) };
+  return {
+    user,
+    dialog: screen.getByRole("dialog", { name: "Reproduce this run" }),
+  };
 }
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
@@ -52,6 +56,7 @@ describe("ReproducePanel", () => {
     expect(value("Market id")).toHaveTextContent(MARKET_ID);
     expect(value("Seed")).toHaveTextContent(String(pricedRun().result.seed));
     expect(value("Paths")).toHaveTextContent("2,000");
+    expect(dialog).toHaveTextContent("the same contract, market, seed and path count");
   });
 
   it("moves focus into the dialog, closes on Escape and returns focus", async () => {
@@ -90,15 +95,23 @@ describe("ReproducePanel", () => {
     });
     const run = pricedRun();
     render(<ReproducePanel run={run} />);
-    const { user, dialog } = await openDialog();
+    const { dialog } = await openDialog();
 
-    await user.click(within(dialog).getByRole("button", { name: "Download JSON" }));
+    vi.useFakeTimers();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Download JSON" }));
 
     expect(downloads).toEqual(["ml-pricer-3f9a2c41b7d0.json blob:run"]);
     expect(blobs).toHaveLength(1);
     expect(blobs[0]!.type).toBe("application/json");
+    // Kept alive long enough for a slow browser to start a large download.
+    vi.advanceTimersByTime(39_000);
+    expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1_000);
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:run");
+
+    // jsdom reads a blob on a real timer.
+    vi.useRealTimers();
     const file = JSON.parse(await blobs[0]!.text()) as unknown;
     expect(file).toEqual({ request: run.request, response: run.result });
-    await waitFor(() => expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:run"));
   });
 });
