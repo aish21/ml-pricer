@@ -1,0 +1,105 @@
+import { useId } from "react";
+import type { Diagnostics, PriceResult } from "../../api/types";
+import { formatCount, formatMs, formatPct, formatPrice } from "../../domain/format";
+import styles from "./PriceCard.module.css";
+
+/**
+ * `updating`: a newer price is on its way. `outOfDate`: the shown price no
+ * longer matches the terms (they are invalid, or the last request failed).
+ */
+export type Freshness = "current" | "updating" | "outOfDate";
+
+interface PriceCardProps {
+  /** The last successful price; null before the first one arrives. */
+  result: PriceResult | null;
+  cashflows: Diagnostics["cashflows"] | null;
+  statsFailed: boolean;
+  freshness: Freshness;
+  error: string | null;
+}
+
+const Z_95 = 1.96;
+
+export function PriceCard({ result, cashflows, statsFailed, freshness, error }: PriceCardProps) {
+  const headingId = useId();
+  const stats = [
+    {
+      label: "Chance of autocall",
+      value: cashflows && formatPct(cashflows.autocall_probability * 100),
+    },
+    {
+      label: "Chance of loss at maturity",
+      value: cashflows && formatPct(cashflows.downside_probability * 100),
+    },
+    {
+      label: "Expected coupons paid",
+      value: cashflows && cashflows.expected_coupon_count.toFixed(1),
+    },
+  ];
+
+  return (
+    <section className={styles.card} aria-labelledby={headingId} data-freshness={freshness}>
+      <div className={styles.top}>
+        <h2 id={headingId} className={styles.heading}>
+          Price <span className={styles.unit}>per 1 of notional</span>
+        </h2>
+        {/* Step 3 replaces this with the engine that answered and its achieved error. */}
+        <span className={styles.engine}>Monte Carlo reference</span>
+      </div>
+
+      <div className={styles.priceRow}>
+        {result ? (
+          <p className={styles.price}>{formatPrice(result.price)}</p>
+        ) : (
+          <p className={styles.price}>
+            <span className={styles.placeholderPrice} aria-hidden="true" />
+            <span className={styles.srOnly}>Pricing…</span>
+          </p>
+        )}
+        <p className={styles.status} aria-live="polite">
+          {result && freshness === "outOfDate" && (
+            <span className={styles.outOfDate}>Out of date</span>
+          )}
+          {result && freshness === "updating" && "Updating…"}
+        </p>
+      </div>
+      <p className={styles.meta}>
+        {result ? (
+          <>
+            <span>± {formatPrice(Z_95 * result.standard_error)} (95%)</span>
+            <span>
+              {formatCount(result.n_paths)} paths · {formatMs(result.latency_ms)}
+            </span>
+          </>
+        ) : (
+          <span className={styles.placeholderLine} aria-hidden="true" />
+        )}
+      </p>
+
+      {error && (
+        <p className={styles.error} role="alert">
+          {error}
+        </p>
+      )}
+
+      <dl className={styles.stats}>
+        {stats.map((stat) => (
+          <div key={stat.label} className={styles.stat}>
+            <dt className={styles.statLabel}>{stat.label}</dt>
+            <dd className={styles.statValue}>
+              {stat.value ??
+                (statsFailed ? (
+                  <span className={styles.unavailable}>Unavailable</span>
+                ) : (
+                  <>
+                    <span className={styles.placeholderStat} aria-hidden="true" />
+                    <span className={styles.srOnly}>Loading</span>
+                  </>
+                ))}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}

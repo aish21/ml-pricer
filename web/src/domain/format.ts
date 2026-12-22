@@ -11,3 +11,25 @@ export function formatMs(ms: number): string {
   const rounded = Math.round(ms);
   return rounded < 1000 ? `${rounded} ms` : `${(ms / 1000).toFixed(1)} s`;
 }
+
+export function formatCount(n: number): string {
+  return n.toLocaleString("en-US");
+}
+
+const DATE = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
+const TIME = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false });
+
+/** The UTC date ("21 Dec 2026"); a US close is on the same date in UTC. */
+export function formatDate(iso: string): string {
+  return DATE.format(new Date(iso));
+}
+
+/** The local time of day ("14:32"). */
+export function formatTime(iso: string): string {
+  return TIME.format(new Date(iso));
+}

@@ -1,0 +1,47 @@
+{
+  "schema_version": "equity-market-term-structure-v1",
+  "symbol": "SPY",
+  "underlier_type": "etf",
+  "currency": "USD",
+  "valuation_time": "2026-12-22T04:57:40.657822Z",
+  "market_data_time": "2026-12-21T20:59:00Z",
+  "spot": 731.5499877929688,
+  "segments": [
+    {
+      "end_time_years": 0.08333333333333333,
+      "risk_free_rate": 0.04264216340736775,
+      "dividend_yield": 0.0107776089258674,
+      "volatility": 0.13864234169006348
+    },
+    {
+      "end_time_years": 0.25,
+      "risk_free_rate": 0.04469715908416003,
+      "dividend_yield": 0.0107776089258674,
+      "volatility": 0.17265193102383578
+    },
+    {
+      "end_time_years": 0.5,
+      "risk_free_rate": 0.04792318503627206,
+      "dividend_yield": 0.0107776089258674,
+      "volatility": 0.19525889435797406
+    },
+    {
+      "end_time_years": 1,
+      "risk_free_rate": 0.04811710738463262,
+      "dividend_yield": 0.0107776089258674,
+      "volatility": 0.21636858723715166
+    },
+    {
+      "end_time_years": 2,
+      "risk_free_rate": 0.04899541975871583,
+      "dividend_yield": 0.0107776089258674,
+      "volatility": 0.21766189511081935
+    }
+  ],
+  "calendar": "NYSEARCA",
+  "day_count": "ACT/365F",
+  "source": "us-treasury-par-proxy+yfinance-options-v1",
+  "term_structure_id": "sha256:486f520f2ff80bd3c7a872d7c56e64d1f5ecc37b30c58dd2f7851d31793aaafe",
+  "age_seconds": 28720.657822,
+  "max_time_years": 2
+}

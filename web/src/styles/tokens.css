@@ -11,6 +11,10 @@
   --color-accent-hover: #174c93;
   --color-focus: #1d5fb8;
 
+  /* Status */
+  --color-error: #b42318;
+  --color-placeholder: #e6e9ee;
+
   /* Diverging scale, centred on a light neutral (blue to orange) */
   --color-diverging-start: #2166ac;
   --color-diverging-mid: #eceef1;

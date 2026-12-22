@@ -1,3 +1,59 @@
+import { MarketLabel } from "../components/MarketLabel/MarketLabel";
+import { NoteForm } from "../components/NoteForm/NoteForm";
+import { PriceCard } from "../components/PriceCard/PriceCard";
+import styles from "./PricerPage.module.css";
+import { usePricerState } from "./usePricerState";
+
 export function PricerPage() {
-  return <h1>Price a Phoenix note</h1>;
+  const state = usePricerState();
+  const diagnostics = state.diagnostics.data ?? null;
+
+  return (
+    <div className={styles.page}>
+      <div className={styles.intro}>
+        <h1 className={styles.title}>Price a Phoenix note</h1>
+        <p className={styles.lede}>
+          Edit the terms and the note re-prices by Monte Carlo simulation, with a 95% confidence
+          interval.
+        </p>
+      </div>
+
+      {/* Results come first in the source, so on a phone the price is the first thing seen. */}
+      <div className={styles.layout}>
+        <section className={styles.results} aria-label="Results">
+          <MarketLabel
+            market={state.market.echo}
+            saved={state.market.saved}
+            building={state.building}
+          />
+          <PriceCard
+            result={state.run?.result ?? null}
+            cashflows={diagnostics?.cashflows ?? null}
+            statsFailed={state.diagnostics.isError}
+            freshness={state.freshness}
+            error={state.priceError}
+          />
+          {/* Result tabs (Task 7) and "Reproduce this run" (Task 8) mount here,
+              fed by `state.run` and `diagnostics`. */}
+        </section>
+
+        <section className={styles.terms} aria-labelledby="terms-heading">
+          <h2 id="terms-heading" className={styles.caption}>
+            Note terms
+          </h2>
+          <div className={styles.termsCard}>
+            <NoteForm
+              values={state.values}
+              errors={state.errors}
+              spot={state.market.echo.spot}
+              underlier={state.building ?? state.market.echo.symbol}
+              underlierError={state.buildError}
+              onChange={state.setValues}
+              onUnderlierChange={state.pickUnderlier}
+            />
+          </div>
+        </section>
+      </div>
+    </div>
+  );
 }

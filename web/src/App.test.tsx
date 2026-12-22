@@ -1,20 +1,31 @@
+import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { App } from "./App";
+import { createQueryClient } from "./api/queryClient";
+import { mockPricingApi } from "./test/pricing";
 
-function renderAt(path: string) {
+/** Waits for the first price on the root route, so no update lands after the test. */
+async function renderAt(path: string) {
   render(
-    <MemoryRouter initialEntries={[path]}>
-      <App />
-    </MemoryRouter>,
+    <QueryClientProvider client={createQueryClient()}>
+      <MemoryRouter initialEntries={[path]}>
+        <App />
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
+  if (path === "/") await screen.findByText("0.9820");
 }
 
+beforeEach(() => {
+  mockPricingApi();
+});
+
 describe("App shell", () => {
-  it("shows the title, subtitle and both header links", () => {
-    renderAt("/");
+  it("shows the title, subtitle and both header links", async () => {
+    await renderAt("/");
     expect(screen.getByRole("link", { name: "ML Pricer" })).toHaveAttribute("href", "/");
     expect(
       screen.getByText("Monte Carlo pricing for Phoenix autocallables"),
@@ -27,19 +38,19 @@ describe("App shell", () => {
     expect(github).toHaveAttribute("rel", expect.stringContaining("noreferrer"));
   });
 
-  it("renders the pricer page at the root", () => {
-    renderAt("/");
+  it("renders the pricer page at the root", async () => {
+    await renderAt("/");
     expect(screen.getByRole("heading", { level: 1, name: "Price a Phoenix note" })).toBeInTheDocument();
   });
 
   it("navigates to the how-it-works page", async () => {
-    renderAt("/");
+    await renderAt("/");
     await userEvent.click(screen.getByRole("link", { name: "How it works" }));
     expect(screen.getByRole("heading", { level: 1, name: "How it works" })).toBeInTheDocument();
   });
 
-  it("renders the how-it-works page at its route", () => {
-    renderAt("/how-it-works");
+  it("renders the how-it-works page at its route", async () => {
+    await renderAt("/how-it-works");
     expect(screen.getByRole("heading", { name: "How it works" })).toBeInTheDocument();
   });
 });
