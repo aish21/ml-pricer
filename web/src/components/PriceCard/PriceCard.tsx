@@ -73,9 +73,10 @@ export function PriceCard({
           Price <span className={styles.unit}>per 1 of notional</span>
         </h2>
         <span className={styles.engine}>
-          {result?.pricing_method === "monte_carlo_adaptive"
-            ? "Adaptive Monte Carlo"
-            : "Monte Carlo reference"}
+          {/* The app requests only adaptive prices, so that is the label before the first. */}
+          {result?.pricing_method === "monte_carlo_reference"
+            ? "Monte Carlo reference"
+            : "Adaptive Monte Carlo"}
         </span>
       </div>
 

@@ -109,6 +109,7 @@ describe("PriceCard", () => {
   it("holds placeholders until the first price and the stats arrive", () => {
     renderCard({ result: null, cashflows: null, freshness: "updating" });
     expect(screen.getByText("Pricing…")).toBeInTheDocument();
+    expect(screen.getByText("Adaptive Monte Carlo")).toBeInTheDocument();
     expect(screen.getAllByText("Loading")).toHaveLength(3);
   });
 
