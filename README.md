@@ -267,6 +267,7 @@ Runtime configuration is read in one place, `app/settings.py`:
 | `COMPUTE_QUEUE_TIMEOUT_S` | `10` | Wait for a compute slot before returning 503 |
 | `RATE_LIMIT_PER_MINUTE` | `120` | Compute requests per client; `0` disables. The Streamlit frontend counts as one client |
 | `MAX_REQUEST_BODY_BYTES` | `256000` | Larger bodies get 413 |
+| `CORS_ALLOWED_ORIGINS` | empty | Comma-separated browser origins allowed to call the API; empty turns CORS off |
 | `LOG_LEVEL` | `INFO` | Application log level |
 
 The rate limiter is per process and keyed on the client address, which is why

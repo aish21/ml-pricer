@@ -93,6 +93,11 @@ def max_request_body_bytes() -> int:
     return env_int("MAX_REQUEST_BODY_BYTES", 256_000, minimum=1_024, maximum=50_000_000)
 
 
+def cors_allowed_origins() -> list[str]:
+    """Browser origins allowed to call the API; empty means CORS stays off."""
+    return [o.strip() for o in env_text("CORS_ALLOWED_ORIGINS").split(",") if o.strip()]
+
+
 def log_level() -> str:
     level = env_text("LOG_LEVEL", "INFO").upper()
     return (

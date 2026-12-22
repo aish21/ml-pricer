@@ -4,7 +4,8 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
-from app.backend import app
+from app import settings
+from app.backend import app, create_app
 from app.middleware import (
     ComputeLimiter,
     FixedWindowRateLimiter,
@@ -149,3 +150,44 @@ def test_metrics_report_protection_settings():
 )
 def test_compute_request_classification(method, path, expected):
     assert is_compute_request(method, path) is expected
+
+
+def test_cors_allows_only_configured_origins(monkeypatch):
+    monkeypatch.setenv(
+        "CORS_ALLOWED_ORIGINS", "https://web.example, http://localhost:5173"
+    )
+    cors_client = TestClient(create_app())
+
+    ok = cors_client.options(
+        PRICE_PATH,
+        headers={
+            "Origin": "https://web.example",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type",
+        },
+    )
+    assert ok.status_code == 200
+    assert ok.headers["access-control-allow-origin"] == "https://web.example"
+
+    bad = cors_client.options(
+        PRICE_PATH,
+        headers={
+            "Origin": "https://evil.example",
+            "Access-Control-Request-Method": "POST",
+        },
+    )
+    assert "access-control-allow-origin" not in bad.headers
+
+
+def test_cors_is_closed_by_default(monkeypatch):
+    monkeypatch.delenv("CORS_ALLOWED_ORIGINS", raising=False)
+    assert settings.cors_allowed_origins() == []
+
+    closed = TestClient(create_app()).options(
+        PRICE_PATH,
+        headers={
+            "Origin": "https://web.example",
+            "Access-Control-Request-Method": "POST",
+        },
+    )
+    assert "access-control-allow-origin" not in closed.headers

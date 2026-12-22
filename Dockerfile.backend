@@ -5,7 +5,8 @@ LABEL org.opencontainers.image.source="https://github.com/aish21/ml-pricer"
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
-    PIP_NO_CACHE_DIR=1
+    PIP_NO_CACHE_DIR=1 \
+    CORS_ALLOWED_ORIGINS=https://aish-ml-pricer-frontend.up.railway.app
 
 WORKDIR /srv/app
 
