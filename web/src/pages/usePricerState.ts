@@ -21,15 +21,18 @@ interface MarketInUse {
   saved: boolean;
 }
 
-/** The latest valid note, once it has stayed unchanged for `delay` ms. */
-function useSettledNote(note: NoteInputs, valid: boolean, delay: number): NoteInputs {
+/**
+ * The latest valid note, once it has stayed unchanged for `delay` ms. The
+ * setter is for changes that must not wait for the debounce.
+ */
+function useSettledNote(note: NoteInputs, valid: boolean, delay: number) {
   const [settled, setSettled] = useState(note);
   useEffect(() => {
     if (!valid) return;
     const timer = setTimeout(() => setSettled(note), delay);
     return () => clearTimeout(timer);
   }, [note, valid, delay]);
-  return settled;
+  return [settled, setSettled] as const;
 }
 
 /**
@@ -46,17 +49,22 @@ export function usePricerState() {
   const note = useMemo(() => parseNote(values), [values]);
   const errors = useMemo(() => validateNote(note), [note]);
   const valid = Object.keys(errors).length === 0;
-  const settled = useSettledNote(note, valid, DEBOUNCE_MS);
+  const [settled, setSettled] = useSettledNote(note, valid, DEBOUNCE_MS);
 
   // A finished build replaces the market in use; a failed one leaves it.
   // Both are adjusted during render, so no frame shows the stale pairing.
   const build = useResearchMarket(building?.symbol ?? null, building?.type ?? "etf");
   if (building && build.data) {
-    const spot = build.data.spot;
+    const reference = build.data.spot.toFixed(2);
     setMarket({ echo: build.data, saved: false });
     setBuilding(null);
-    // A seasoned reference level belongs to the old underlier.
-    setValues((v) => (v.seasoned ? { ...v, referenceLevel: spot.toFixed(2) } : v));
+    // A reference level belongs to its underlier. Reset it with the market, in
+    // the settled note too, so no request pairs the old level with the new
+    // market; a closed section clears it, so reopening starts from the new spot.
+    setValues((v) => ({ ...v, referenceLevel: v.seasoned ? reference : "" }));
+    setSettled((n) =>
+      n.seasoned ? { ...n, seasoned: { ...n.seasoned, referenceLevel: Number(reference) } } : n,
+    );
   } else if (building && build.isError) {
     setBuildError(build.error.message);
     setBuilding(null);
@@ -71,9 +79,12 @@ export function usePricerState() {
     setRun({ request: priceRequest(marketInput, contract, settled.paths), result: price.data });
   }
 
+  // A retry keeps the query's error status while it runs; it reads as updating.
+  const priceFailed = price.isError && !price.isFetching;
   let freshness: Freshness = "current";
-  if (!valid || price.isError) freshness = "outOfDate";
+  if (!valid) freshness = "outOfDate";
   else if (note !== settled || price.isFetching) freshness = "updating";
+  else if (priceFailed) freshness = "outOfDate";
 
   return {
     values,
@@ -88,7 +99,10 @@ export function usePricerState() {
     },
     run,
     freshness,
-    priceError: price.isError ? price.error.message : null,
+    priceError: priceFailed ? price.error.message : null,
+    retryPrice() {
+      void price.refetch();
+    },
     diagnostics,
   };
 }

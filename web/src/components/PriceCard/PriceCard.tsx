@@ -13,15 +13,28 @@ interface PriceCardProps {
   /** The last successful price; null before the first one arrives. */
   result: PriceResult | null;
   cashflows: Diagnostics["cashflows"] | null;
+  /** True while the stats shown belong to earlier terms or an earlier market. */
+  statsUpdating: boolean;
   statsFailed: boolean;
   freshness: Freshness;
   error: string | null;
+  /** Repeats the failed request. */
+  onRetry: () => void;
 }
 
 const Z_95 = 1.96;
 
-export function PriceCard({ result, cashflows, statsFailed, freshness, error }: PriceCardProps) {
+export function PriceCard({
+  result,
+  cashflows,
+  statsUpdating,
+  statsFailed,
+  freshness,
+  error,
+  onRetry,
+}: PriceCardProps) {
   const headingId = useId();
+  const statsStale = statsUpdating || freshness !== "current";
   const stats = [
     {
       label: "Chance of autocall",
@@ -77,12 +90,17 @@ export function PriceCard({ result, cashflows, statsFailed, freshness, error }: 
       </p>
 
       {error && (
-        <p className={styles.error} role="alert">
-          {error}
-        </p>
+        <div className={styles.errorRow}>
+          <p className={styles.error} role="alert">
+            {error}
+          </p>
+          <button type="button" className={styles.retry} onClick={onRetry}>
+            Try again
+          </button>
+        </div>
       )}
 
-      <dl className={styles.stats}>
+      <dl className={styles.stats} aria-busy={statsStale} data-stale={statsStale}>
         {stats.map((stat) => (
           <div key={stat.label} className={styles.stat}>
             <dt className={styles.statLabel}>{stat.label}</dt>

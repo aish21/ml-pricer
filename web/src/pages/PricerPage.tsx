@@ -29,9 +29,11 @@ export function PricerPage() {
           <PriceCard
             result={state.run?.result ?? null}
             cashflows={diagnostics?.cashflows ?? null}
+            statsUpdating={state.diagnostics.isPlaceholderData}
             statsFailed={state.diagnostics.isError}
             freshness={state.freshness}
             error={state.priceError}
+            onRetry={state.retryPrice}
           />
           {/* Result tabs (Task 7) and "Reproduce this run" (Task 8) mount here,
               fed by `state.run` and `diagnostics`. */}

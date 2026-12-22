@@ -69,22 +69,48 @@
   font-variant-numeric: tabular-nums;
 }
 
-.card[data-freshness="outOfDate"] .price,
-.card[data-freshness="outOfDate"] .meta,
-.card[data-freshness="outOfDate"] .stats {
-  opacity: 0.45;
+/*
+ * Out-of-date and updating figures shift to the muted colour (6.4:1 on white,
+ * AA at any size); the "Out of date" and "Updating…" text carry the meaning.
+ */
+.card:not([data-freshness="current"]) .price,
+.stats[data-stale="true"] .statValue {
+  color: var(--color-text-muted);
 }
 
 .price,
-.meta,
-.stats {
-  transition: opacity 120ms ease-out;
+.statValue {
+  transition: color 120ms ease-out;
+}
+
+.errorRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin-top: var(--space-4);
 }
 
 .error {
-  margin: var(--space-4) 0 0;
+  margin: 0;
   color: var(--color-error);
   font-size: 0.875rem;
+}
+
+.retry {
+  padding: 2px var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-accent);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.retry:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent-hover);
 }
 
 .stats {

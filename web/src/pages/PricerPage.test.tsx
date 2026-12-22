@@ -24,16 +24,35 @@ async function settle() {
   await act(() => new Promise((resolve) => setTimeout(resolve, 450)));
 }
 
-function recordResearchCalls(response: () => Promise<Response> | Response) {
+function recordResearchCalls(
+  response: () => Promise<Response> | Response,
+  markets?: Record<string, { spot: number; delayMs: number }>,
+) {
   const symbols: string[] = [];
   server.use(
     http.post(`${API}/market-data/research-term-structure`, async ({ request }) => {
       const body = (await request.json()) as { market: { symbol: string } };
-      symbols.push(body.market.symbol);
-      return response();
+      const symbol = body.market.symbol;
+      symbols.push(symbol);
+      const market = markets?.[symbol];
+      if (!market) return response();
+      await delay(market.delayMs);
+      return HttpResponse.json({
+        status: "success",
+        market_term_structure: liveMarket(symbol, market.spot),
+      });
     }),
   );
   return symbols;
+}
+
+function liveMarket(symbol: string, spot: number) {
+  return { ...SAVED_MARKET, symbol, underlier_type: "equity", spot };
+}
+
+/** Builds a live market per symbol, after that symbol's delay in ms. */
+function serveLiveMarkets(markets: Record<string, { spot: number; delayMs: number }>) {
+  return recordResearchCalls(() => HttpResponse.json({}, { status: 500 }), markets);
 }
 
 describe("PricerPage", () => {
@@ -108,11 +127,7 @@ describe("PricerPage", () => {
   });
 
   it("builds a live market when an underlier is picked", async () => {
-    const nvda = { ...SAVED_MARKET, symbol: "NVDA", underlier_type: "equity", spot: 180 };
-    const research = recordResearchCalls(async () => {
-      await delay(50);
-      return HttpResponse.json({ status: "success", market_term_structure: nvda });
-    });
+    const research = serveLiveMarkets({ NVDA: { spot: 180, delayMs: 50 } });
     const calls = mockPricingApi();
     renderPage();
     await screen.findByText("0.9820");
@@ -184,5 +199,147 @@ describe("PricerPage", () => {
     await userEvent.type(reference, "700");
     await waitFor(() => expect(calls.price.at(-1)!.contract.reference_level).toBe(700));
     await settle();
+  });
+
+  it("clears a closed seasoned reference level when the market changes", async () => {
+    serveLiveMarkets({ NVDA: { spot: 180, delayMs: 20 } });
+    const calls = mockPricingApi();
+    renderPage();
+    await screen.findByText("0.9820");
+
+    const summary = screen.getByText("Seasoned trade");
+    await userEvent.click(summary);
+    expect(screen.getByRole("textbox", { name: /Reference level/ })).toHaveValue("731.55");
+    await userEvent.click(summary);
+
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Underlier" }), "NVDA");
+    await screen.findByText(/^NVDA · live market built/);
+    await userEvent.click(summary);
+    expect(screen.getByRole("textbox", { name: /Reference level/ })).toHaveValue("180.00");
+    await waitFor(() => expect(calls.price.at(-1)!.contract.reference_level).toBe(180));
+    await settle();
+  });
+
+  it("never pairs an open seasoned reference level with a new market", async () => {
+    serveLiveMarkets({ NVDA: { spot: 180, delayMs: 20 } });
+    const calls = mockPricingApi();
+    renderPage();
+    await screen.findByText("0.9820");
+    await userEvent.click(screen.getByText("Seasoned trade"));
+    await settle();
+
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Underlier" }), "NVDA");
+    await screen.findByText(/^NVDA · live market built/);
+    expect(screen.getByRole("textbox", { name: /Reference level/ })).toHaveValue("180.00");
+    await settle();
+
+    const nvda = calls.price.filter((body) => body.market.symbol === "NVDA");
+    expect(nvda).toHaveLength(1);
+    expect(nvda[0]!.contract.reference_level).toBe(180);
+  });
+
+  it("applies only the latest pick when an earlier build finishes later", async () => {
+    const research = serveLiveMarkets({
+      NVDA: { spot: 180, delayMs: 300 },
+      QQQ: { spot: 610, delayMs: 20 },
+    });
+    const calls = mockPricingApi();
+    renderPage();
+    await screen.findByText("0.9820");
+
+    const select = screen.getByRole("combobox", { name: "Underlier" });
+    await userEvent.selectOptions(select, "NVDA");
+    await screen.findByText("Building today's market for NVDA…");
+    await userEvent.selectOptions(select, "QQQ");
+
+    expect(await screen.findByText(/^QQQ · live market built/)).toBeInTheDocument();
+    await settle();
+    expect(screen.getByText(/^QQQ · live market built/)).toBeInTheDocument();
+    expect(select).toHaveValue("QQQ");
+    expect(research).toEqual(["NVDA", "QQQ"]);
+    expect(calls.price.map((body) => body.market.symbol)).toEqual(["SPY", "QQQ"]);
+  });
+
+  it("builds again when a failed underlier is picked again", async () => {
+    const research = recordResearchCalls(() => new HttpResponse(null, { status: 503 }));
+    mockPricingApi();
+    renderPage();
+    await screen.findByText("0.9820");
+
+    const select = screen.getByRole("combobox", { name: "Underlier" });
+    await userEvent.selectOptions(select, "NVDA");
+    await screen.findByRole("alert");
+    expect(select).toHaveValue("SPY");
+
+    await userEvent.selectOptions(select, "NVDA");
+    await waitFor(() => expect(research).toEqual(["NVDA", "NVDA"]));
+    expect(await screen.findByRole("alert")).toHaveTextContent(BUSY);
+    await waitFor(() => expect(select).toHaveValue("SPY"));
+  });
+
+  it("clears out of date when the terms return to the priced note", async () => {
+    const calls = mockPricingApi();
+    renderPage();
+    await screen.findByText("0.9820");
+
+    const knockIn = screen.getByRole("textbox", { name: /Knock-in level/ });
+    await userEvent.clear(knockIn);
+    expect(screen.getByText("Out of date")).toBeInTheDocument();
+
+    await userEvent.type(knockIn, "70");
+    await waitFor(() => expect(screen.queryByText("Updating…")).not.toBeInTheDocument());
+    expect(screen.queryByText("Out of date")).not.toBeInTheDocument();
+    await settle();
+    expect(calls.price).toHaveLength(1);
+  });
+
+  it("retries a busy price on request", async () => {
+    const calls = mockPricingApi();
+    server.use(
+      http.post(`${API}/phoenix/price`, () => new HttpResponse(null, { status: 503 }), {
+        once: true,
+      }),
+    );
+    renderPage();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(BUSY);
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(await screen.findByText("0.9820")).toBeInTheDocument();
+    expect(calls.price).toHaveLength(1);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("shows a retry of already priced terms as updating, not failed", async () => {
+    const calls = mockPricingApi();
+    let busy = false;
+    // Answers 503 while busy; otherwise waits, then falls through to the recording handler.
+    server.use(
+      http.post(`${API}/phoenix/price`, async () => {
+        if (busy) return new HttpResponse(null, { status: 503 });
+        await delay(100);
+      }),
+    );
+    renderPage();
+    await screen.findByText("0.9820");
+
+    const coupon = screen.getByRole("textbox", { name: /Coupon rate/ });
+    await userEvent.clear(coupon);
+    await userEvent.type(coupon, "3");
+    await waitFor(() => expect(calls.price).toHaveLength(2));
+    await waitFor(() => expect(screen.queryByText("Updating…")).not.toBeInTheDocument());
+
+    // Back to the first terms: their cached price is refetched, and that fails.
+    busy = true;
+    await userEvent.clear(coupon);
+    await userEvent.type(coupon, "2");
+    expect(await screen.findByRole("alert")).toHaveTextContent(BUSY);
+
+    busy = false;
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByText("Updating…")).toBeInTheDocument();
+    await waitFor(() => expect(calls.price).toHaveLength(3));
+    await waitFor(() => expect(screen.queryByText("Updating…")).not.toBeInTheDocument());
   });
 });
