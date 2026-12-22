@@ -166,7 +166,14 @@ The surrogate is therefore **not** a like-for-like replacement for what producti
 
 The surrogate's p50 times are 2.16 / 1.90 ms (pure Python), 0.23 / 0.20 ms (native single row) and 0.20 / 0.17 ms (native batch per case), for Phoenix and the reverse convertible respectively.
 
-Because the pseudo-random crossover lies below 1,000 paths, these speedups are upper bounds for that estimator. At 500 paths, where the surrogate is still more accurate, Monte Carlo takes 4.3 / 4.2 ms. That puts the serving-path speedup against pseudo-random Monte Carlo at **2.0–3.6× for Phoenix and 2.2–4.0× for the reverse convertible**.
+Because the pseudo-random crossover lies below 1,000 paths, these speedups are upper bounds for that estimator. At 500 paths, where the surrogate is still more accurate, Monte Carlo takes 4.3 / 4.2 ms. Pseudo-random Monte Carlo between 500 and 1,000 paths is also the cheapest Monte Carlo of equal accuracy, because quasi-MC costs more at this accuracy (see below). Against it, the speedups are:
+
+| Product | Pure Python, current serving path | Native, single row | Native, batch |
+|---|---:|---:|---:|
+| Phoenix | **2.0–3.6×** | **19–34×** | **22–40×** |
+| Reverse convertible | **2.2–4.0×** | **21–38×** | **25–46×** |
+
+The higher quasi-MC speedups in the first table come from quasi-MC's fixed cost, not from the surrogate.
 
 ### What explains the numbers
 
@@ -196,7 +203,7 @@ Because the pseudo-random crossover lies below 1,000 paths, these speedups are u
 **The surrogate matches Monte Carlo, but only cheap Monte Carlo.** Its accuracy equals about 500–1,000 pseudo-random paths or 128–256 Sobol paths. That is less accurate than production's 2,000-path default.
 
 - **On today's serving path,** the surrogate is about 2–4.5× faster than Monte Carlo of the same accuracy. That is too little to justify replacing a 15 ms Monte Carlo call that also reports its own error bar.
-- **With a compiled predictor,** the speedup is about 35–50×. That would make the surrogate useful where many indicative prices are needed and an error of about 0.005 is acceptable, for example scenario grids or screening.
+- **With a compiled predictor,** the speedup is about 20–40× against the cheapest Monte Carlo of equal accuracy. That would make the surrogate useful where many indicative prices are needed and an error of about 0.005 is acceptable, for example scenario grids or screening.
 - **To match production's default as well,** the surrogate needs roughly half its current error. The diagnosis measured error falling about 36–40% for 8× more training cases, roughly cases^−0.2. Extrapolating that rate, which was not measured this far out, halving the error would take about 20× more training cases.
 
 Neither step is taken here. Both would need their own pre-registered study.

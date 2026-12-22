@@ -1,20 +1,106 @@
 # ML Pricer
 
-Reference pricing and ML research for path-dependent structured products.
+Monte Carlo pricing for path-dependent structured notes, and a study of whether
+machine learning can match it.
 
 [![CI](https://github.com/aish21/ml-pricer/actions/workflows/ci.yml/badge.svg)](https://github.com/aish21/ml-pricer/actions/workflows/ci.yml)
 [![Production smoke](https://github.com/aish21/ml-pricer/actions/workflows/production-smoke.yml/badge.svg)](https://github.com/aish21/ml-pricer/actions/workflows/production-smoke.yml)
 
-ML Pricer is a side project for building, pricing, and explaining structured
-notes. Monte Carlo remains the reference engine. Machine-learning models run
-alongside it in shadow mode so their accuracy and speed can be measured without
-silently replacing the reference price.
+ML Pricer prices Phoenix autocallables and barrier reverse convertibles with a
+deterministic Monte Carlo engine, served through a FastAPI backend and a
+Streamlit workspace. Alongside the engine runs a research programme that asks
+one question:
+
+**Can a machine-learning model price these notes as accurately as Monte Carlo,
+and is it worth using?**
 
 - [Open the web app](https://aish-ml-pricer-frontend.up.railway.app)
 - [Check the API](https://aish-ml-pricer-backend.up.railway.app/health/ready)
 
 This is research software, not a trading system, financial advice, or a source
 of executable market quotes.
+
+## The answer
+
+**Partly.** A gradient-boosted tree model (LightGBM) trained on Monte Carlo
+prices passes its accuracy gates on a sealed audit, with an average error of
+about 0.6% of notional. That accuracy is worth only about 500–1,000 Monte Carlo
+paths, though, and the app's default 2,000-path price is significantly more
+accurate.
+
+![Error against time per price for the surrogate and two Monte Carlo estimators](docs/figures/surrogate-vs-monte-carlo.svg)
+
+*Average absolute error against time per price, measured on 1,000 fresh cases
+per product against 65,536-path reference prices. Lower and further left is
+better. Monte Carlo moves down its line as it spends more paths; the surrogate's
+accuracy is fixed by its training, and only its speed depends on how it is
+served.*
+
+| | Phoenix | Reverse convertible |
+|---|---|---|
+| Surrogate error, MAE (95% CI) | 0.0059 (0.0056–0.0063) | 0.0053 (0.0050–0.0056) |
+| Monte Carlo of equal accuracy | 500–1,000 random paths, or 256 Sobol paths | 500–1,000 random paths, or 128 Sobol paths |
+| Monte Carlo at the production default of 2,000 paths | 0.0037 | 0.0031 |
+| Speedup over the cheapest Monte Carlo of equal accuracy, pure-Python serving (as deployed) | 2.0–3.6× | 2.2–4.0× |
+| The same, with LightGBM's compiled predictor | 19–34× | 21–38× |
+
+Prices are per unit notional, so an error of 0.0059 is 0.59% of notional. The
+speedups are ranges because the surrogate's accuracy falls between Monte Carlo
+at 500 and at 1,000 paths.
+
+What this means:
+
+- **As a replacement for the production price, the surrogate is not worth it.**
+  It is less accurate than the 2,000-path default, and only a few times faster
+  than Monte Carlo of the same accuracy. Monte Carlo also reports its own
+  error bar; the surrogate does not.
+- **Served through a compiled predictor, it is about 20–40× faster.** That
+  makes it useful where many approximate prices are needed, such as scenario
+  grids or screening.
+- **Matching the 2,000-path default would need about half the error.**
+  Extrapolating the measured learning curve suggests about 20× more training
+  data. That has not been tested.
+
+## How the answer was reached
+
+| Study | Question | Finding |
+|---|---|---|
+| [Phase 1](docs/expanded-surrogate-phase1-v1.md) | Does a cleaner Monte Carlo teacher help? | Labels on the production time grid with scrambled Sobol paths cut error by 3–6%. Weighting labels by their uncertainty made error 49–59% worse, so it was dropped. |
+| [Phase 2](docs/expanded-surrogate-phase2-v1.md) | Do quarter-by-quarter term-structure features help on a wider range of markets? | They cut validation error by 8–14%, but error in the rare rate-tail, low-volatility regime stayed up to 3× the core error, and neither product was promoted. |
+| [Error diagnosis](docs/surrogate-error-diagnosis-v1.md) | Why do the shadow models sit at the edge of the 0.015 MAE gate? | Too little data, not a limit of the method. Error fell as cases^−0.43 with no plateau by 32,000 cases. At a fixed Monte Carlo budget, many cheap labels (128 paths each) beat a few precise ones (1,024). |
+| [Phase 3](docs/expanded-surrogate-phase3-v1.md) | Does a model trained that way pass a fresh sealed audit? | Yes, for both products: audit MAE 0.0061 and 0.0055, 54–59% below Phase 2, with every upper bound under half its gate. |
+| [Cost study](docs/surrogate-vs-monte-carlo-v1.md) | At equal accuracy, how much faster is the surrogate than Monte Carlo? | The results above. |
+
+### How the research stays honest
+
+- **Designs come before results.** Each study's hypotheses, decision rules and
+  expectations were committed before it ran. Wrong expectations are reported as
+  wrong: the cost study expected a 100× batch speedup and measured 40–52×.
+- **Sealed audits are single-use.** `final/research_candidates/audit_ledger.jsonl`
+  records which candidate opened each audit set, and the code refuses a
+  different candidate on an audit set that has already been opened.
+- **Gates use the upper bound of a 95% bootstrap interval**, not the point
+  estimate.
+- **Comparisons are paired.** Competing estimators price the same cases, and
+  each difference carries its own confidence interval.
+- **Models are pinned by checksum.** The cost study refuses to time a model
+  whose trees differ from the audited ones.
+- **Every study writes a machine-readable report** to
+  `final/research_candidates/`.
+
+### Reproduce the studies
+
+```powershell
+python -m src.final.expanded_surrogate_phase1
+python -m src.final.expanded_surrogate_phase2
+python -m src.final.surrogate_error_diagnosis
+python -m src.final.expanded_surrogate_phase3   # trains the models the cost study uses
+python -m src.final.surrogate_vs_monte_carlo
+python -m src.final.surrogate_vs_monte_carlo_chart
+```
+
+Each study takes about 10–30 minutes on a 12-thread desktop. Labels are cached under
+`data/`, which is gitignored.
 
 ## Products
 
@@ -126,90 +212,37 @@ python -m uvicorn app.backend:app --reload --host 127.0.0.1 --port 8000
 streamlit run app/frontend.py
 ```
 
-## ML research
+## Shadow models in production
 
-The deployed Phoenix surrogate was selected on development data, evaluated once
-on a sealed audit set, exported as a pure-NumPy artifact, and approved only for
-shadow comparison.
+The deployed app can run surrogates in shadow mode: they price alongside Monte
+Carlo and their error and latency are recorded, but they never change the
+served price. Kill switches and sample rates default to off,
+`runtime_approved` is false, and promotion is a separate human decision.
 
-The Phoenix v3 and barrier reverse-convertible experiments use separate
-development, validation, and sealed audit datasets. Their v2 candidates passed
-the unchanged accuracy, uncertainty, and latency gates after training was
-focused around payoff boundaries. The winners are now packaged for controlled
-shadow collection, but both kill switches and sample rates default to off.
-`runtime_approved` remains false, and neither model can alter a live price.
+- **Phoenix v1.** The price-first surrogate was selected on development data,
+  evaluated once on a sealed audit set, and exported as a pure-NumPy artifact.
+- **Phoenix v3 and the reverse convertible.** The pinned packages are the
+  candidates from the earlier v2 experiment, which labelled flat markets on a
+  coarse 64-step grid. Re-audited on the production teacher, they
+  score an MAE of 0.0147 with intervals that cross the gates. The Phase 3
+  models above would replace them only after integration work: runtime curve
+  features, plus latency and memory measured on the production host.
 
-Those v2 audits labelled flat markets on a 64-step grid. Re-auditing the pinned
-artifacts on fresh piecewise-curve cases labelled by the production teacher
-(252 steps, exact event dates) gives an MAE of 0.0147 for both products, close
-to the original 0.0141 and 0.0133. The 95% intervals, however, cross the 0.015
-MAE and 0.040 P95 thresholds, and Phoenix's P95 point estimate is 0.041. The
-runtime tree walker takes about 2 ms per estimate. The artifacts stay
-shadow-only; the report is `final/research_candidates/expanded_shadow_reaudit.json`
-and is reproduced with:
+Re-audit and package the pinned artifacts, and run the daily out-of-time
+evidence campaign, with:
 
 ```powershell
 python -m src.final.expanded_shadow_reaudit
-```
-
-Every sealed audit is single-use. `final/research_candidates/audit_ledger.jsonl`
-records which candidate opened each audit set; Phase 2, the price-first audit
-and the re-audit refuse a different candidate on an audit set that has already
-been opened. Gates compare the upper bound of a bootstrap interval, not the
-point estimate, with each threshold.
-
-Run the expanded-product experiment with:
-
-```powershell
-python -m src.final.expanded_surrogate_experiment
-```
-
-The latest machine-readable decisions live under
-`final/research_candidates/`.
-
-The next training study fixes the Monte Carlo teacher before changing the
-learner: it uses the production time grid, piecewise markets, independently
-scrambled Sobol labels, and measured label uncertainty. It retrains the same
-LightGBM baseline with and without uncertainty weights, without touching
-runtime artifacts:
-
-```powershell
-python -m src.final.expanded_surrogate_phase1
-```
-
-The design and the ML and pricing ideas behind it are in
-[Expanded surrogate training Phase 1](docs/expanded-surrogate-phase1-v1.md).
-
-Phase 2 keeps that pricing teacher fixed, widens the research-market domain,
-and compares the old flat market summary with quarter-by-quarter curve
-features:
-
-```powershell
-python -m src.final.expanded_surrogate_phase2
-```
-
-See [Expanded surrogate training Phase 2](docs/expanded-surrogate-phase2-v1.md)
-for the controlled feature ablation and domain-shift lesson.
-
-Package the pinned winners after reproducing the experiment with:
-
-```powershell
 python -m src.final.expanded_shadow_artifact
-```
-
-Preview or run the daily out-of-time evidence campaign with:
-
-```powershell
 python -m app.jobs.expanded_shadow_campaign --plan-only
 python -m app.jobs.expanded_shadow_campaign
 ```
 
-It freezes research-market snapshots for a fixed 12-underlier universe and
-records 4,096-path reference comparisons separately from interactive traffic.
-Rerunning the same campaign does not double-count evidence.
-
-The rollout flags, evidence gates, API endpoints, and replay workflow are in
-[Expanded shadow rollout](docs/expanded-shadow-rollout-v1.md).
+The campaign freezes research-market snapshots for a fixed 12-underlier
+universe and records 4,096-path reference comparisons separately from
+interactive traffic. Rerunning the same campaign does not double-count
+evidence. The rollout flags, evidence gates, API endpoints, and replay workflow
+are in [Expanded shadow rollout](docs/expanded-shadow-rollout-v1.md).
 
 ## Operations and deployment
 
@@ -269,7 +302,9 @@ src/final/
   phoenix_contract.py         Versioned active Phoenix contracts
   barrier_reverse_convertible.py
   reference_pricer.py         Monte Carlo reference engines
-  expanded_surrogate_experiment.py
+  expanded_surrogate_phase*.py  Training studies, Phases 1–3
+  surrogate_error_diagnosis.py  Why the shadow models missed their gates
+  surrogate_vs_monte_carlo*.py  Accuracy-versus-cost study and its chart
   expanded_shadow_artifact.py Packages a research candidate as a shadow artifact
   expanded_shadow_runtime.py  Verifies and evaluates pinned shadow artifacts
   expanded_shadow_reaudit.py  Re-audits pinned artifacts on the production teacher
@@ -278,8 +313,9 @@ src/final/
   surrogate_*                 Training, audit, replay, and artifact tooling
 
 docs/                         Contract and research specifications
+docs/figures/                 Figures generated from research reports
 requirements/                 Hash-checked lockfiles for the container images
-final/research_candidates/    Non-runtime experiment decisions
+final/research_candidates/    Non-runtime experiment decisions and reports
 final/shadow_artifacts/       Pinned safe tree exports for shadow inference
 unittests/                    Unit and integration tests
 ```
@@ -293,6 +329,9 @@ Key specifications:
 - [Expanded surrogate experiment](docs/expanded-surrogate-experiment-v2.md)
 - [Expanded surrogate training Phase 1](docs/expanded-surrogate-phase1-v1.md)
 - [Expanded surrogate training Phase 2](docs/expanded-surrogate-phase2-v1.md)
+- [Surrogate error diagnosis](docs/surrogate-error-diagnosis-v1.md)
+- [Expanded surrogate training Phase 3](docs/expanded-surrogate-phase3-v1.md)
+- [Surrogate versus Monte Carlo](docs/surrogate-vs-monte-carlo-v1.md)
 - [Expanded shadow rollout](docs/expanded-shadow-rollout-v1.md)
 - [Quant and Guided workspace](docs/quant-workspace-v1.md)
 
