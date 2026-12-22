@@ -1,0 +1,179 @@
+"""Speed and variance-reduction benchmark for the fast Phoenix engine.
+
+Run from the repository root:
+
+    python benchmarks/fast_engine.py              print the tables
+    python benchmarks/fast_engine.py --check R    exit 1 if fast / reference < R
+
+The gate compares the two engines on the same machine, so the ratio does not
+depend on how fast the machine is. Every timing is the best of five runs after
+one warm-up, and covers the whole pricing call.
+"""
+
+import argparse
+import platform
+import sys
+import time
+from functools import partial
+from pathlib import Path
+from typing import Any, Callable
+
+# Run as a script, Python puts benchmarks/ on the path rather than the root.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import numpy as np
+
+from src.final.fast_engine import price_phoenix_fast
+from src.final.market import EquityMarketSegment
+from src.final.reference_pricer import price_phoenix_reference
+from unittests.helpers import make_contract, make_term_structure
+
+REFERENCE_PATHS = 20_000
+FAST_PATHS = 262_144
+VARIANCE_REDUCTION_PATHS = 200_000
+TARGET_HALF_WIDTH = 0.001
+REPEATS = 5
+SEED = 42
+
+NOTES = {
+    "default, vol 0.20": (make_contract(), make_term_structure()),
+    "vol 0.35": (
+        make_contract(),
+        make_term_structure(
+            [
+                EquityMarketSegment(
+                    end_time_years=1.0,
+                    risk_free_rate=0.03,
+                    dividend_yield=0.0,
+                    volatility=0.35,
+                )
+            ]
+        ),
+    ),
+}
+
+VARIANCE_REDUCTIONS = {
+    "plain": {"antithetic": False, "control_variate": False},
+    "antithetic only": {"antithetic": True, "control_variate": False},
+    "control variate only": {"antithetic": False, "control_variate": True},
+    "both": {"antithetic": True, "control_variate": True},
+}
+
+
+def best_time(run: Callable[[], dict[str, Any]]) -> tuple[float, dict[str, Any]]:
+    """Seconds for the fastest of ``REPEATS`` runs after one warm-up."""
+    result = run()
+    timings = []
+    for _ in range(REPEATS):
+        started = time.perf_counter()
+        result = run()
+        timings.append(time.perf_counter() - started)
+    return min(timings), result
+
+
+def fast_run(contract, market, n_paths: int, **flags) -> Callable[[], dict]:
+    """A fixed run of ``n_paths`` paths: no target and no deadline."""
+    return partial(
+        price_phoenix_fast,
+        contract,
+        market,
+        seed=SEED,
+        half_width=None,
+        deadline_ms=None,
+        max_paths=n_paths,
+        **flags,
+    )
+
+
+def throughput_ratios() -> list[float]:
+    """Print paths per second for both engines and return fast / reference."""
+    print("## Throughput\n")
+    print(
+        f"Reference: {REFERENCE_PATHS:,} paths. Fast: {FAST_PATHS:,} paths, "
+        "antithetic and control variate on.\n"
+    )
+    print("| Note | Reference paths/s | Fast paths/s | Fast / reference |")
+    print("|---|---:|---:|---:|")
+    ratios = []
+    for name, (contract, market) in NOTES.items():
+        reference_seconds, _ = best_time(
+            partial(price_phoenix_reference, contract, market, REFERENCE_PATHS, SEED)
+        )
+        fast_seconds, result = best_time(fast_run(contract, market, FAST_PATHS))
+        assert result["n_paths"] == FAST_PATHS
+        reference_rate = REFERENCE_PATHS / reference_seconds
+        fast_rate = FAST_PATHS / fast_seconds
+        ratios.append(fast_rate / reference_rate)
+        print(
+            f"| {name} | {reference_rate:,.0f} | {fast_rate:,.0f} "
+            f"| {ratios[-1]:.2f} |"
+        )
+    print()
+    return ratios
+
+
+def variance_reduction_tables() -> None:
+    """Print the paths and time each variance reduction needs for the target."""
+    print("## Variance reduction\n")
+    print(
+        f"Fixed {VARIANCE_REDUCTION_PATHS:,}-path runs. Paths needed for "
+        f"+/-{TARGET_HALF_WIDTH} = n_paths * (achieved half-width / "
+        f"{TARGET_HALF_WIDTH})^2; time to target = paths needed * time per path.\n"
+    )
+    for name, (contract, market) in NOTES.items():
+        print(f"### {name}\n")
+        print(
+            "| Reduction | Price | Half-width | Paths needed | Time per path (us) "
+            "| Time to target (ms) | Time cut vs plain |"
+        )
+        print("|---|---:|---:|---:|---:|---:|---:|")
+        plain_ms = None
+        for label, flags in VARIANCE_REDUCTIONS.items():
+            seconds, result = best_time(
+                fast_run(contract, market, VARIANCE_REDUCTION_PATHS, **flags)
+            )
+            per_path = seconds / result["n_paths"]
+            paths_needed = (
+                result["n_paths"]
+                * (result["achieved_half_width"] / TARGET_HALF_WIDTH) ** 2
+            )
+            target_ms = paths_needed * per_path * 1000.0
+            if plain_ms is None:
+                plain_ms = target_ms
+            print(
+                f"| {label} | {result['price']:.5f} "
+                f"| {result['achieved_half_width']:.6f} | {paths_needed:,.0f} "
+                f"| {per_path * 1e6:.3f} | {target_ms:.1f} "
+                f"| {1 - target_ms / plain_ms:.1%} |"
+            )
+        print()
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument(
+        "--check",
+        type=float,
+        metavar="RATIO",
+        help="only measure throughput; exit 1 if a note's ratio is below RATIO",
+    )
+    args = parser.parse_args()
+
+    print(
+        f"Python {platform.python_version()}, numpy {np.__version__}, "
+        f"{platform.platform()}, {platform.processor()}\n"
+    )
+    ratios = throughput_ratios()
+    if args.check is not None:
+        lowest = min(ratios)
+        if lowest < args.check:
+            print(f"FAIL: lowest ratio {lowest:.2f} is below {args.check}")
+            return 1
+        print(f"OK: lowest ratio {lowest:.2f} is at least {args.check}")
+        return 0
+    variance_reduction_tables()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
