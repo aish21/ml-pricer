@@ -11,6 +11,7 @@ one warm-up, and covers the whole pricing call.
 """
 
 import argparse
+import math
 import platform
 import sys
 import time
@@ -23,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import numpy as np
 
-from src.final.fast_engine import price_phoenix_fast
+from src.final.fast_engine import CONFIDENCE_Z, price_phoenix_fast
 from src.final.market import EquityMarketSegment
 from src.final.reference_pricer import price_phoenix_reference
 from unittests.helpers import make_contract, make_term_structure
@@ -34,6 +35,9 @@ VARIANCE_REDUCTION_PATHS = 200_000
 TARGET_HALF_WIDTH = 0.001
 REPEATS = 5
 SEED = 42
+# The pilot that sizes the reference run uses its own seed, so the timed run
+# does not reuse the draws it was sized on.
+PILOT_SEED = SEED + 1
 
 NOTES = {
     "default, vol 0.20": (make_contract(), make_term_structure()),
@@ -149,6 +153,55 @@ def variance_reduction_tables() -> None:
         print()
 
 
+def end_to_end_table() -> None:
+    """Print the time each engine takes to price to the target half-width.
+
+    The fast engine runs adaptively and finds its own path count. The
+    reference engine is given, up front, the count its payoff standard
+    deviation implies, which favours the reference.
+    """
+    print("## End to end\n")
+    print(
+        f"Fast: adaptive run to +/-{TARGET_HALF_WIDTH}, no deadline. Reference: "
+        f"the path count a {REFERENCE_PATHS:,}-path pilot (seed {PILOT_SEED}) "
+        f"implies for +/-{TARGET_HALF_WIDTH}, given up front.\n"
+    )
+    print(
+        "| Note | Reference paths | Reference half-width | Reference (ms) "
+        "| Fast paths | Fast batches | Fast half-width | Fast (ms) "
+        "| Reference / fast |"
+    )
+    print("|---|---:|---:|---:|---:|---:|---:|---:|---:|")
+    for name, (contract, market) in NOTES.items():
+        pilot = price_phoenix_reference(contract, market, REFERENCE_PATHS, PILOT_SEED)
+        payoff_std = pilot["standard_error"] * math.sqrt(REFERENCE_PATHS)
+        reference_paths = math.ceil(
+            (CONFIDENCE_Z * payoff_std / TARGET_HALF_WIDTH) ** 2
+        )
+        reference_seconds, reference = best_time(
+            partial(price_phoenix_reference, contract, market, reference_paths, SEED)
+        )
+        fast_seconds, fast = best_time(
+            partial(
+                price_phoenix_fast,
+                contract,
+                market,
+                seed=SEED,
+                half_width=TARGET_HALF_WIDTH,
+                deadline_ms=None,
+            )
+        )
+        reference_half_width = CONFIDENCE_Z * reference["standard_error"]
+        print(
+            f"| {name} | {reference_paths:,} | {reference_half_width:.6f} "
+            f"| {reference_seconds * 1000.0:.1f} | {fast['n_paths']:,} "
+            f"| {fast['batches']} | {fast['achieved_half_width']:.6f} "
+            f"| {fast_seconds * 1000.0:.1f} "
+            f"| {reference_seconds / fast_seconds:.2f} |"
+        )
+    print()
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(
@@ -172,6 +225,7 @@ def main() -> int:
         print(f"OK: lowest ratio {lowest:.2f} is at least {args.check}")
         return 0
     variance_reduction_tables()
+    end_to_end_table()
     return 0
 
 
