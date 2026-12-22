@@ -63,7 +63,6 @@ docker compose down
 
 - "docker: command not found" — install Docker Desktop / ensure `docker` on PATH.
 - Shadow models: the pinned JSON tree artifacts under `final/shadow_artifacts/` are copied into the backend image. No pickled model files are used at runtime.
-- The pre-v1 routes are off by default. Set `LEGACY_ROUTES_ENABLED=true` before `docker compose up` to use them locally.
 - Port conflicts: change mappings in `docker-compose.yml`.
 
 If the containers fail to start, paste the logs from `docker compose logs backend` and `docker compose logs frontend` here and I'll help debug.

@@ -1,7 +1,6 @@
-# Research Market Data
+# Market quotes
 
-ML Pricer 0.6 uses yfinance for credential-free research and hobby market
-data. The adapter remains behind `LiveMarketDataService`; payoff and Monte Carlo
+ML Pricer uses yfinance for credential-free research market data. The adapter remains behind `LiveMarketDataService`; payoff and Monte Carlo
 modules never import yfinance or call Yahoo Finance directly.
 
 No account, API key, `.env` file, or provider selection is required. Installing
@@ -33,85 +32,26 @@ The normalized quote contains:
 Yahoo symbol syntax identifies the listing. Examples include `AAPL`, `SPY`, and
 `^SPX`; there is no separate exchange parameter.
 
-The Phoenix market-pricing route accepts equity, ETF, and equity-index
-underliers because those match the current equity-style GBM model. yfinance can
+The pricer accepts equity, ETF, and equity-index underliers because those
+match the equity-style GBM model. yfinance can
 retrieve other symbol classes, but FX, rates, commodities, futures, and crypto
 must not be pushed through this model without their own carry, calendar, quote,
 and model conventions.
 
-## Honest model scope
+## How the quote is used
 
-yfinance supplies the price, bar time, currency, exchange, and available type
-metadata. The `/price/market` request still supplies:
-
-- flat discount rate;
-- flat dividend yield; and
-- constant volatility.
-
-The response records field-level provenance under `market_data.input_sources`.
-This is therefore research pricing from a recent market bar, not a calibrated
-live market. The Phase 6
-[`equity-research-market-v1`](equity-research-market-v1.md) builder is a separate
-composition layer: it combines the normalized quote with an official Treasury
-par-yield proxy, trailing equity/ETF cash distributions, and near-ATM yfinance
-option volatility estimates. It remains research-only and does not claim to be
-an OIS curve, forward dividend forecast, or full volatility surface.
-
-## Endpoints
-
-Provider status:
+The quote supplies spot, bar time, currency, exchange and type metadata. It is
+one input to the
+[research market builder](equity-research-market-v1.md), which adds a Treasury
+par-yield proxy, trailing cash distributions and near-ATM option volatility,
+and returns an immutable term structure:
 
 ```text
-GET /api/v1/market-data/status
+POST /api/v2/market-data/research-term-structure
 ```
 
-Fetch a normalized latest bar:
-
-```text
-GET /api/v1/market-data/quote?symbol=SPY
-```
-
-Price Phoenix from a server-fetched market bar:
-
-```text
-POST /api/v1/products/phoenix/price/market
-```
-
-Build or price with the Phase 6 research term structure:
-
-```text
-POST /api/v1/market-data/research-term-structure
-POST /api/v1/products/phoenix/price/research-market
-```
-
-Phase 7 can freeze the calibrated structure for paired scenarios and
-finite-difference risk through the Phoenix `scenario/research-market` and
-`risk/research-market` endpoints. See
-[`equity-risk-analytics-v1`](equity-risk-analytics-v1.md).
-
-Example body:
-
-```json
-{
-  "market": {
-    "symbol": "SPY",
-    "underlier_type": "etf",
-    "risk_free_rate": 0.04,
-    "dividend_yield": 0.012,
-    "volatility": 0.2,
-    "day_count": "ACT/365F"
-  },
-  "terms": {
-    "maturity_years": 1.0,
-    "autocall_barrier_frac": 1.05,
-    "coupon_barrier_frac": 1.0,
-    "coupon_rate": 0.02,
-    "knock_in_frac": 0.7,
-    "obs_count": 6
-  },
-  "n_paths": 2000
-}
-```
+Provider status is reported under `market_data` in `GET /health/ready`. This is
+research pricing from a recent market bar, not a calibrated live market.
 
 ## Operational behavior
 
@@ -119,14 +59,12 @@ Example body:
 - Rate-limit, missing-symbol, malformed-data, and availability failures use
   sanitized application errors.
 - Quotes are cached per symbol for 60 seconds in a bounded, thread-safe LRU.
-- Future-dated, stale, malformed, non-positive, and type-mismatched bars are
-  rejected before simulation.
+- Future-dated, stale, malformed, and non-positive bars are rejected before
+  simulation.
 - The default maximum age is seven days so the previous regular close remains
   usable over weekends and holidays. Every response exposes the actual age.
 - Provider minor-unit quotes (`GBp`, `ZAc`, and `ILA`) are converted to `GBP`,
   `ZAR`, and `ILS`; the raw unit, raw price, and conversion factor are retained.
-- The manual dated-snapshot endpoint remains available for fully reproducible
-  experiments.
 
 Advanced users can override `MARKET_DATA_REQUEST_TIMEOUT_SECONDS`,
 `MARKET_DATA_CACHE_TTL_SECONDS`, `MARKET_DATA_MAX_QUOTE_AGE_SECONDS`,
