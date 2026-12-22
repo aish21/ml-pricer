@@ -112,9 +112,13 @@ export function useRisk(
   });
 }
 
-/** `symbol` is null while the bundled saved market is selected; nothing is fetched then. */
+/**
+ * `symbol` is null while the bundled saved market is selected; nothing is fetched
+ * and no data is returned. No placeholder: a market switch shows loading, not
+ * the previous symbol's market.
+ */
 export function useResearchMarket(symbol: string | null, type: UnderlierType) {
-  const request = researchMarketRequest(symbol ?? "", type);
+  const request = symbol === null ? null : researchMarketRequest(symbol, type);
   return useQuery({
     queryKey: ["research-market", request],
     queryFn: async ({ signal }) =>
@@ -125,8 +129,7 @@ export function useResearchMarket(symbol: string | null, type: UnderlierType) {
           signal,
         )
       ).market_term_structure,
-    placeholderData: keepPreviousData,
     staleTime: Infinity,
-    enabled: symbol !== null,
+    enabled: request !== null,
   });
 }

@@ -73,6 +73,28 @@ describe("apiPost", () => {
     expect(e.message).toBe("The pricing request failed.");
   });
 
+  it("maps a 200 with a non-JSON body to the generic message", async () => {
+    server.use(
+      http.post("http://api.test/api/v2/x", () =>
+        HttpResponse.text("<html></html>", { headers: { "Content-Type": "text/html" } }),
+      ),
+    );
+    const e = await failure();
+    expect(e).toBeInstanceOf(ApiError);
+    expect(e.message).toBe("The pricing request failed.");
+  });
+
+  it("maps a 422 with an HTML body to the generic message", async () => {
+    server.use(
+      http.post("http://api.test/api/v2/x", () =>
+        HttpResponse.text("<html></html>", { status: 422 }),
+      ),
+    );
+    const e = await failure();
+    expect(e.status).toBe(422);
+    expect(e.message).toBe("The pricing request failed.");
+  });
+
   it("maps a network failure to status 0", async () => {
     server.use(http.post("http://api.test/api/v2/x", () => HttpResponse.error()));
     const e = await failure();

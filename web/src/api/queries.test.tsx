@@ -34,9 +34,11 @@ const market: MarketInput = {
 const contract = buildContract(DEFAULT_NOTE, 100);
 const BUSY = "The pricing service is busy; try again in a moment.";
 
-function wrapper({ children }: { children: ReactNode }) {
+function makeWrapper() {
   const client = createQueryClient();
-  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  return function Wrapper({ children }: { children: ReactNode }) {
+    return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  };
 }
 
 function priceBody(price: number) {
@@ -84,7 +86,7 @@ describe("usePrice", () => {
         return HttpResponse.json(priceBody(98.5));
       }),
     );
-    const { result } = renderHook(() => usePrice(market, contract, 2000), { wrapper });
+    const { result } = renderHook(() => usePrice(market, contract, 2000), { wrapper: makeWrapper() });
     await waitFor(() => expect(result.current.data).toBeDefined());
     expect(result.current.data).toMatchObject({ price: 98.5, latency_ms: 12 });
     expect(sent).toEqual(priceRequest(market, contract, 2000));
@@ -107,7 +109,7 @@ describe("usePrice", () => {
     );
     const { result, rerender } = renderHook(
       ({ paths }) => usePrice(market, contract, paths),
-      { wrapper, initialProps: { paths: 1000 } },
+      { wrapper: makeWrapper(), initialProps: { paths: 1000 } },
     );
     // Let the slow first request leave before the inputs change.
     await new Promise((r) => setTimeout(r, 50));
@@ -130,7 +132,7 @@ describe("usePrice", () => {
     );
     const { result, rerender } = renderHook(
       ({ paths }) => usePrice(market, contract, paths),
-      { wrapper, initialProps: { paths: 1000 } },
+      { wrapper: makeWrapper(), initialProps: { paths: 1000 } },
     );
     await waitFor(() => expect(result.current.data?.price).toBe(1));
     rerender({ paths: 2000 });
@@ -142,7 +144,7 @@ describe("usePrice", () => {
 
 describe("usePrice errors", () => {
   function renderPrice() {
-    return renderHook(() => usePrice(market, contract, 2000), { wrapper });
+    return renderHook(() => usePrice(market, contract, 2000), { wrapper: makeWrapper() });
   }
 
   it("surfaces the 422 body message", async () => {
@@ -167,10 +169,7 @@ describe("usePrice errors", () => {
     expect(result.current.error?.message).toBe("Field required");
   });
 
-  it.each([
-    [429, 1],
-    [503, 2],
-  ])("shows the busy message for %i after %i call(s)", async (status, expectedCalls) => {
+  it.each([429, 503])("shows the busy message for %i without retrying", async (status) => {
     let calls = 0;
     server.use(
       http.post("http://api.test/api/v2/phoenix/price", () => {
@@ -181,7 +180,7 @@ describe("usePrice errors", () => {
     const { result } = renderPrice();
     await waitFor(() => expect(result.current.isError).toBe(true), { timeout: 4000 });
     expect(result.current.error?.message).toBe(BUSY);
-    expect(calls).toBe(expectedCalls);
+    expect(calls).toBe(1);
   });
 
   it("reports a network failure", async () => {
@@ -194,11 +193,13 @@ describe("usePrice errors", () => {
     });
   });
 
-  it("reports a 500 generically", async () => {
+  it("retries a 500 once, then reports it generically", async () => {
+    let calls = 0;
     server.use(
-      http.post("http://api.test/api/v2/phoenix/price", () =>
-        HttpResponse.json({ status: "error", message: "boom" }, { status: 500 }),
-      ),
+      http.post("http://api.test/api/v2/phoenix/price", () => {
+        calls += 1;
+        return HttpResponse.json({ status: "error", message: "boom" }, { status: 500 });
+      }),
     );
     const { result } = renderPrice();
     await waitFor(() => expect(result.current.isError).toBe(true), { timeout: 4000 });
@@ -206,6 +207,7 @@ describe("usePrice errors", () => {
       status: 500,
       message: "The pricing request failed.",
     });
+    expect(calls).toBe(2);
   });
 
   it("does not retry a 422", async () => {
@@ -234,7 +236,7 @@ describe("useDiagnostics and useRisk", () => {
     );
     const { result, rerender } = renderHook(
       ({ on }) => useDiagnostics(market, contract, 2000, on),
-      { wrapper, initialProps: { on: false } },
+      { wrapper: makeWrapper(), initialProps: { on: false } },
     );
     await new Promise((r) => setTimeout(r, 50));
     expect(calls).toBe(0);
@@ -252,7 +254,7 @@ describe("useDiagnostics and useRisk", () => {
     );
     const { result, rerender } = renderHook(
       ({ on }) => useRisk(market, contract, 2000, on),
-      { wrapper, initialProps: { on: false } },
+      { wrapper: makeWrapper(), initialProps: { on: false } },
     );
     await new Promise((r) => setTimeout(r, 50));
     expect(calls).toBe(0);
@@ -276,12 +278,16 @@ describe("useResearchMarket", () => {
     );
     const { result, rerender } = renderHook(
       ({ symbol }: { symbol: string | null }) => useResearchMarket(symbol, "equity"),
-      { wrapper, initialProps: { symbol: null as string | null } },
+      { wrapper: makeWrapper(), initialProps: { symbol: null as string | null } },
     );
     await new Promise((r) => setTimeout(r, 50));
     expect(calls).toBe(0);
     rerender({ symbol: "AAPL" });
     await waitFor(() => expect(result.current.data).toMatchObject({ symbol: "AAPL" }));
+    expect(calls).toBe(1);
+    rerender({ symbol: null });
+    expect(result.current.data).toBeUndefined();
+    expect(result.current.isPlaceholderData).toBe(false);
     expect(calls).toBe(1);
   });
 });

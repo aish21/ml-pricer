@@ -48,5 +48,10 @@ export async function apiPost<T>(path: string, body: unknown, signal: AbortSigna
     throw new ApiError(0, UNREACHABLE);
   }
   if (!response.ok) throw new ApiError(response.status, await messageFor(response));
-  return (await response.json()) as T;
+  try {
+    return (await response.json()) as T;
+  } catch {
+    // A 200 that is not JSON (e.g. an SPA fallback page) is a misconfigured API URL.
+    throw new ApiError(response.status, FAILED);
+  }
 }
