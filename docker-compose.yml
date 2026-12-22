@@ -30,9 +30,12 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.frontend
+      args:
+        # The browser, not the container, calls the API: use the host port.
+        VITE_API_URL: http://localhost:8000
     image: ml-pricer-frontend:latest
     environment:
-      API_URL: http://backend:8000
+      API_ORIGIN: http://localhost:8000
     depends_on:
       backend:
         condition: service_healthy

@@ -1,38 +1,32 @@
-FROM python:3.11-slim
+FROM node:22-alpine AS build
+
+# The API origin is baked into the bundle at build time. docker-compose
+# overrides it for local stacks.
+ARG VITE_API_URL=https://aish-ml-pricer-backend.up.railway.app
+ENV VITE_API_URL=${VITE_API_URL}
+
+WORKDIR /web
+
+COPY web/package.json web/package-lock.json ./
+RUN npm ci
+
+COPY web ./
+RUN npm run build
+
+
+FROM nginxinc/nginx-unprivileged:alpine
 
 LABEL org.opencontainers.image.source="https://github.com/aish21/ml-pricer"
 
-ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1 \
-    PIP_DISABLE_PIP_VERSION_CHECK=1 \
-    PIP_NO_CACHE_DIR=1
+# Railway overrides PORT. API_ORIGIN feeds the CSP connect-src and must match
+# the origin the bundle was built against.
+ENV PORT=8501 \
+    API_ORIGIN=https://aish-ml-pricer-backend.up.railway.app
 
-# Deployed default backend. docker-compose overrides this for local stacks;
-# a platform-level API_URL variable takes precedence over both.
-ENV API_URL=https://aish-ml-pricer-backend.up.railway.app
-
-WORKDIR /srv/app
-
-RUN adduser --disabled-password --gecos "" streamuser
-
-COPY requirements/frontend.lock ./requirements/frontend.lock
-RUN python -m pip install --upgrade pip \
-    && python -m pip install --require-hashes --no-deps -r requirements/frontend.lock
-
-COPY pyproject.toml README.md ./
-# The UI talks to the API over HTTP only, so the pricing library (src/) is
-# deliberately not part of this image.
-COPY app ./app
-COPY .streamlit ./.streamlit
-RUN python -m pip install --no-deps .
-
-RUN chown -R streamuser:streamuser /srv/app
-
-USER streamuser
+COPY web/nginx/default.conf.template /etc/nginx/templates/default.conf.template
+COPY --from=build /web/dist /usr/share/nginx/html
 
 EXPOSE 8501
 
-HEALTHCHECK --interval=30s --timeout=3s --start-period=15s --retries=3 \
-    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health', timeout=2)"
-
-CMD ["streamlit", "run", "app/frontend.py", "--server.port", "8501", "--server.address", "0.0.0.0"]
+HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
+    CMD wget -q --spider "http://127.0.0.1:${PORT}/" || exit 1

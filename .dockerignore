@@ -39,3 +39,9 @@ src/visualization/
 **/*.npz
 **/tuner_dir/
 **/catboost_info/
+
+# Web build runs inside the image (npm ci); host artefacts never ship.
+**/node_modules/
+web/dist/
+web/test-results/
+web/playwright-report/

@@ -1,0 +1,37 @@
+# Rendered by the nginx-unprivileged entrypoint (envsubst, defined variables
+# only) into /etc/nginx/conf.d/default.conf. ${PORT} and ${API_ORIGIN} come
+# from the environment; nginx's own $variables are left alone.
+
+# Cache policy keyed on the final URI. Everything except fingerprinted build
+# output must revalidate, including the index.html SPA fallback.
+map $uri $cache_control {
+    default       "no-cache";
+    ~^/assets/    "public, max-age=31536000, immutable";
+}
+
+server {
+    listen ${PORT};
+    server_name _;
+    root /usr/share/nginx/html;
+    index index.html;
+    server_tokens off;
+
+    gzip on;
+    gzip_types text/css application/javascript image/svg+xml application/json;
+
+    # Headers are set once, at server level, and no location sets its own
+    # add_header: nginx would otherwise drop these in that location.
+    add_header Content-Security-Policy "default-src 'self'; connect-src 'self' ${API_ORIGIN}; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header Cache-Control $cache_control always;
+
+    # A missing build asset is a 404, never the HTML shell.
+    location /assets/ {
+        try_files $uri =404;
+    }
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}

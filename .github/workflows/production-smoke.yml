@@ -75,6 +75,20 @@ jobs:
 
           status, body = fetch(frontend)
           assert status == 200
-          assert b"streamlit" in body.lower()
+          assert b'id="root"' in body
+
+          origin = frontend
+          preflight = urllib.request.Request(
+              f"{backend}/api/v2/phoenix/price",
+              method="OPTIONS",
+              headers={
+                  "Origin": origin,
+                  "Access-Control-Request-Method": "POST",
+                  "Access-Control-Request-Headers": "content-type",
+              },
+          )
+          with urllib.request.urlopen(preflight, timeout=20) as response:
+              allowed = response.headers.get("access-control-allow-origin")
+          assert allowed == origin, f"CORS allow-origin {allowed!r} != {origin!r}"
           print("Production frontend and backend are healthy.")
           PY
