@@ -1,3 +1,4 @@
+import { DetailTabs } from "../components/DetailTabs/DetailTabs";
 import { MarketLabel } from "../components/MarketLabel/MarketLabel";
 import { NoteForm } from "../components/NoteForm/NoteForm";
 import { PriceCard } from "../components/PriceCard/PriceCard";
@@ -35,8 +36,13 @@ export function PricerPage() {
             error={state.priceError}
             onRetry={state.retryPrice}
           />
-          {/* Result tabs (Task 7) and "Reproduce this run" (Task 8) mount here,
-              fed by `state.run` and `diagnostics`. */}
+          <DetailTabs
+            run={state.run}
+            diagnostics={diagnostics}
+            diagnosticsError={state.diagnostics.isError ? state.diagnostics.error.message : null}
+            diagnosticsStale={state.diagnostics.isPlaceholderData}
+          />
+          {/* "Reproduce this run" (Task 8) mounts here, fed by `state.run`. */}
         </section>
 
         <section className={styles.terms} aria-labelledby="terms-heading">

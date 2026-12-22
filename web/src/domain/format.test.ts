@@ -1,10 +1,25 @@
 import { describe, expect, it } from "vitest";
-import { formatCount, formatDate, formatMs, formatPct, formatPrice, formatTime } from "./format";
+import {
+  formatCount,
+  formatDate,
+  formatMs,
+  formatPct,
+  formatPrice,
+  formatSignedPrice,
+  formatTime,
+} from "./format";
 
 describe("format", () => {
   it("formats prices to 4 decimal places", () => {
     expect(formatPrice(0.98765)).toBe("0.9877");
     expect(formatPrice(1)).toBe("1.0000");
+  });
+
+  it("signs a price change with a true minus, and leaves a rounded zero unsigned", () => {
+    expect(formatSignedPrice(0.01234)).toBe("+0.0123");
+    expect(formatSignedPrice(-0.0619)).toBe("\u22120.0619");
+    expect(formatSignedPrice(-0.00004)).toBe("0.0000");
+    expect(formatSignedPrice(0)).toBe("0.0000");
   });
 
   it("formats a percent value to 1 decimal place", () => {

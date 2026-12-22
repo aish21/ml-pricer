@@ -108,6 +108,8 @@ export function useRisk(
     queryFn: async ({ signal }) =>
       (await apiPost<{ result: RiskResult }>("/api/v2/phoenix/risk", request, signal)).result,
     placeholderData: keepPreviousData,
+    // A fixed seed makes the answer final: reopening the Risk tab reuses it.
+    staleTime: Infinity,
     enabled,
   });
 }

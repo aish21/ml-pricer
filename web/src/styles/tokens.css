@@ -15,10 +15,14 @@
   --color-error: #b42318;
   --color-placeholder: #e6e9ee;
 
-  /* Diverging scale, centred on a light neutral (blue to orange) */
-  --color-diverging-start: #2166ac;
+  /*
+   * Diverging scale, centred on a light neutral: start (blue) for a rise, end
+   * (orange) for a fall. Both poles sit at OKLCH L 0.65, C 0.13, so the arms are
+   * balanced and dark text stays above 4.5:1 on every mix towards either.
+   */
+  --color-diverging-start: #4f93dc;
   --color-diverging-mid: #eceef1;
-  --color-diverging-end: #c4510c;
+  --color-diverging-end: #ce7443;
 
   /* Spacing, 4 px scale */
   --space-1: 4px;

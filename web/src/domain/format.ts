@@ -2,6 +2,13 @@ export function formatPrice(x: number): string {
   return x.toFixed(4);
 }
 
+/** A price change with its sign ("+0.0123", "−0.0619"); one that rounds to zero is unsigned. */
+export function formatSignedPrice(x: number): string {
+  const text = Math.abs(x).toFixed(4);
+  if (Number(text) === 0) return text;
+  return `${x > 0 ? "+" : "\u2212"}${text}`;
+}
+
 /** Formats a value that is already a percent (105 -> "105.0%"), not a fraction. */
 export function formatPct(percent: number): string {
   return `${percent.toFixed(1)}%`;

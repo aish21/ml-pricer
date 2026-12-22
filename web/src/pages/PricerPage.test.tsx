@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { createQueryClient } from "../api/queryClient";
 import { SAVED_MARKET } from "../fixtures/savedMarket";
 import { API, mockPricingApi } from "../test/pricing";
+import { mockRiskApi } from "../test/risk";
 import { server } from "../test/server";
 import { PricerPage } from "./PricerPage";
 
@@ -74,6 +75,36 @@ describe("PricerPage", () => {
     expect(calls.price[0]!.market.symbol).toBe("SPY");
     expect(calls.price[0]!.contract.reference_level).toBe(SAVED_MARKET.spot);
     expect(research).toEqual([]);
+  });
+
+  it("prices risk for the run on screen only once the Risk tab opens", async () => {
+    const calls = mockPricingApi();
+    const risk = mockRiskApi();
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("0.9820");
+    await settle();
+    expect(risk).toEqual([]);
+
+    await user.click(screen.getByRole("tab", { name: "Risk" }));
+    await screen.findByRole("table", { name: /price change for a standard move/i });
+    const priced = calls.price.at(-1)!;
+    expect(risk).toEqual([
+      { market: priced.market, contract: priced.contract, n_paths: priced.n_paths, seed: 42 },
+    ]);
+  });
+
+  it("tabs from the results tabs into the open panel, then on to the form", async () => {
+    mockPricingApi();
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("0.9820");
+    await user.click(screen.getByRole("tab", { name: "Value breakdown" }));
+    await user.tab();
+    expect(screen.getByRole("tabpanel")).toHaveFocus();
+    await user.tab();
+    const terms = screen.getByRole("region", { name: "Note terms" });
+    expect(terms).toContainElement(document.activeElement as HTMLElement);
   });
 
   it("re-prices once after the debounce when the coupon rate changes", async () => {

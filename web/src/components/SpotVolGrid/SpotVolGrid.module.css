@@ -1,0 +1,179 @@
+.figure {
+  margin: 0;
+}
+
+.grid {
+  width: 100%;
+  table-layout: fixed;
+  border-spacing: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.caption {
+  margin-bottom: var(--space-2);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.axisTitle,
+.spot,
+.vol {
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.volColumn {
+  width: 3.25rem;
+}
+
+.axisTitle {
+  text-align: center;
+}
+
+.spot {
+  padding-bottom: var(--space-1);
+}
+
+.vol {
+  text-align: left;
+  white-space: nowrap;
+}
+
+/*
+ * Every fill on the scale keeps dark text above 4.5:1 (both poles sit at
+ * OKLCH L 0.65), so the text colour never needs to switch.
+ */
+.cell {
+  position: relative;
+  padding: var(--space-2) var(--space-1);
+  border-radius: 4px;
+  background-color: var(--cell-fill);
+  color: var(--color-text);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.cell[data-base] {
+  box-shadow: inset 0 0 0 2px var(--color-text);
+  font-weight: 600;
+}
+
+.cell:hover {
+  box-shadow: inset 0 0 0 1px var(--color-text-muted);
+}
+
+.cell[data-base]:hover {
+  box-shadow: inset 0 0 0 2px var(--color-text);
+}
+
+/* The hover readout, above the cell and kept inside the grid at its edges. */
+.tip {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  z-index: 1;
+  display: none;
+  flex-direction: column;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  box-shadow: 0 2px 8px rgb(27 31 36 / 0.08);
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.4;
+  text-align: left;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.tip strong {
+  color: var(--color-text);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.cell[data-edge="start"] .tip {
+  left: 0;
+  transform: none;
+}
+
+.cell[data-edge="end"] .tip {
+  right: 0;
+  left: auto;
+  transform: none;
+}
+
+.cell:hover .tip {
+  display: flex;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
+  margin: var(--space-3) 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+}
+
+.scale {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.ramp {
+  width: 96px;
+  height: 10px;
+  border-radius: 2px;
+  background: linear-gradient(
+    to right in oklab,
+    var(--color-diverging-end),
+    var(--color-diverging-mid),
+    var(--color-diverging-start)
+  );
+}
+
+.baseKey {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.baseSwatch {
+  width: 14px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--color-diverging-mid);
+  box-shadow: inset 0 0 0 2px var(--color-text);
+}
+
+.summary {
+  margin-top: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+/* An earlier answer held while a new one loads: fills fade towards neutral, text stays legible. */
+:global([data-stale="true"]) .cell {
+  background-color: color-mix(in oklab, var(--cell-fill) 35%, var(--color-diverging-mid));
+  color: var(--color-text-muted);
+}
+
+@media (max-width: 480px) {
+  .volColumn {
+    width: 2.75rem;
+  }
+
+  .cell {
+    padding: var(--space-2) 0;
+    font-size: 0.75rem;
+  }
+}

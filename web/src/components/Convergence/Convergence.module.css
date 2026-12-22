@@ -1,0 +1,18 @@
+.figure {
+  margin: 0;
+}
+
+.chart :global(.recharts-cartesian-axis-tick text) {
+  font-variant-numeric: tabular-nums;
+}
+
+.summary {
+  margin-top: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+/* An earlier answer held while a new one loads: marks fade, text stays legible. */
+:global([data-stale="true"]) .chart :global(:is(.recharts-line, .recharts-area)) {
+  opacity: 0.4;
+}
