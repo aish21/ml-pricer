@@ -47,6 +47,15 @@ setting at the edge means the baseline may be under-tuned, which would flatter M
 later. So 8 bins and 96 dates are added, on the same tuning notes. The tuning rule
 does not change.
 
+**Correction, after the first comparison (entry 004).** That run is not used for the
+ranking. Sobol worked in blocks of 8,192 paths and the others in blocks of 16,384.
+With 10 assets the larger block falls out of the processor's cache and takes about
+twice as long, so the baseline looked slow and Sobol looked fast. The run is repeated
+with every method in blocks of 8,192, new path seeds, and 24 rounds, because Sobol's
+variance rests on few point sets. Survival conditioning is left out: it lost by
+more than 2× at every basket size from 2 up, and this cannot reverse that. Speed-ups
+also get a 95% bootstrap interval over the six notes.
+
 Fitting time for the hedge is reported separately and is not in its speed-up.
 
 ## Pass rule

@@ -25,6 +25,8 @@ import classical  # noqa: E402
 from worst_of import sample_note  # noqa: E402
 
 N_PATHS = 16_384
+# Larger blocks fall out of the processor's cache with 10 assets.
+BLOCK_PATHS = 8_192
 REFERENCE_PATHS = 1_048_576
 TUNING_SEED, COMPARISON_SEED = 101, 202
 FIT_STREAM, REFERENCE_STREAM = 1, 2
@@ -157,21 +159,49 @@ def reference(half: int):
     return {"prices": prices}
 
 
-def compare(reference_files: list[Path], rounds: int = 12):
+def in_blocks(estimate):
+    """The same work in blocks, so every method gets the same use of the cache."""
+
+    def run(seed):
+        blocks = range(N_PATHS // BLOCK_PATHS)
+        return np.concatenate([estimate([*seed, block]) for block in blocks])
+
+    return run
+
+
+def intervals_over_notes(rows):
+    """95% bootstrap interval of each geometric mean, resampling notes."""
+    rng = np.random.default_rng(COMPARISON_SEED)
+    groups: dict[str, list[float]] = {}
+    for row in rows:
+        groups.setdefault(f"{row['assets']} {row['method']}", []).append(
+            np.log(row["speed_up"])
+        )
+    result = {}
+    for name, values in groups.items():
+        picks = rng.integers(0, len(values), (10_000, len(values)))
+        means = np.exp(np.array(values)[picks].mean(axis=1))
+        result[name] = [float(v) for v in np.percentile(means, [2.5, 97.5])]
+    return result
+
+
+def compare(reference_files: list[Path], rounds: int = 24):
     fit_seconds = {}
 
     def methods_for(key, note):
         seed = [COMPARISON_SEED, *key, FIT_STREAM]
         hedge, fit_seconds[key] = fit(note, seed, *BEST_HEDGE)
-        return {
-            "terminal": lambda s: classical.terminal_control(note, N_PATHS, s),
-            "hedge": lambda s: classical.regression_hedge(note, N_PATHS, s, hedge),
-            "survival": lambda s: classical.survival(note, N_PATHS, s),
-            "sobol": lambda s: classical.sobol(note, N_PATHS, s, BEST_SOBOL),
+        methods = {
+            "terminal": lambda s: classical.terminal_control(note, BLOCK_PATHS, s),
+            "hedge": lambda s: classical.regression_hedge(note, BLOCK_PATHS, s, hedge),
+            "sobol": lambda s: classical.sobol(
+                note, BLOCK_PATHS, s, BEST_SOBOL, replicates=1
+            ),
         }
+        return {name: in_blocks(estimate) for name, estimate in methods.items()}
 
     cells = comparison_notes()
-    rows = measure(cells, methods_for, rounds, COMPARISON_SEED)
+    rows = measure(cells, methods_for, rounds, COMPARISON_SEED + 1)
     truth = {
         (p["note"], p["assets"]): p
         for path in reference_files
@@ -185,6 +215,7 @@ def compare(reference_files: list[Path], rounds: int = 12):
     worst = max(abs(r["z"]) for r in rows)
     return {
         "speed_up": geometric_means(rows, ["assets", "method"]),
+        "speed_up_interval": intervals_over_notes(rows),
         "largest_z": worst,
         "z_limit": limit,
         "unbiased": bool(worst <= limit),
