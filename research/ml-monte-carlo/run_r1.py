@@ -29,6 +29,7 @@ N_PATHS = 16_384
 BLOCK_PATHS = 8_192
 REFERENCE_PATHS = 1_048_576
 TUNING_SEED, COMPARISON_SEED = 101, 202
+CONFIRMATION_SEED = 303  # Notes for R2's follow-up; nothing is tuned on them.
 FIT_STREAM, REFERENCE_STREAM = 1, 2
 HEDGES = {
     "first": [(dates, bins) for dates in (12, 24, 48) for bins in (16, 48)],
@@ -48,6 +49,10 @@ def notes(seed: int, count: int, sizes: tuple[int, ...]):
 
 def comparison_notes():
     return notes(COMPARISON_SEED, 6, (1, 2, 3, 5, 10))
+
+
+def confirmation_notes():
+    return notes(CONFIRMATION_SEED, 6, (2, 3, 5, 10))
 
 
 def fit(note, seed, dates: int, bins: int):
@@ -135,15 +140,15 @@ def tune(grid: str):
     }
 
 
-def reference(half: int):
+def reference(half: int, cells, seed: int):
     """Half of the paths' cases each, so two processes can share the work."""
     prices = []
-    for i, (key, note) in enumerate(comparison_notes()):
+    for i, (key, note) in enumerate(cells):
         if i % 2 != half:
             continue
         parts = [
             classical.terminal_control(
-                note, 65_536, [COMPARISON_SEED, *key, chunk, 0, REFERENCE_STREAM]
+                note, 65_536, [seed, *key, chunk, 0, REFERENCE_STREAM]
             )
             for chunk in range(REFERENCE_PATHS // 65_536)
         ]
@@ -238,6 +243,7 @@ def main() -> None:
     parser.add_argument("mode", choices=["tune", "reference", "compare"])
     parser.add_argument("--grid", choices=sorted(HEDGES), default="first")
     parser.add_argument("--half", type=int, choices=[0, 1])
+    parser.add_argument("--new-notes", action="store_true")
     parser.add_argument("--reference", type=Path, nargs=2)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
@@ -245,7 +251,10 @@ def main() -> None:
     if args.mode == "tune":
         report = tune(args.grid)
     elif args.mode == "reference":
-        report = reference(args.half)
+        cells, seed = comparison_notes(), COMPARISON_SEED
+        if args.new_notes:
+            cells, seed = confirmation_notes(), CONFIRMATION_SEED
+        report = reference(args.half, cells, seed)
     else:
         report = compare(args.reference)
     report["run_seconds"] = time.perf_counter() - started

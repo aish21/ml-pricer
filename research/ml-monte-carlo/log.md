@@ -123,3 +123,49 @@ entry. The plan is in [README.md](README.md).
 - **Resources:** fits, 2 processes of 1 thread, 61 min 7 s, no container. Memory was
   not tracked. Fits with 10 assets reached 1.3 to 1.4 GB each when checked separately,
   so two at once may have passed the 2 GB limit. Scoring, 1 thread, 7 min 19 s.
+
+## 009 · 2026-12-23 · R2 follow-up, tuning with a larger budget
+
+- **Question:** do more dates or more training improve the network, and does the long
+  hedge gain from twice the paths?
+- **Command:** `run_r2.py fit tune` in two shares, `run_r1.py reference --new-notes` in
+  two halves, then `run_r2.py score tune --out …/009.json`.
+- **Commit:** `4fe434a`. Plan: the follow-up in
+  [stages/r2-learned-hedge.md](stages/r2-learned-hedge.md).
+- **Result:** the 8-8 network on 96 dates with 3,600 steps gives 3.23×, 3.68× and 5.00×
+  at 1, 3 and 10 assets. The long hedge with 48 bins on 96 dates and twice the paths
+  gives 3.29×, 2.42× and 2.72×. Tripling the training raised the network's overall
+  speed-up by 19%. 192 dates did not pay: 3.60× overall at most, against 3.90×.
+- **Decision:** those two go into the confirmation, on 6 new notes. On these 3 tuning
+  notes the network leads by 1.84× at 10 assets, but one note gives 2.40× and the other
+  two 1.61×, so that figure is not a result.
+- **Resources:** fits, 2 processes of 1 thread, 2 h 29 min, longest fit 23 min.
+  Reference prices, 2 processes, 3 min 50 s. Scoring, 1 thread, 2 min 59 s. No
+  container.
+  Memory was not tracked. A 10-asset fit of the larger long hedge was later measured
+  at 1.7 GB, and two of them ran at once, so this run probably passed the 2 GB limit.
+  The confirmation runs those fits one at a time and records memory.
+
+## 010 · 2026-12-23 · R2 follow-up, confirmation
+
+- **Question:** with a larger training budget, does the network reach 2× the best
+  classical method?
+- **Prediction:** a lead of 1.6× to 1.9× at 10 assets, so the gate still fails.
+- **Command:** the fits of `run_r2.py fit confirm`, then
+  `run_r2.py score confirm --rounds 24 --reference …/010-reference-0.json
+  …/010-reference-1.json --out …/010.json`.
+- **Commit:** `93642c0`. Plan: the follow-up in
+  [stages/r2-learned-hedge.md](stages/r2-learned-hedge.md).
+- **Result:** the network's speed-up over the best classical method is 1.24×, 1.44×,
+  1.60× and 1.79× at 2, 3, 5 and 10 assets. The best lower bound is 1.62. No bias
+  found.
+- **Check:** all three hedges were low against the reference on note 0 with 2 assets.
+  A second reference with seed 404 and 8.4 million paths gave 1.015770 ± 0.000023,
+  against 1.015961 ± 0.000064 before. All methods agree with the second. The
+  results file keeps the first.
+- **Decision:** the gate fails and C2 survives. R2 ends. R3 needs its own plan.
+- **Resources:** fits, at most 2 processes of 1 thread, 3 h 12 min, 1.9 GB in all at
+  peak, sampled every 15 s. The same fits were run in a different order from
+  `fit confirm`, to stay within 2 GB. A first start was stopped after about a minute at
+  3.2 GB, and nothing from it was kept. Scoring, 1 thread, 7 min 4 s. Reference check, 1 thread,
+  42 s. No container.

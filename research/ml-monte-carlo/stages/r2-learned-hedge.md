@@ -145,4 +145,51 @@ network loses with one asset instead of winning everywhere, and the long fit hel
 
 ## Findings: follow-up
 
-Not run yet.
+Entry 010, on 6 new notes. The chosen network has 8-8 units on 96 dates and 3,600
+training steps. The long hedge has 48 bins on 96 dates and 4.3 million paths.
+
+| Assets | R1's hedge | Long-fitted hedge | Network | Network ÷ best classical (95%) |
+| --- | --- | --- | --- | --- |
+| 2 | 2.51× | 3.60× | 4.47× | 1.24 (1.12–1.39) |
+| 3 | 2.56× | 3.39× | 4.86× | 1.44 (1.32–1.58) |
+| 5 | 2.56× | 3.19× | 5.09× | 1.60 (1.51–1.70) |
+| 10 | 2.47× | 2.82× | 5.07× | 1.79 (1.62–1.93) |
+
+- **The gate fails again.** The best lower bound is 1.62, against the 2 it needs. With
+  10 assets the upper bound is also below 2.
+- **C2 survives again**, and on each of the 6 notes. The ratio at 10 assets is now also
+  above the one at 5, by 1.12× (1.05–1.20). That last comparison was not planned.
+- **The pattern:** the long hedge fades as assets are added, from 3.60× to 2.82×. The
+  network holds, at 4.5× to 5.1×.
+- **No bias found.** The largest distance is 3.22 standard errors, within the limit of
+  3.47. All three hedges sat 2.3 to 3.2 below the reference on the same note, so that
+  reference was computed again with a new seed and 8 times the paths. Every method is
+  within 1.5 standard errors of the new price. The old reference is 2.8 away, so it
+  was the outlier.
+
+**What is missing.** With 10 assets the network cuts variance 9.4×, against 4.9×, and
+costs nearly the same time: 1.85× the terminal control's, against 1.74×. At equal cost
+its lead would still be about 1.9×. So the shortfall is variance the network leaves
+behind, not its speed.
+
+**Training time**, measured as in the first comparison:
+
+| Assets | Network fit | Time per price: long hedge, network | Prices to repay, against the long hedge | Against the terminal control |
+| --- | --- | --- | --- | --- |
+| 2 | 322 s | 23 ms, 16 ms | 39,550 | 4,496 |
+| 3 | 386 s | 52 ms, 38 ms | 21,768 | 2,524 |
+| 5 | 554 s | 122 ms, 79 ms | 9,521 | 1,935 |
+| 10 | 1,401 s | 357 ms, 200 ms | 6,786 | 1,728 |
+
+The larger budget prices faster, but takes about 3 times as many prices to repay as the
+first network did. The two comparisons use different notes, so the gap between them is
+not all due to training. On the same tuning notes, longer training gave 19%.
+
+**Predictions.** Both held: the ratio at 10 assets is within 1.6 to 1.9, and the gate
+fails.
+
+## Decision
+
+A learned hedge of this kind is worth 1.2 to 1.8 times the best classical method, and
+more with more assets. It does not reach 2×. R2 stops here, as planned. R3 tries the
+learned value function, which can also remove the risk a hedge leaves between dates.

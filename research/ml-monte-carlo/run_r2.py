@@ -21,35 +21,48 @@ import classical
 from network_hedge import load, save
 from worst_of import BinnedHedge
 
-TRAINING_STEPS = 1_200
-REFIT_CHUNKS = 32
+# Hidden units, hedge dates, training steps.
 NETWORKS = {
-    "net-8-48": ((8, 8), 48),
-    "net-16-48": ((16, 16), 48),
-    "net-8-96": ((8, 8), 96),
+    "net-8-48": ((8, 8), 48, 1_200),
+    "net-16-48": ((16, 16), 48, 1_200),
+    "net-8-96": ((8, 8), 96, 1_200),
+    "net-8-96-longer": ((8, 8), 96, 3_600),
+    "net-8-192": ((8, 8), 192, 1_200),
+    "net-8-192-longer": ((8, 8), 192, 2_400),
 }
+# Hedge dates, bins, chunks of 65,536 paths.
 LONG_HEDGES = {
-    "long-16-48": (48, 16),
-    "long-48-48": (48, 48),
-    "long-48-96": (96, 48),
+    "long-16-48": (48, 16, 32),
+    "long-48-48": (48, 48, 32),
+    "long-48-96": (96, 48, 32),
+    "long-48-48-longer": (48, 48, 64),
+    "long-48-96-longer": (96, 48, 64),
 }
-# Chosen by the tuning run; see stages/r2-learned-hedge.md.
-BEST_NETWORK = "net-8-96"
-BEST_LONG = "long-48-48"
-SEEDS = {"tune": run_r1.TUNING_SEED, "compare": run_r1.COMPARISON_SEED}
+# The network and long hedge each tuning run chose; see stages/r2-learned-hedge.md.
+CHOSEN = {
+    "compare": ("net-8-96", "long-48-48"),
+    "confirm": ("net-8-96-longer", "long-48-96-longer"),
+}
+SEEDS = {
+    "tune": run_r1.TUNING_SEED,
+    "compare": run_r1.COMPARISON_SEED,
+    "confirm": run_r1.CONFIRMATION_SEED,
+}
 NETWORK_STREAM, LONG_STREAM, PATH_STREAM = 3, 4, 5
 
 
 def cells_of(mode: str):
     if mode == "tune":
         return run_r1.notes(run_r1.TUNING_SEED, 3, (1, 3, 10))
-    return run_r1.comparison_notes()
+    if mode == "compare":
+        return run_r1.comparison_notes()
+    return run_r1.confirmation_notes()
 
 
-def candidates(mode: str) -> list[str]:
+def candidates(mode: str) -> tuple[str, ...]:
     if mode == "tune":
-        return [*NETWORKS, *LONG_HEDGES]
-    return [BEST_NETWORK, BEST_LONG]
+        return (*NETWORKS, *LONG_HEDGES)
+    return CHOSEN[mode]
 
 
 def parts_for(note, dates: int) -> int:
@@ -60,17 +73,17 @@ def fit_one(name: str, note, key, mode: str, path: Path) -> dict:
     if name in NETWORKS:
         from train_network import fit_network
 
-        hidden, dates = NETWORKS[name]
+        hidden, dates, steps = NETWORKS[name]
         seed = [SEEDS[mode], *key, NETWORK_STREAM]
         parts = parts_for(note, dates)
-        hedge, report = fit_network(note, seed, parts, hidden, TRAINING_STEPS)
+        hedge, report = fit_network(note, seed, parts, hidden, steps)
         save(path, hedge)
         return report
     started = time.perf_counter()
-    dates, bins = LONG_HEDGES[name]
+    dates, bins, chunks = LONG_HEDGES[name]
     seed = [SEEDS[mode], *key, LONG_STREAM]
     first = classical.fit_hedge(note, seed, parts_for(note, dates), bins)
-    hedge = classical.refit_hedge(note, first, [*seed, 1], REFIT_CHUNKS)
+    hedge = classical.refit_hedge(note, first, [*seed, 1], chunks)
     np.savez(
         path,
         steps=np.array(hedge.steps),
@@ -97,9 +110,10 @@ def model_path(folder: Path, mode: str, name: str, key) -> Path:
 def fit(mode: str, folder: Path, share: int, minutes: float) -> None:
     folder.mkdir(parents=True, exist_ok=True)
     started, left = time.perf_counter(), 0
-    cells = cells_of(mode)[share::2]
-    jobs = [(name, key, note) for key, note in cells for name in candidates(mode)]
-    for name, key, note in jobs:
+    # Sorted by size and name, so the two shares get similar work.
+    jobs = [(n, key, note) for key, note in cells_of(mode) for n in candidates(mode)]
+    jobs.sort(key=lambda job: (-job[2].n_assets, job[0]))
+    for name, key, note in jobs[share::2]:
         path = model_path(folder, mode, name, key)
         if path.exists():
             continue
@@ -168,10 +182,11 @@ def score(mode: str, folder: Path, references: list[Path], rounds: int) -> dict:
         "fits": fits,
         "rows": rows,
     }
-    if mode == "compare":
+    if mode != "tune":
+        network, long_hedge = CHOSEN[mode]
         report["speed_up_interval"] = run_r1.intervals_over_notes(rows)
         report["against_best_classical"] = ratio_intervals(
-            rows, BEST_NETWORK, ["hedge", BEST_LONG]
+            rows, network, ["hedge", long_hedge]
         )
         report |= run_r1.bias_report(rows, references)
     return report
@@ -180,7 +195,7 @@ def score(mode: str, folder: Path, references: list[Path], rounds: int) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("action", choices=["fit", "score"])
-    parser.add_argument("mode", choices=["tune", "compare"])
+    parser.add_argument("mode", choices=sorted(SEEDS))
     parser.add_argument("--models", type=Path, required=True)
     parser.add_argument("--share", type=int, choices=[0, 1], default=0)
     parser.add_argument("--minutes", type=float, default=6.0)
