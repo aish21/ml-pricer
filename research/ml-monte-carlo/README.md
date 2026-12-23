@@ -1,0 +1,180 @@
+# ML inside Monte Carlo: research programme
+
+Status: proposed 2026-12-23, awaiting review. Results go in [log.md](log.md).
+
+## The question
+
+**Can a learned model make Monte Carlo pricing at least 2× cheaper at the same
+honest error, and for which notes?**
+
+Earlier work asked whether ML can *replace* Monte Carlo. Its best model was
+worth only 500–1,000 paths, and it could not bound its own error. Here
+Monte Carlo still produces the price and the error bar. ML only makes the
+simulation more efficient.
+
+## Why the current note is not enough
+
+The app prices one asset under piecewise GBM. In one dimension a grid method
+can price such a note almost exactly, with no simulation. Published work does
+this for simpler autocallables [1]. A speed-up there is useful to measure, but
+it does not show that ML is needed.
+
+Grid cost grows exponentially with the number of assets. Monte Carlo's
+convergence rate does not depend on it. So the programme uses two testbeds:
+
+| Testbed | Role |
+| --- | --- |
+| **A. Today's single-asset Phoenix** | A grid gives the exact price and the ideal hedge, so every method can be checked against the truth |
+| **B. A worst-of Phoenix on 2 to 10 correlated assets** | Where Monte Carlo is really needed, and where the claim has to hold |
+
+Testbed B is research only. The app still serves one product.
+
+## What is known
+
+Read from the papers' HTML text or from search extracts. Items marked † were seen
+only in extracts and must be read in full before the final write-up cites them.
+
+| Finding | Source | What it means here |
+| --- | --- | --- |
+| A learned gradient used as a hedge adds no bias. Variance fell 128–132× on a 2-asset option and 33–130× on a 100-asset one. Inference cost was not reported | Sabate Vidales, Šiška, Szpruch [2] | The method is sound. Its cost is open |
+| Hedging every step cut variance 5.5× but lost at equal CPU time (0.52×). At 25 dates a year it won, 1.69×, on one index. On a 4-index basket it won at every frequency tested | Mertz, Pironneau [3] | Hedge rarely. Expect more from baskets |
+| Neural controls gave up to 7–43× less total time, training included, on European and call-on-max options in up to 3 dimensions | Hinds, Tretyakov [4] | No barriers or autocalls in the part read |
+| A cheap ML predictor can be a control even with unknown mean, by sampling its mean separately. RMSE fell 30–55% at similar cost, training excluded | Li et al. [5] | A second route, and one that could reuse our surrogate |
+| Networks with a closed-form integral can serve as controls † | Ech-Chafiq, Lelong, Reghai [6] | A third route |
+| Conditioning on survival removes autocall noise and steadies Greeks † | Alm et al. [7]; Glasserman, Staum [8] | A strong classical baseline |
+
+The searches found no learned control variate tested on an autocallable. That
+is a gap in what was searched, not proof that none exists.
+
+## What is proven and what is conjectured
+
+**Proven: the network cannot bias the price.** Let `X` be the discounted
+asset with dividends reinvested, a martingale under the pricing measure. Fix
+dates `t_0 < … < t_n` and let `h_j` be any square-integrable function of the
+path up to `t_j`. Let
+
+`M = Σ_j h_j · (X_{t_{j+1}} − X_{t_j})`.
+
+Then `E[M] = Σ_j E[ h_j · E[X_{t_{j+1}} − X_{t_j} | path to t_j] ] = 0`, because
+each inner expectation is zero. So `Y − M` has the same mean as the payoff
+`Y`, whatever `h` is. A bad network costs speed and nothing else. Two conditions
+matter in code: `h_j` uses nothing after `t_j`, and `h` is fitted on paths that
+are not used for the price.
+
+**Conjectures.** Each has a prediction that can fail.
+
+| | Conjecture | Refuted if |
+| --- | --- | --- |
+| **C1** | On testbed A, hedging on a few dates beats today's engine at equal time | The ideal hedge's speed-up is below 2× at every number of dates |
+| **C2** | The gain over the best classical method grows with the number of assets | The speed-up at 5 and 10 assets is no larger than at 2 |
+| **C3** | A learned value function beats a learned hedge when dates are few, because a hedge cannot remove the risk of jumping across a barrier between dates | It is not at least 1.3× faster than the hedge at equal time |
+| **C4** | One network trained over many notes keeps most of the gain of a network trained per note | It keeps less than 70% |
+| **C5** | The gain is larger for Greeks than for prices | Delta and Vega speed-ups are not above the price's |
+
+"Confirmed" means supported by a pre-registered test on this set-up. Only the
+result above is a proof.
+
+## Avenues
+
+In the order they will be tried:
+
+1. **Learned hedge.** A small network gives `h_j`, evaluated on a few dates.
+2. **Learned value function.** The control is
+   `Σ_j (V(t_{j+1}, S) − E[V(t_{j+1}, S) | S_{t_j}])`, with `V` built from pieces
+   whose conditional mean is known in closed form. With the exact `V` on the
+   full state, nothing is left to simulate even with few dates, so its ceiling is
+   higher than a hedge's.
+3. **Surrogate as control.** Method [5], using a cheap price predictor.
+4. **Randomised Sobol points with a learned control.** Earlier work here found
+   Sobol needed 2–4× fewer paths than random draws at matched accuracy.
+5. **Learned importance sampling.** Aimed at rare knock-in losses.
+6. **Fewer time steps.** Skip the daily grid and correct for knock-ins between
+   dates with their conditional probability. This is classical, and lowers the
+   cost of every other avenue.
+
+## How a method is judged
+
+**Speed-up** = (variance × time) of the baseline ÷ (variance × time) of the
+method. It is the ratio of times to reach the same error. Time is single-threaded,
+covers the whole pricing call, and includes the network. Training time is
+reported separately, with the number of prices needed to pay it back.
+
+**Baselines.** A method must beat the best classical one, not plain Monte Carlo:
+
+- today's engine (antithetic pairs and the terminal-price control);
+- a hedge fitted by regression, with no network;
+- survival conditioning at autocall dates;
+- randomised Sobol.
+
+**Rules**, carried over from the earlier studies:
+
+1. The hypothesis, sample sizes, seeds and pass rule are committed before a run.
+2. Every method's price is tested for bias against the grid on A, or against a
+   long independent run on B, corrected for multiple tests.
+3. Reported intervals must cover the truth: at least 92% of 400 runs.
+4. Speed-ups carry a 95% bootstrap interval over notes. Gates use its lower end.
+5. Training, selection and audit notes are separate. The audit is opened once,
+   through the existing ledger.
+6. Timed comparisons alternate the methods, because this desktop's speed drifts.
+7. Failures are recorded like successes. No gate is loosened.
+
+## Stages
+
+Each ends in a decision, and none starts without the one before it.
+
+| Stage | Work | Continue if |
+| --- | --- | --- |
+| **R0. Ceiling** | Grid price and ideal hedge for testbed A. Speed-up of the ideal hedge and the exact value function at 4 to 252 dates, on 3 notes | Always go to R1. C1 decides whether testbed A gets a network at all |
+| **R1. Testbed B** | A worst-of engine for 1 to 10 assets, checked against today's engine at 1 asset. All classical baselines | It matches, and the baselines are unbiased |
+| **R2. Does it scale?** | Learned hedge, one network per note, at 1, 2, 3, 5 and 10 assets. Tests C2 | At least 2× over the best classical method for some case with 3 or more assets |
+| **R3. Avenues** | Avenues 2 to 6, each with its own one-page plan. Tests C3 | An avenue is kept if it adds at least 1.3× |
+| **R4. One network, many notes** | Train across contracts, markets and correlations. Tests C4, then C5 | At least 70% of the per-note gain |
+| **R5. Sealed audit** | The frozen method on unseen notes, once | Mean speed-up's lower bound is at least 2×, no bias, coverage holds, and at most 5% of notes run slower than the baseline |
+| **R6. Decide** | Write-up, and a proposal to serve it or not | – |
+
+If R2 fails, R3 still tries avenue 2, which has the higher ceiling. If that fails
+too, the programme stops and the negative result is written up.
+
+## Records
+
+- **[log.md](log.md)**: one entry per run, added in order and never rewritten. Each
+  has the question, the prediction, the command, the commit, the result, the
+  decision, and the resources used. A correction is a new entry.
+- **`results/`**: the raw JSON of every run, named by entry number.
+- **`stages/`**: one page per stage, with the plan committed before the run and
+  the findings added after it.
+- Everything stays on the `research/ml-monte-carlo` branch, tagged at the end
+  as the earlier research was. `master` gets the write-up and a line in
+  `docs/research-log.md`, plus code only if R6 decides to serve it.
+
+## Resources
+
+- Default limits per run: 2 CPU threads, 2 GB of memory, 10 minutes. No GPU is
+  assumed.
+- Anything above that, every training run and every container needs the user's
+  yes first, with its purpose, limits and longest run time.
+- Training needs PyTorch (CPU). It would go in a separate research
+  environment, installed only at R2 and after asking. Trained networks run in
+  plain NumPy.
+- Each run removes its own processes, containers and temporary files.
+
+## Main risks
+
+| Risk | Response |
+| --- | --- |
+| The network costs more than it saves | Time is in the metric from the first run. Few dates, small networks |
+| Barriers make the residual rough | C3 tests this directly |
+| Knock-in depends on the whole path | The running minimum is part of the network's input |
+| Gains hold only on chosen notes | Notes are sampled from a fixed distribution, and the audit is sealed |
+| A weak baseline flatters ML | The best classical method is the comparison, tuned with equal care |
+
+## Sources
+
+1. A simple and efficient numerical method for pricing discretely monitored early-exercise options. [arXiv 1905.13407](https://arxiv.org/abs/1905.13407) †
+2. Unbiased deep solvers for linear parametric PDEs. [arXiv 1810.05094](https://arxiv.org/abs/1810.05094)
+3. Monte Carlo pricing under fast mean-reverting stochastic volatility. [arXiv 2609.32765](https://arxiv.org/abs/2609.32765)
+4. Neural variance reduction for stochastic differential equations. [arXiv 2209.12885](https://arxiv.org/abs/2209.12885)
+5. Prediction-Enhanced Monte Carlo. [arXiv 2412.11257](https://arxiv.org/abs/2412.11257)
+6. Automatic control variates for option pricing using neural networks. [HAL 02891798](https://hal.univ-grenoble-alpes.fr/hal-02891798v1/document) †
+7. A Monte Carlo pricing algorithm for autocallables that allows for stable differentiation. [PDF](https://www.math.uni-frankfurt.de/~harrach/publications/StableDiffs.pdf) †
+8. Conditioning on one-step survival for barrier option simulations. [PDF](https://citeseerx.ist.psu.edu/viewdoc/download?doi=10.1.1.32.7666&rep=rep1&type=pdf) †
