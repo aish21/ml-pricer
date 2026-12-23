@@ -6,12 +6,8 @@ from fastapi.testclient import TestClient
 
 from app import settings
 from app.backend import app, create_app
-from app.middleware import (
-    ComputeLimiter,
-    FixedWindowRateLimiter,
-    compute_limiter,
-    is_compute_request,
-)
+from app.compute import ComputeLimiter, compute_limiter
+from app.middleware import FixedWindowRateLimiter, is_compute_request
 
 client = TestClient(app)
 
@@ -101,11 +97,14 @@ def test_saturated_compute_capacity_returns_503(monkeypatch):
     asyncio.run(compute_limiter.acquire(1, 0.0))
     try:
         response = client.post(PRICE_PATH, json=PRICE_REQUEST)
+        invalid = client.post(PRICE_PATH, json={})
     finally:
         compute_limiter.release()
 
     assert response.status_code == 503
     assert response.headers["Retry-After"] == "5"
+    # Validation comes first, so a bad request never needs a slot.
+    assert invalid.status_code == 422
     assert client.post(PRICE_PATH, json=PRICE_REQUEST).status_code == 200
 
 

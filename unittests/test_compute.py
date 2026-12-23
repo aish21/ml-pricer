@@ -3,28 +3,13 @@
 import asyncio
 import threading
 import time
-from types import SimpleNamespace
 
 import pytest
 
 from app import compute
+from unittests.helpers import StubRequest
 
 WAIT_S = 5.0
-
-
-class StubRequest:
-    """A request whose caller leaves when ``leave()`` is called."""
-
-    def __init__(self, age_ms: float = 0.0):
-        self.state = SimpleNamespace(received_at=time.perf_counter() - age_ms / 1000)
-        self._left = asyncio.Event()
-
-    def leave(self) -> None:
-        self._left.set()
-
-    async def receive(self) -> dict:
-        await self._left.wait()
-        return {"type": "http.disconnect"}
 
 
 class HeldWork:

@@ -1,8 +1,11 @@
 """Plain builders for test contracts, markets and the golden case."""
 
+import asyncio
 import json
+import time
 from datetime import datetime, timezone
 from pathlib import Path
+from types import SimpleNamespace
 
 from src.final.market import EquityMarketSegment, EquityMarketTermStructure
 from src.final.phoenix_contract import PhoenixSingleV3Contract
@@ -102,3 +105,18 @@ def golden_contract_and_market(case):
         horizon=segment["end_time_years"],
     )
     return contract, market
+
+
+class StubRequest:
+    """A request whose caller leaves when ``leave()`` is called."""
+
+    def __init__(self, age_ms: float = 0.0):
+        self.state = SimpleNamespace(received_at=time.perf_counter() - age_ms / 1000)
+        self._left = asyncio.Event()
+
+    def leave(self) -> None:
+        self._left.set()
+
+    async def receive(self) -> dict:
+        await self._left.wait()
+        return {"type": "http.disconnect"}

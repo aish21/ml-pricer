@@ -19,6 +19,7 @@
       "n_paths": 12288,
       "batches": 2,
       "deadline_ms": 1000,
+      "queued_ms": 0,
       "elapsed_ms": 26,
       "engine_version": "phoenix-fast-mc-v1"
     },
