@@ -202,6 +202,8 @@ export interface components {
             engine_version: string;
             /** N Paths */
             n_paths: number;
+            /** Queued Ms */
+            queued_ms: number;
             /**
              * Stopped By
              * @enum {string}

@@ -45,6 +45,7 @@ export function adaptiveResult(body: PriceRequest, outcome: Outcome = {}): Price
       n_paths,
       batches: 3,
       deadline_ms: body.accuracy!.deadline_ms,
+      queued_ms: 0,
       elapsed_ms: LATENCY_MS - 2,
       engine_version: "phoenix-fast-mc-v1",
     },

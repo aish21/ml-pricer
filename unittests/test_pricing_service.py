@@ -1,6 +1,8 @@
 import pytest
 
+from src.final.fast_engine import price_phoenix_fast
 from src.final.market import EquityMarketSegment
+from app.services import pricing_service
 from app.services.pricing_service import (
     InvalidPricingInputError,
     price_phoenix,
@@ -146,6 +148,7 @@ def test_accuracy_pricing_has_the_shared_shape_and_the_accuracy_block():
         "n_paths",
         "batches",
         "deadline_ms",
+        "queued_ms",
         "elapsed_ms",
         "engine_version",
     }
@@ -171,6 +174,38 @@ def test_accuracy_pricing_is_deterministic_for_a_seed():
     assert again["accuracy"]["stopped_by"] == "target"
     assert first["price"] == again["price"]
     assert first["n_paths"] == again["n_paths"]
+
+
+def test_queue_time_is_taken_from_the_engine_and_reported(monkeypatch):
+    seen = []
+
+    def spy(*args, **kwargs):
+        seen.append(kwargs["deadline_ms"])
+        return price_phoenix_fast(*args, **kwargs)
+
+    monkeypatch.setattr(pricing_service, "price_phoenix_fast", spy)
+    accuracy = price_phoenix_to_accuracy(
+        make_term_structure(),
+        make_contract(),
+        0.01,
+        1000,
+        queued_ms=400.0,
+        remaining_ms=600.0,
+    )["accuracy"]
+
+    assert seen == [600.0]
+    assert accuracy["deadline_ms"] == 1000
+    assert accuracy["queued_ms"] == 400
+
+
+def test_a_deadline_already_spent_still_prices_one_batch():
+    accuracy = price_phoenix_to_accuracy(
+        make_term_structure(), make_contract(), 0.0002, 1000, remaining_ms=-5.0
+    )["accuracy"]
+
+    assert accuracy["stopped_by"] == "deadline"
+    assert accuracy["target_met"] is False
+    assert accuracy["batches"] == 1
 
 
 def test_accuracy_pricing_rejects_inputs_of_the_wrong_type():

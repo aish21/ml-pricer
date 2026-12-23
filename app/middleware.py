@@ -1,19 +1,16 @@
 """Request-level protection and observability for the public API.
 
 The API is unauthenticated, and a single Monte Carlo request can hold hundreds
-of megabytes for about a second. Several layers keep anonymous traffic from
-exhausting one container:
-
-* a per-client fixed-window rate limit on compute routes,
-* a process-wide cap on concurrent compute requests with a short wait queue,
-* and a request-body size cap.
+of megabytes for about a second. This module keeps anonymous traffic from
+exhausting one container with a per-client fixed-window rate limit on compute
+routes and a request-body size cap. ``app.compute`` caps how many compute
+requests run at once.
 
 Every request carries an ``X-Request-ID`` that is attached to its log records.
 """
 
 from __future__ import annotations
 
-import asyncio
 import contextvars
 import logging
 import re
@@ -27,6 +24,7 @@ from fastapi import Request
 from fastapi.responses import JSONResponse, Response
 
 from app import settings
+from app.compute import compute_limiter
 
 logger = logging.getLogger("app.access")
 
@@ -129,51 +127,7 @@ class FixedWindowRateLimiter:
             self._windows.clear()
 
 
-# --- Concurrency limiting ---------------------------------------------------
-
-
-class ComputeLimiter:
-    """Cap concurrent compute requests without binding to one event loop.
-
-    A thread semaphore is used instead of an ``asyncio.Semaphore`` so the
-    limiter works across event loops (tests create several). Waiting polls
-    with ``asyncio.sleep`` and therefore never blocks the loop.
-    """
-
-    _POLL_SECONDS = 0.02
-
-    def __init__(self) -> None:
-        self._lock = threading.Lock()
-        self._capacity = 0
-        self._in_flight = 0
-
-    def _try_acquire(self, capacity: int) -> bool:
-        with self._lock:
-            self._capacity = capacity
-            if self._in_flight >= capacity:
-                return False
-            self._in_flight += 1
-            return True
-
-    async def acquire(self, capacity: int, timeout_seconds: float) -> bool:
-        deadline = time.monotonic() + timeout_seconds
-        while not self._try_acquire(capacity):
-            if time.monotonic() >= deadline:
-                return False
-            await asyncio.sleep(self._POLL_SECONDS)
-        return True
-
-    def release(self) -> None:
-        with self._lock:
-            self._in_flight = max(0, self._in_flight - 1)
-
-    def snapshot(self) -> dict[str, int]:
-        with self._lock:
-            return {"in_flight": self._in_flight, "capacity": self._capacity}
-
-
 rate_limiter = FixedWindowRateLimiter()
-compute_limiter = ComputeLimiter()
 
 
 def protection_status() -> dict[str, object]:
@@ -195,7 +149,7 @@ def _error(status_code: int, message: str, **headers: str) -> JSONResponse:
 async def protect_request(
     request: Request, call_next: Callable[[Request], Awaitable[Response]]
 ) -> Response:
-    """Apply body, rate and concurrency limits before the handler runs."""
+    """Apply body and rate limits before the handler runs."""
     content_length = request.headers.get("content-length")
     if content_length is not None:
         try:
@@ -219,16 +173,7 @@ async def protect_request(
             **{"Retry-After": str(max(1, int(retry_after) + 1))},
         )
 
-    acquired = await compute_limiter.acquire(
-        settings.max_concurrent_compute(), settings.compute_queue_timeout_seconds()
-    )
-    if not acquired:
-        logger.warning("compute capacity exhausted; rejecting request")
-        return _error(503, "server busy; retry shortly", **{"Retry-After": "5"})
-    try:
-        return await call_next(request)
-    finally:
-        compute_limiter.release()
+    return await call_next(request)
 
 
 async def observe_request(
@@ -243,6 +188,8 @@ async def observe_request(
     token = _request_id.set(request_id)
     path = request.url.path
     tracked = path not in _UNTRACKED_PATHS
+    # Deadlines count from here.
+    request.state.received_at = time.perf_counter()
     if tracked:
         on_started()
     started = time.perf_counter()

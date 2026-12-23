@@ -51,6 +51,10 @@
             "title": "N Paths",
             "type": "integer"
           },
+          "queued_ms": {
+            "title": "Queued Ms",
+            "type": "integer"
+          },
           "stopped_by": {
             "enum": [
               "target",
@@ -77,6 +81,7 @@
           "n_paths",
           "batches",
           "deadline_ms",
+          "queued_ms",
           "elapsed_ms",
           "engine_version"
         ],

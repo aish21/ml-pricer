@@ -2,7 +2,7 @@
 
 import logging
 import time
-from typing import Any, Literal
+from typing import Any, Callable, Literal
 
 from src.final.market import (
     EQUITY_GBM_PIECEWISE_MODEL_VERSION,
@@ -89,8 +89,16 @@ def price_phoenix_to_accuracy(
     half_width: float,
     deadline_ms: int,
     seed: int = DEFAULT_REFERENCE_SEED,
+    *,
+    queued_ms: float = 0.0,
+    remaining_ms: float | None = None,
+    cancelled: Callable[[], bool] | None = None,
 ) -> dict[str, Any]:
-    """Price with the fast engine until a 95% half-width or the deadline is met."""
+    """Price with the fast engine until a 95% half-width or the deadline is met.
+
+    ``remaining_ms`` is what queueing left of ``deadline_ms``, and is the
+    engine's budget; without it the engine gets the whole deadline.
+    """
     if not isinstance(market, EquityMarketTermStructure):
         raise InvalidPricingInputError("invalid equity market term structure")
     if not isinstance(contract, PhoenixSingleV3Contract):
@@ -103,7 +111,8 @@ def price_phoenix_to_accuracy(
             market,
             seed=int(seed),
             half_width=float(half_width),
-            deadline_ms=float(deadline_ms),
+            deadline_ms=float(deadline_ms if remaining_ms is None else remaining_ms),
+            cancelled=cancelled,
         )
     except MarketDataValidationError as exc:
         raise InvalidPricingInputError(str(exc)) from exc
@@ -124,7 +133,8 @@ def price_phoenix_to_accuracy(
         "stopped_by": estimate["stopped_by"],
         "n_paths": estimate["n_paths"],
         "batches": estimate["batches"],
-        "deadline_ms": int(round(estimate["deadline_ms"])),
+        "deadline_ms": int(deadline_ms),
+        "queued_ms": int(round(queued_ms)),
         "elapsed_ms": int(round(estimate["elapsed_ms"])),
         "engine_version": estimate["engine_version"],
     }

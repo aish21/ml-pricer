@@ -5,7 +5,7 @@ import logging
 from datetime import datetime
 from typing import Any, Callable, Literal
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -26,6 +26,7 @@ from app.api.responses import (
     ResearchMarketEnvelope,
     RiskEnvelope,
 )
+from app.compute import ComputeTicket, run_compute
 from app.services.diagnostics_service import (
     InvalidDiagnosticsInputError,
     get_phoenix_diagnostics,
@@ -310,15 +311,14 @@ def _status_code(exc: Exception) -> int | None:
 def api_errors(failure_message: str) -> Callable[[Callable[..., Any]], Any]:
     """Map domain errors to responses; log anything else and return a bare 500.
 
-    The endpoint stays a plain ``def``, so FastAPI still runs it in the
-    threadpool, and ``functools.wraps`` keeps its signature for validation.
+    ``functools.wraps`` keeps the endpoint's signature for validation.
     """
 
     def decorate(endpoint: Callable[..., Any]) -> Callable[..., Any]:
         @functools.wraps(endpoint)
-        def wrapper(*args: Any, **kwargs: Any) -> Any:
+        async def wrapper(*args: Any, **kwargs: Any) -> Any:
             try:
-                return endpoint(*args, **kwargs)
+                return await endpoint(*args, **kwargs)
             except Exception as exc:
                 status_code = _status_code(exc)
                 if status_code is not None:
@@ -347,89 +347,113 @@ def _unavailable(message: str) -> JSONResponse:
     "/phoenix/price", response_model=PriceEnvelope, response_model_exclude_unset=True
 )
 @api_errors("pricing failed")
-def price(req: PhoenixPricingRequest):
-    market, contract = req.market.to_domain(), req.contract.to_domain()
-    if req.accuracy is not None:
-        result = price_phoenix_to_accuracy(
-            market,
-            contract,
-            half_width=req.accuracy.half_width,
-            deadline_ms=req.accuracy.deadline_ms,
-            seed=req.seed,
-        )
-    else:
-        result = price_phoenix(
-            market=market,
-            contract=contract,
-            n_paths=DEFAULT_PRICE_PATHS if req.n_paths is None else req.n_paths,
-            seed=req.seed,
-        )
-    return {"status": "success", "result": result}
+async def price(req: PhoenixPricingRequest, request: Request):
+    def work(ticket: ComputeTicket):
+        market, contract = req.market.to_domain(), req.contract.to_domain()
+        if req.accuracy is not None:
+            result = price_phoenix_to_accuracy(
+                market,
+                contract,
+                half_width=req.accuracy.half_width,
+                deadline_ms=req.accuracy.deadline_ms,
+                seed=req.seed,
+                queued_ms=ticket.queued_ms,
+                remaining_ms=ticket.remaining_ms,
+                cancelled=ticket.cancelled,
+            )
+        else:
+            result = price_phoenix(
+                market=market,
+                contract=contract,
+                n_paths=DEFAULT_PRICE_PATHS if req.n_paths is None else req.n_paths,
+                seed=req.seed,
+            )
+        return {"status": "success", "result": result}
+
+    return await run_compute(
+        request,
+        work,
+        deadline_ms=None if req.accuracy is None else req.accuracy.deadline_ms,
+    )
 
 
 @router.post("/phoenix/diagnostics", response_model=DiagnosticsEnvelope)
 @api_errors("diagnostics failed")
-def diagnostics(req: PhoenixDiagnosticsRequest):
-    result = get_phoenix_diagnostics(
-        market=req.market.to_domain(),
-        contract=req.contract.to_domain(),
-        n_paths=req.n_paths,
-        seed=req.seed,
-        convergence_path_counts=req.convergence_path_counts,
-        spot_shocks_pct=req.spot_shocks_pct,
-        volatility_shocks_abs=req.volatility_shocks_abs,
-    )
-    return {"status": "success", "diagnostics": result}
+async def diagnostics(req: PhoenixDiagnosticsRequest, request: Request):
+    def work(ticket: ComputeTicket):
+        result = get_phoenix_diagnostics(
+            market=req.market.to_domain(),
+            contract=req.contract.to_domain(),
+            n_paths=req.n_paths,
+            seed=req.seed,
+            convergence_path_counts=req.convergence_path_counts,
+            spot_shocks_pct=req.spot_shocks_pct,
+            volatility_shocks_abs=req.volatility_shocks_abs,
+        )
+        return {"status": "success", "diagnostics": result}
+
+    return await run_compute(request, work)
 
 
 @router.post("/phoenix/scenario")
 @api_errors("scenario calculation failed")
-def scenario(req: PhoenixScenarioRequest):
-    result = run_phoenix_scenario(
-        market=req.market.to_domain(),
-        contract=req.contract.to_domain(),
-        shock=req.shock.model_dump(exclude_none=True),
-        n_paths=req.n_paths,
-        seed=req.seed,
-    )
-    return {"status": "success", "result": result}
+async def scenario(req: PhoenixScenarioRequest, request: Request):
+    def work(ticket: ComputeTicket):
+        result = run_phoenix_scenario(
+            market=req.market.to_domain(),
+            contract=req.contract.to_domain(),
+            shock=req.shock.model_dump(exclude_none=True),
+            n_paths=req.n_paths,
+            seed=req.seed,
+        )
+        return {"status": "success", "result": result}
+
+    return await run_compute(request, work)
 
 
 @router.post("/phoenix/risk", response_model=RiskEnvelope)
 @api_errors("risk calculation failed")
-def risk(req: PhoenixRiskRequest):
-    result = calculate_phoenix_risk(
-        market=req.market.to_domain(),
-        contract=req.contract.to_domain(),
-        bumps=req.bumps.model_dump(),
-        n_paths=req.n_paths,
-        seed=req.seed,
-    )
-    return {"status": "success", "result": result}
+async def risk(req: PhoenixRiskRequest, request: Request):
+    def work(ticket: ComputeTicket):
+        result = calculate_phoenix_risk(
+            market=req.market.to_domain(),
+            contract=req.contract.to_domain(),
+            bumps=req.bumps.model_dump(),
+            n_paths=req.n_paths,
+            seed=req.seed,
+        )
+        return {"status": "success", "result": result}
+
+    return await run_compute(request, work)
 
 
 @router.post(
     "/market-data/research-term-structure", response_model=ResearchMarketEnvelope
 )
 @api_errors("research market build failed")
-def build_research_term_structure(req: ResearchTermStructureBuildRequest):
-    built = get_research_market_data_service().build_term_structure(
-        symbol=req.market.symbol,
-        underlier_type=req.market.underlier_type,
-        maturity_years=req.maturity_years,
-    )
-    try:
-        snapshot = save_research_market_snapshot(
-            market=built.market.to_dict(), calibration=built.calibration
+async def build_research_term_structure(
+    req: ResearchTermStructureBuildRequest, request: Request
+):
+    def work(ticket: ComputeTicket):
+        built = get_research_market_data_service().build_term_structure(
+            symbol=req.market.symbol,
+            underlier_type=req.market.underlier_type,
+            maturity_years=req.maturity_years,
         )
-    except MarketSnapshotStoreError:
-        return _unavailable("research market could not be frozen")
-    return {
-        "status": "success",
-        "market_term_structure": built.market.to_dict(),
-        "market_calibration": built.calibration,
-        "market_snapshot": snapshot,
-    }
+        try:
+            snapshot = save_research_market_snapshot(
+                market=built.market.to_dict(), calibration=built.calibration
+            )
+        except MarketSnapshotStoreError:
+            return _unavailable("research market could not be frozen")
+        return {
+            "status": "success",
+            "market_term_structure": built.market.to_dict(),
+            "market_calibration": built.calibration,
+            "market_snapshot": snapshot,
+        }
+
+    return await run_compute(request, work)
 
 
 @router.get("/phoenix/shadow/status")
@@ -456,9 +480,14 @@ def shadow_readiness(limit: int = Query(default=100_000, ge=1, le=100_000)):
 
 
 @router.post("/phoenix/shadow/replay")
-def shadow_replay(limit: int = Query(default=100, ge=1, le=1_000)):
-    try:
-        replay = replay_expanded_shadow_observations(SHADOW_PRODUCT, limit=limit)
-    except ExpandedShadowMonitoringError:
-        return _unavailable("shadow replay unavailable")
-    return {"status": "success", "replay": replay}
+async def shadow_replay(
+    request: Request, limit: int = Query(default=100, ge=1, le=1_000)
+):
+    def work(ticket: ComputeTicket):
+        try:
+            replay = replay_expanded_shadow_observations(SHADOW_PRODUCT, limit=limit)
+        except ExpandedShadowMonitoringError:
+            return _unavailable("shadow replay unavailable")
+        return {"status": "success", "replay": replay}
+
+    return await run_compute(request, work)

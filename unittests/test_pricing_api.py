@@ -1,3 +1,4 @@
+import asyncio
 import os
 import tempfile
 from datetime import datetime, timezone
@@ -21,6 +22,7 @@ os.environ.setdefault(
 
 from app.api import v2
 from app.backend import app
+from unittests.helpers import StubRequest
 
 
 client = TestClient(app)
@@ -543,10 +545,15 @@ def test_response_models_drop_nothing_the_services_return(monkeypatch):
         else:
             yield prefix
 
+    async def call(endpoint, body):
+        return await endpoint(body, StubRequest())
+
     for path, payload, request_model in routes:
         route = next(r for r in app.routes if getattr(r, "path", None) == path)
         # The endpoint called directly: what the service built, no response model.
-        raw = jsonable_encoder(route.endpoint(request_model(**payload)))
+        raw = jsonable_encoder(
+            asyncio.run(call(route.endpoint, request_model(**payload)))
+        )
         served = client.post(path, json=payload).json()
 
         assert set(key_paths(served)) == set(key_paths(raw)), path
@@ -566,6 +573,7 @@ def test_accuracy_request_returns_an_adaptive_price():
     result = response.json()["result"]
     assert result["pricing_method"] == "monte_carlo_adaptive"
     assert result["accuracy"]["deadline_ms"] == 1000
+    assert result["accuracy"]["queued_ms"] >= 0
     assert result["accuracy"]["engine_version"] == "phoenix-fast-mc-v1"
     assert result["accuracy"]["target_half_width"] == 0.005
     assert result["n_paths"] == result["accuracy"]["n_paths"]

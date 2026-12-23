@@ -32,8 +32,10 @@ All measurements were taken on 2026-12-22.
 
 - `half_width` is the target 95% confidence half-width, in price per 1 of
   notional, from 0.0002 to 0.05.
-- `deadline_ms` is the compute budget, from 50 to 2,000 ms. It defaults to
-  1,000.
+- `deadline_ms` is the time allowed from when the request reaches the server,
+  including any wait for a compute slot, from 50 to 2,000 ms. It defaults to
+  1,000. A request that cannot start in time gets a 503
+  ([serving under load](serving-under-load.md)).
 - Sending both `n_paths` and `accuracy` returns 422. Sending neither prices
   2,000 reference-engine paths, as before.
 
@@ -45,9 +47,10 @@ default request on its saved SPY market:
 "accuracy": { "target_half_width": 0.002, "achieved_half_width": 0.0007372139759013927,
               "target_met": true, "stopped_by": "target",
               "n_paths": 12288, "batches": 2, "deadline_ms": 1000,
-              "elapsed_ms": 26, "engine_version": "phoenix-fast-mc-v1" }
+              "queued_ms": 1, "elapsed_ms": 27, "engine_version": "phoenix-fast-mc-v1" }
 ```
 
+`queued_ms` is the time before computing began and `elapsed_ms` is compute time.
 `stopped_by` is exactly one of `target`, `deadline` or `path_cap`.
 `target_met` is true only when the run stopped on its target, so a deadline
 stop is never presented as a met target. The shadow surrogate does not run on
