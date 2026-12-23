@@ -181,8 +181,8 @@ behind, not its speed.
 | 5 | 554 s | 122 ms, 79 ms | 9,521 | 1,935 |
 | 10 | 1,401 s | 357 ms, 200 ms | 6,786 | 1,728 |
 
-The larger budget prices faster, but takes about 3 times as many prices to repay as the
-first network did. The two comparisons use different notes, so the gap between them is
+The larger budget prices faster, but with 3 or more assets it takes about 3 times as
+many prices to repay as the first network did. The two comparisons use different notes, so the gap between them is
 not all due to training. On the same tuning notes, longer training gave 19%.
 
 **Predictions.** Both held: the ratio at 10 assets is within 1.6 to 1.9, and the gate
