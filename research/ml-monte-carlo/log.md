@@ -29,3 +29,47 @@ entry. The plan is in [README.md](README.md).
   solver now refuses such a schedule. No timed run had been made.
 - **Resources:** native, 1 thread, 4 min 22 s, no container. Memory was not
   measured.
+
+## 002 · 2026-12-23 · R1, tuning the classical methods
+
+- **Question:** which settings suit the regression hedge and Sobol?
+- **Command:** `python research/ml-monte-carlo/run_r1.py tune --out …/002.json`
+- **Commit:** `70524c3`. Plan: [stages/r1-baselines.md](stages/r1-baselines.md).
+- **Result:** hedge 2.16× at 48 dates and 16 bins. Sobol 1.45× with one date per
+  observation period.
+- **Decision:** the hedge's best setting was at the edge of the grid. Widen it on the
+  same tuning notes before comparing anything.
+- **Resources:** 1 thread, 3 min 24 s.
+
+## 003 · 2026-12-23 · R1, wider tuning
+
+- **Command:** `python research/ml-monte-carlo/run_r1.py tune --grid wider --out …/003.json`,
+  at the commit after `70524c3`.
+- **Result:** 48 dates and 16 bins again, at 2.15×. 8 bins and 96 dates were worse.
+- **Decision:** settings fixed in commit `654fbcf`.
+- **Resources:** 1 thread, 3 min 24 s.
+
+## 004 · 2026-12-23 · R1, first comparison (ranking not used)
+
+- **Question:** which classical method is best at each basket size?
+- **Prediction:** the hedge, by 3× or more at 1 asset and below 2× at 10.
+- **Command:** `run_r1.py reference` in two halves, then `run_r1.py compare`.
+- **Commit:** `654fbcf`.
+- **Result:** every method is unbiased. Sobol appeared to win at 10 assets with 3.6×.
+- **Problem:** the 10-asset baseline took 4.2 times as long as the 5-asset one for
+  twice the work. A timing check found the cause: blocks of 16,384 paths take
+  about twice as long as two of 8,192 with 10 assets, and only Sobol used 8,192.
+- **Decision:** keep the bias results and reference prices. Repeat the timing with
+  equal blocks. Drop survival conditioning.
+- **Resources:** reference prices, 2 processes, 3 min 32 s. Comparison, 1 thread,
+  5 min 29 s, 572 MB at peak. Timing check, 1 min 7 s.
+
+## 005 · 2026-12-23 · R1, comparison with equal blocks
+
+- **Command:** `run_r1.py compare`, 24 rounds, new path seeds.
+- **Commit:** `8313196`.
+- **Result:** the regression hedge is 1.7× to 2.3× faster than the baseline and has
+  the highest mean at every size. Sobol gives 1.3× to 1.8×, level with the hedge
+  at 1 and 2 assets. No bias.
+- **Decision:** R1 passes. R2 has to beat the regression hedge by 2×.
+- **Resources:** 1 thread, 5 min 57 s.

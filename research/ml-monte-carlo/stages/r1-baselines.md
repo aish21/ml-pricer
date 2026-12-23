@@ -84,4 +84,51 @@ speed-up. It becomes the bar for R2.
 
 ## Findings
 
-Not run yet.
+**R1 passes. The regression hedge is the bar for R2.** It is 1.7× to 2.3× faster
+than the baseline at equal error, and its gain does not fade as assets are added.
+
+Speed-up over the terminal control, geometric mean over 6 notes with a 95%
+interval over notes (`results/005.json`, commit `8313196`):
+
+| Assets | Regression hedge | Randomised Sobol | Hedge ÷ Sobol | Time to fit the hedge |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 2.04 (1.54–2.61) | 1.77 (1.52–2.13) | 1.15 (0.86–1.53) | 0.3 s |
+| 2 | 1.70 (1.49–1.95) | 1.66 (1.45–1.95) | 1.02 (0.77–1.32) | 0.8 s |
+| 3 | 2.00 (1.86–2.24) | 1.48 (1.26–1.78) | 1.35 (1.22–1.51) | 1.2 s |
+| 5 | 2.22 (2.04–2.48) | 1.80 (1.38–2.37) | 1.23 (1.02–1.51) | 2.1 s |
+| 10 | 2.28 (2.11–2.49) | 1.29 (1.06–1.57) | 1.77 (1.54–2.01) | 5.2 s |
+
+With 1 and 2 assets the hedge and Sobol cannot be told apart. From 3 assets up the
+hedge is ahead. Six notes is a small sample, so the intervals are rough.
+
+Survival conditioning scored 0.91 at 1 asset and 0.35 to 0.43 at 2 to 10
+(`results/004.json`), and is dropped.
+
+**Checks.** The path-by-path, exact-grid and perfect-correlation tests pass. The
+largest bias statistic was 3.07 of a permitted 3.53 in entry 004, and 2.58 of
+3.45 in entry 005.
+
+**A mistake that was caught.** Entry 004 had Sobol winning at 10 assets with 3.6×.
+Its smaller blocks fitted the processor's cache and the baseline's did not. With
+equal blocks it is 1.3×.
+
+**Predictions**
+
+| Prediction | Outcome |
+| --- | --- |
+| The hedge is best at 1 asset, by 3× or more | **Wrong on size.** 2.0×, and level with Sobol |
+| Its gain falls below 2× at 10 assets | **Wrong.** 2.3× |
+| Survival conditioning is slower than the baseline | **Right** |
+| Sobol gives 1.5–3× and depends least on basket size | **Mostly wrong.** 1.3–1.8×, lowest at 10 assets |
+
+**What it means for R2**
+
+1. R2 asks for 2× over the best classical method. That is now about 4× to 4.6× over
+   the baseline with 3 or more assets.
+2. A network's cost matters less in a bigger basket. The small network in R0 took about
+   59 ns per path and date, or 2.8 µs a path over 48 dates. The baseline takes about
+   1.5 µs a path for 1 asset and 14 µs for 10. A network for 10 assets would need
+   more inputs, so this is a rough guide.
+3. The hedge is limited by noise in its fit: finer bins and more dates did worse in
+   tuning. A smooth model that shares information between bins and dates is
+   where a network could gain.
