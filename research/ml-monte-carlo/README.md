@@ -1,6 +1,6 @@
 # ML inside Monte Carlo: research programme
 
-Status: approved 2026-12-23. Stage R0 is under way. Results go in [log.md](log.md).
+Status: approved 2026-12-23. R0 is done and C1 survived; R1 is next. Results go in [log.md](log.md).
 
 ## The question
 
@@ -124,7 +124,7 @@ Each ends in a decision, and none starts without the one before it.
 
 | Stage | Work | Continue if |
 | --- | --- | --- |
-| **R0. Ceiling** | Grid price and ideal hedge for testbed A. Speed-up of the ideal hedge and the exact value function at 4 to 252 dates, on 3 notes | Always go to R1. C1 decides whether testbed A gets a network at all |
+| **R0. Ceiling** ([done](stages/r0-ceiling.md)) | Grid price and ideal hedge for testbed A. Speed-up of the ideal hedge and the exact value function at 4 to 252 dates, on 3 notes | Always go to R1. C1 decides whether testbed A gets a network at all |
 | **R1. Testbed B** | A worst-of engine for 1 to 10 assets, checked against today's engine at 1 asset. All classical baselines | It matches, and the baselines are unbiased |
 | **R2. Does it scale?** | Learned hedge, one network per note, at 1, 2, 3, 5 and 10 assets. Tests C2 | At least 2× over the best classical method for some case with 3 or more assets |
 | **R3. Avenues** | Avenues 2 to 6, each with its own one-page plan. Tests C3 | An avenue is kept if it adds at least 1.3× |

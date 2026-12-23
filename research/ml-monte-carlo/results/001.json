@@ -1,0 +1,451 @@
+{
+  "n_paths": 32768,
+  "rounds": 20,
+  "seed": 20261223,
+  "interval_level": 0.9916666666666667,
+  "network_seconds_per_date": 0.001935575004608836,
+  "summary": [
+    {
+      "parts": 1,
+      "dates": [
+        6,
+        4,
+        4,
+        4,
+        4
+      ],
+      "speed_up": 0.9179457812240741,
+      "speed_up_interval": [
+        0.9053399586102716,
+        0.9302055011313127
+      ],
+      "speed_up_with_network": 0.8179752861901685,
+      "speed_up_with_network_interval": [
+        0.8076579996753765,
+        0.8280593707497322
+      ]
+    },
+    {
+      "parts": 3,
+      "dates": [
+        18,
+        12,
+        12,
+        12,
+        12
+      ],
+      "speed_up": 1.9288552369026863,
+      "speed_up_interval": [
+        1.9091823092648124,
+        1.949042297829006
+      ],
+      "speed_up_with_network": 1.4237446051430596,
+      "speed_up_with_network_interval": [
+        1.4116920401125685,
+        1.4366416284523835
+      ]
+    },
+    {
+      "parts": 6,
+      "dates": [
+        36,
+        24,
+        24,
+        24,
+        24
+      ],
+      "speed_up": 3.030607042102513,
+      "speed_up_interval": [
+        2.994797901303246,
+        3.0650100253274544
+      ],
+      "speed_up_with_network": 1.8102425703637028,
+      "speed_up_with_network_interval": [
+        1.7926484030973828,
+        1.8270533948113437
+      ]
+    },
+    {
+      "parts": 13,
+      "dates": [
+        78,
+        52,
+        52,
+        52,
+        52
+      ],
+      "speed_up": 4.851369325700026,
+      "speed_up_interval": [
+        4.80003929243515,
+        4.901595276184215
+      ],
+      "speed_up_with_network": 2.085697257534787,
+      "speed_up_with_network_interval": [
+        2.0672368953551468,
+        2.1044035279432327
+      ]
+    },
+    {
+      "parts": 26,
+      "dates": [
+        156,
+        104,
+        104,
+        104,
+        104
+      ],
+      "speed_up": 6.791379072258614,
+      "speed_up_interval": [
+        6.719375111684946,
+        6.874051225371708
+      ],
+      "speed_up_with_network": 2.0846003516116354,
+      "speed_up_with_network_interval": [
+        2.0646400599892702,
+        2.1063136634381907
+      ]
+    },
+    {
+      "parts": null,
+      "dates": [
+        252,
+        255,
+        255,
+        255,
+        255
+      ],
+      "speed_up": 9.86590485510998,
+      "speed_up_interval": [
+        9.740080583549394,
+        9.992047680844076
+      ],
+      "speed_up_with_network": 2.0775707837837047,
+      "speed_up_with_network_interval": [
+        2.0551241774825892,
+        2.098414887622913
+      ]
+    }
+  ],
+  "notes": [
+    {
+      "case_id": "golden-baseline",
+      "grid_price": 1.0074215813100604,
+      "z_reference": -1.3493634390703335,
+      "grid_seconds": 22.199397999997018,
+      "baseline_seconds": 0.06727789999422384,
+      "path_variance_plain": 0.00950188592559795,
+      "settings": [
+        {
+          "dates": 6,
+          "z_against_grid": -0.4793162800558317,
+          "variance_ratio": 0.7602000265605853,
+          "time_ratio": 1.0256069607581861,
+          "speed_up": 0.735822493970092,
+          "path_variance_hedged": 0.0028225688761819453,
+          "path_variance_value_function": 0.0005305974202613845
+        },
+        {
+          "dates": 18,
+          "z_against_grid": -0.2209862147861749,
+          "variance_ratio": 1.6717151402608925,
+          "time_ratio": 1.0648522332036225,
+          "speed_up": 1.5558081010720641,
+          "path_variance_hedged": 0.0014097401730430105,
+          "path_variance_value_function": 0.00025030284721579247
+        },
+        {
+          "dates": 36,
+          "z_against_grid": 0.2978053047755371,
+          "variance_ratio": 2.780623265307187,
+          "time_ratio": 1.1582550727766983,
+          "speed_up": 2.408506674809608,
+          "path_variance_hedged": 0.0008757832254260042,
+          "path_variance_value_function": 0.0001452018436343755
+        },
+        {
+          "dates": 78,
+          "z_against_grid": 0.9952757073499817,
+          "variance_ratio": 4.921988255630022,
+          "time_ratio": 1.3052344460181884,
+          "speed_up": 3.779796008122863,
+          "path_variance_hedged": 0.000505414053849482,
+          "path_variance_value_function": 6.955598027599363e-05
+        },
+        {
+          "dates": 156,
+          "z_against_grid": 1.9458678446277797,
+          "variance_ratio": 7.911001720545437,
+          "time_ratio": 1.5877099987528194,
+          "speed_up": 4.9990662743412395,
+          "path_variance_hedged": 0.000318489998209479,
+          "path_variance_value_function": 3.052796111037753e-05
+        },
+        {
+          "dates": 252,
+          "z_against_grid": 1.8153678262220303,
+          "variance_ratio": 12.329014563844833,
+          "time_ratio": 1.927390062395983,
+          "speed_up": 6.3836190532818025,
+          "path_variance_hedged": 0.00020598381546283313,
+          "path_variance_value_function": 2.0794947503679486e-13
+        }
+      ]
+    },
+    {
+      "case_id": "seasoned-memory-unpaid",
+      "grid_price": 0.8979535094034443,
+      "z_reference": -0.5250257930681299,
+      "grid_seconds": 53.55561569999554,
+      "baseline_seconds": 0.06770830000459682,
+      "path_variance_plain": 0.02931749756580083,
+      "settings": [
+        {
+          "dates": 4,
+          "z_against_grid": 0.9635775690271322,
+          "variance_ratio": 0.698146742133732,
+          "time_ratio": 1.034254097354407,
+          "speed_up": 0.6728434688344406,
+          "path_variance_hedged": 0.004495414252933564,
+          "path_variance_value_function": 0.0014657728963932753
+        },
+        {
+          "dates": 12,
+          "z_against_grid": 0.5040094357839954,
+          "variance_ratio": 1.3466218145473297,
+          "time_ratio": 1.0451500255893051,
+          "speed_up": 1.2798912845831956,
+          "path_variance_hedged": 0.0025980650555029175,
+          "path_variance_value_function": 0.0006779681792040537
+        },
+        {
+          "dates": 24,
+          "z_against_grid": 0.16807240579770372,
+          "variance_ratio": 2.135246571337222,
+          "time_ratio": 1.1095681446574992,
+          "speed_up": 1.9297879460870322,
+          "path_variance_hedged": 0.0017273306329648984,
+          "path_variance_value_function": 0.00040224735755352124
+        },
+        {
+          "dates": 52,
+          "z_against_grid": 0.6509887087991674,
+          "variance_ratio": 3.6605310281708268,
+          "time_ratio": 1.2097809667871438,
+          "speed_up": 3.020698404686871,
+          "path_variance_hedged": 0.0010400587509793383,
+          "path_variance_value_function": 0.00021092804046374502
+        },
+        {
+          "dates": 104,
+          "z_against_grid": 0.8402867639534425,
+          "variance_ratio": 5.912069062276021,
+          "time_ratio": 1.423034445747676,
+          "speed_up": 4.1594777152868625,
+          "path_variance_hedged": 0.0006458180401528342,
+          "path_variance_value_function": 0.00010579001902121454
+        },
+        {
+          "dates": 255,
+          "z_against_grid": 0.7785784851111464,
+          "variance_ratio": 12.629195776738758,
+          "time_ratio": 2.0609674074406614,
+          "speed_up": 6.180199761700291,
+          "path_variance_hedged": 0.00028790706290185143,
+          "path_variance_value_function": 2.4430624377812894e-13
+        }
+      ]
+    },
+    {
+      "case_id": "new-issue-memory",
+      "grid_price": 0.992685259523855,
+      "z_reference": -0.1048083585978635,
+      "grid_seconds": 58.09523159998935,
+      "baseline_seconds": 0.06898755000293022,
+      "path_variance_plain": 0.007033602009762917,
+      "settings": [
+        {
+          "dates": 4,
+          "z_against_grid": -1.0246523176413613,
+          "variance_ratio": 0.8193339648414748,
+          "time_ratio": 1.0183972575889566,
+          "speed_up": 0.8035209849729064,
+          "path_variance_hedged": 0.0022659569703643613,
+          "path_variance_value_function": 0.000534350625927127
+        },
+        {
+          "dates": 12,
+          "z_against_grid": -0.19176585701671944,
+          "variance_ratio": 1.6222495392338492,
+          "time_ratio": 1.0562891939801609,
+          "speed_up": 1.533742842165319,
+          "path_variance_hedged": 0.0012264400704708306,
+          "path_variance_value_function": 0.00026766568489468545
+        },
+        {
+          "dates": 24,
+          "z_against_grid": 0.12623032517839575,
+          "variance_ratio": 2.5727710677394042,
+          "time_ratio": 1.119746906638642,
+          "speed_up": 2.3103564465727753,
+          "path_variance_hedged": 0.0007945338243066484,
+          "path_variance_value_function": 0.00016419652658397144
+        },
+        {
+          "dates": 52,
+          "z_against_grid": -1.5032653724586127,
+          "variance_ratio": 4.3769801288230195,
+          "time_ratio": 1.2370746515423927,
+          "speed_up": 3.561933103720848,
+          "path_variance_hedged": 0.0004766142137556737,
+          "path_variance_value_function": 8.838171576632168e-05
+        },
+        {
+          "dates": 104,
+          "z_against_grid": -0.5828686840342948,
+          "variance_ratio": 7.235524786698765,
+          "time_ratio": 1.42360609826676,
+          "speed_up": 5.083608448508755,
+          "path_variance_hedged": 0.00029143168565802,
+          "path_variance_value_function": 4.504983484181861e-05
+        },
+        {
+          "dates": 255,
+          "z_against_grid": -0.30650899129985415,
+          "variance_ratio": 16.145411991067746,
+          "time_ratio": 2.0371319379079345,
+          "speed_up": 7.946949308730773,
+          "path_variance_hedged": 0.00013028612946698246,
+          "path_variance_value_function": 1.2514049258141083e-13
+        }
+      ]
+    },
+    {
+      "case_id": "knocked-in-step-down",
+      "grid_price": 0.9755528259406205,
+      "z_reference": 0.18409082036676555,
+      "grid_seconds": 5.997510500004864,
+      "baseline_seconds": 0.06692519999342039,
+      "path_variance_plain": 0.010474970035962417,
+      "settings": [
+        {
+          "dates": 4,
+          "z_against_grid": 0.4145703862208912,
+          "variance_ratio": 1.2356499482585013,
+          "time_ratio": 1.0319828569971712,
+          "speed_up": 1.2041877161777372,
+          "path_variance_hedged": 0.0018503919440903168,
+          "path_variance_value_function": 0.0
+        },
+        {
+          "dates": 12,
+          "z_against_grid": 0.5550390045484789,
+          "variance_ratio": 3.036229841512603,
+          "time_ratio": 1.0541084329102157,
+          "speed_up": 2.8863263941062574,
+          "path_variance_hedged": 0.0008031800863481642,
+          "path_variance_value_function": 0.0
+        },
+        {
+          "dates": 24,
+          "z_against_grid": 1.3017281753071297,
+          "variance_ratio": 5.257287682401442,
+          "time_ratio": 1.0902750833265613,
+          "speed_up": 4.844371863368527,
+          "path_variance_hedged": 0.0004859644493159716,
+          "path_variance_value_function": 0.0
+        },
+        {
+          "dates": 52,
+          "z_against_grid": 0.9962523079389304,
+          "variance_ratio": 9.423360707378677,
+          "time_ratio": 1.170366880197367,
+          "speed_up": 8.085300773039934,
+          "path_variance_hedged": 0.0002853745624677452,
+          "path_variance_value_function": 0.0
+        },
+        {
+          "dates": 104,
+          "z_against_grid": 0.829088150503538,
+          "variance_ratio": 15.406622834580205,
+          "time_ratio": 1.3425516706162977,
+          "speed_up": 11.563512957103725,
+          "path_variance_hedged": 0.0001814849911331241,
+          "path_variance_value_function": 0.0
+        },
+        {
+          "dates": 255,
+          "z_against_grid": 0.35619729476613843,
+          "variance_ratio": 29.027014565252347,
+          "time_ratio": 1.7862094195567375,
+          "speed_up": 16.400507713474052,
+          "path_variance_hedged": 9.870032562770317e-05,
+          "path_variance_value_function": 0.0
+        }
+      ]
+    },
+    {
+      "case_id": "coverage",
+      "grid_price": 0.9193351133650367,
+      "z_reference": -0.3012208121119512,
+      "grid_seconds": 59.71656250000524,
+      "baseline_seconds": 0.06654084999172483,
+      "path_variance_plain": 0.027892666083934425,
+      "settings": [
+        {
+          "dates": 4,
+          "z_against_grid": -0.8063195257446827,
+          "variance_ratio": 1.4000195336680394,
+          "time_ratio": 1.0331921200479077,
+          "speed_up": 1.3605253362497842,
+          "path_variance_hedged": 0.004890140481770504,
+          "path_variance_value_function": 0.0006210815229245149
+        },
+        {
+          "dates": 12,
+          "z_against_grid": -0.29345435276137427,
+          "variance_ratio": 3.2174337108937228,
+          "time_ratio": 1.075178087247342,
+          "speed_up": 3.028803318791833,
+          "path_variance_hedged": 0.002264530873248724,
+          "path_variance_value_function": 0.0002941714340272937
+        },
+        {
+          "dates": 24,
+          "z_against_grid": 0.07097490114959097,
+          "variance_ratio": 5.40708874319315,
+          "time_ratio": 1.1075358821704662,
+          "speed_up": 4.914442235237624,
+          "path_variance_hedged": 0.0013899860381803779,
+          "path_variance_value_function": 0.00017987645254396667
+        },
+        {
+          "dates": 52,
+          "z_against_grid": 0.06449601641050365,
+          "variance_ratio": 9.81478261496577,
+          "time_ratio": 1.2154156641925418,
+          "speed_up": 8.172671113176312,
+          "path_variance_hedged": 0.0007859436885336065,
+          "path_variance_value_function": 9.710108748848655e-05
+        },
+        {
+          "dates": 104,
+          "z_against_grid": -0.05919024727688219,
+          "variance_ratio": 16.653636569801815,
+          "time_ratio": 1.426757746977425,
+          "speed_up": 11.8195319703972,
+          "path_variance_hedged": 0.00047173620162125273,
+          "path_variance_value_function": 4.971760784368644e-05
+        },
+        {
+          "dates": 255,
+          "z_against_grid": -0.5462327867864186,
+          "variance_ratio": 35.25848490415575,
+          "time_ratio": 1.9560369119136918,
+          "speed_up": 18.178473173785964,
+          "path_variance_hedged": 0.00022341518372817455,
+          "path_variance_value_function": 1.707014261960124e-14
+        }
+      ]
+    }
+  ]
+}
