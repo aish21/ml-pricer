@@ -11,8 +11,9 @@ import pytest
 import uvicorn
 
 from app.backend import create_app
-from unittests.test_api_protection import PRICE_PATH, PRICE_REQUEST
+from unittests.helpers import PRICE_REQUEST
 
+PRICE_PATH = "/api/v2/phoenix/price"
 WAIT_S = 5.0
 
 

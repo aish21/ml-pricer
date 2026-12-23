@@ -8,43 +8,11 @@ from app import settings
 from app.backend import app, create_app
 from app.compute import ComputeLimiter, compute_limiter
 from app.middleware import FixedWindowRateLimiter, is_compute_request
+from unittests.helpers import PRICE_REQUEST
 
 client = TestClient(app)
 
 PRICE_PATH = "/api/v2/phoenix/price"
-PRICE_REQUEST = {
-    "market": {
-        "symbol": "SPY",
-        "underlier_type": "etf",
-        "currency": "USD",
-        "valuation_time": "2026-07-13T12:00:00Z",
-        "market_data_time": "2026-07-13T11:59:58Z",
-        "spot": 100.0,
-        "segments": [
-            {
-                "end_time_years": 1.0,
-                "risk_free_rate": 0.03,
-                "dividend_yield": 0.0,
-                "volatility": 0.2,
-            }
-        ],
-        "calendar": "XNYS",
-        "day_count": "ACT/365F",
-        "source": "protection-test",
-    },
-    "contract": {
-        "reference_level": 100.0,
-        "maturity_years": 1.0,
-        "observation_times_years": [0.5, 1.0],
-        "autocall_barrier_fracs": [1.05, 1.05],
-        "coupon_barrier_frac": 1.0,
-        "coupon_rate": 0.02,
-        "knock_in_frac": 0.7,
-        "prior_knock_in_breached": False,
-        "memory_coupon": False,
-    },
-    "n_paths": 20,
-}
 
 
 def test_compute_routes_are_rate_limited_per_client(monkeypatch):
