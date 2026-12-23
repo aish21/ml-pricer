@@ -1,6 +1,6 @@
 # Serving under load design
 
-Status: direction approved 2026-12-23; this document awaits review. The next step of
+Status: approved 2026-12-23. The next step of
 the project direction, after the README rewrite (PR #19).
 
 ## Why
