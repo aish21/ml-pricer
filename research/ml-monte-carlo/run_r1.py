@@ -1,0 +1,216 @@
+"""Stage R1: classical methods on the worst-of note. See stages/r1-baselines.md.
+
+Run from the repository root:
+
+    python research/ml-monte-carlo/run_r1.py tune --out <file>
+    python research/ml-monte-carlo/run_r1.py reference --half 0 --out <file>
+    python research/ml-monte-carlo/run_r1.py compare --reference <file> <file> --out <file>
+"""
+
+import argparse
+import json
+import os
+import sys
+import time
+from pathlib import Path
+
+os.environ["OPENBLAS_NUM_THREADS"] = "1"
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE), str(HERE.parents[1])]
+
+import numpy as np  # noqa: E402
+from scipy.stats import norm  # noqa: E402
+
+import classical  # noqa: E402
+from worst_of import sample_note  # noqa: E402
+
+N_PATHS = 16_384
+REFERENCE_PATHS = 1_048_576
+TUNING_SEED, COMPARISON_SEED = 101, 202
+FIT_STREAM, REFERENCE_STREAM = 1, 2
+HEDGES = [(dates, bins) for dates in (12, 24, 48) for bins in (16, 48)]
+SOBOL_PARTS = (1, 3)
+# Chosen by the tuning run; see stages/r1-baselines.md.
+BEST_HEDGE: tuple[int, int] | None = None
+BEST_SOBOL: int | None = None
+
+
+def notes(seed: int, count: int, sizes: tuple[int, ...]):
+    rng = np.random.default_rng(seed)
+    builders = [sample_note(rng) for _ in range(count)]
+    return [((i, n), build(n)) for i, build in enumerate(builders) for n in sizes]
+
+
+def comparison_notes():
+    return notes(COMPARISON_SEED, 6, (1, 2, 3, 5, 10))
+
+
+def fit(note, seed, dates: int, bins: int):
+    parts = max(1, round(dates / len(note.observation_steps)))
+    started = time.perf_counter()
+    hedge = classical.fit_hedge(note, seed, parts, bins)
+    return hedge, time.perf_counter() - started
+
+
+def measure(cells, methods_for, rounds: int, seed: int):
+    """Means, per-path variances and times, methods alternating in each round.
+
+    Sobol runs give a few replicate means each, so variances are pooled over all
+    of a method's samples and never taken within one run.
+    """
+    prepared = [(key, methods_for(key, note)) for key, note in cells]
+    samples = {key: {name: [] for name in methods} for key, methods in prepared}
+    seconds = {key: {name: [] for name in methods} for key, methods in prepared}
+    for round_number in range(rounds):
+        for key, methods in prepared:
+            names = list(methods)
+            shift = round_number % len(names)
+            for name in names[shift:] + names[:shift]:
+                started = time.perf_counter()
+                values = methods[name]([seed, *key, round_number, names.index(name)])
+                seconds[key][name].append(time.perf_counter() - started)
+                samples[key][name].append(values)
+    rows = []
+    for key, methods in prepared:
+        for name in methods:
+            values = np.concatenate(samples[key][name])
+            rows.append(
+                {
+                    "note": key[0],
+                    "assets": key[1],
+                    "method": name,
+                    "mean": float(values.mean()),
+                    "standard_error": float(values.std(ddof=1) / np.sqrt(values.size)),
+                    "path_variance": float(
+                        values.var(ddof=1) * rounds * N_PATHS / values.size
+                    ),
+                    "seconds": float(np.median(seconds[key][name])),
+                }
+            )
+    base = {
+        (r["note"], r["assets"]): r["path_variance"] * r["seconds"]
+        for r in rows
+        if r["method"] == "terminal"
+    }
+    for r in rows:
+        work = r["path_variance"] * r["seconds"]
+        r["speed_up"] = base[r["note"], r["assets"]] / work
+    return rows
+
+
+def geometric_means(rows, by):
+    groups: dict[tuple, list[float]] = {}
+    for row in rows:
+        groups.setdefault(tuple(row[k] for k in by), []).append(row["speed_up"])
+    return {
+        " ".join(map(str, key)): float(np.exp(np.mean(np.log(values))))
+        for key, values in groups.items()
+    }
+
+
+def tune():
+    def methods_for(key, note):
+        methods = {"terminal": lambda s: classical.terminal_control(note, N_PATHS, s)}
+        for dates, bins in HEDGES:
+            hedge, _ = fit(note, [TUNING_SEED, *key, FIT_STREAM], dates, bins)
+            methods[f"hedge-{dates}-{bins}"] = (
+                lambda s, h=hedge: classical.regression_hedge(note, N_PATHS, s, h)
+            )
+        for parts in SOBOL_PARTS:
+            methods[f"sobol-{parts}"] = lambda s, p=parts: classical.sobol(
+                note, N_PATHS, s, p, replicates=8
+            )
+        return methods
+
+    rows = measure(notes(TUNING_SEED, 3, (1, 3, 10)), methods_for, 6, TUNING_SEED)
+    return {
+        "speed_up": geometric_means(rows, ["method"]),
+        "by_assets": geometric_means(rows, ["method", "assets"]),
+        "rows": rows,
+    }
+
+
+def reference(half: int):
+    """Half of the paths' cases each, so two processes can share the work."""
+    prices = []
+    for i, (key, note) in enumerate(comparison_notes()):
+        if i % 2 != half:
+            continue
+        parts = [
+            classical.terminal_control(
+                note, 65_536, [COMPARISON_SEED, *key, chunk, 0, REFERENCE_STREAM]
+            )
+            for chunk in range(REFERENCE_PATHS // 65_536)
+        ]
+        values = np.concatenate(parts)
+        prices.append(
+            {
+                "note": key[0],
+                "assets": key[1],
+                "price": float(values.mean()),
+                "standard_error": float(values.std(ddof=1) / np.sqrt(values.size)),
+            }
+        )
+    return {"prices": prices}
+
+
+def compare(reference_files: list[Path], rounds: int = 12):
+    fit_seconds = {}
+
+    def methods_for(key, note):
+        seed = [COMPARISON_SEED, *key, FIT_STREAM]
+        hedge, fit_seconds[key] = fit(note, seed, *BEST_HEDGE)
+        return {
+            "terminal": lambda s: classical.terminal_control(note, N_PATHS, s),
+            "hedge": lambda s: classical.regression_hedge(note, N_PATHS, s, hedge),
+            "survival": lambda s: classical.survival(note, N_PATHS, s),
+            "sobol": lambda s: classical.sobol(note, N_PATHS, s, BEST_SOBOL),
+        }
+
+    cells = comparison_notes()
+    rows = measure(cells, methods_for, rounds, COMPARISON_SEED)
+    truth = {
+        (p["note"], p["assets"]): p
+        for path in reference_files
+        for p in json.loads(path.read_text(encoding="utf-8"))["prices"]
+    }
+    for r in rows:
+        p = truth[r["note"], r["assets"]]
+        error = np.hypot(r["standard_error"], p["standard_error"])
+        r["z"] = (r["mean"] - p["price"]) / error
+    limit = float(norm.ppf(1 - 0.05 / 2 / len(rows)))
+    worst = max(abs(r["z"]) for r in rows)
+    return {
+        "speed_up": geometric_means(rows, ["assets", "method"]),
+        "largest_z": worst,
+        "z_limit": limit,
+        "unbiased": bool(worst <= limit),
+        "fit_seconds": [
+            {"note": k[0], "assets": k[1], "seconds": v} for k, v in fit_seconds.items()
+        ],
+        "rows": rows,
+    }
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("mode", choices=["tune", "reference", "compare"])
+    parser.add_argument("--half", type=int, choices=[0, 1])
+    parser.add_argument("--reference", type=Path, nargs=2)
+    parser.add_argument("--out", type=Path, required=True)
+    args = parser.parse_args()
+    started = time.perf_counter()
+    if args.mode == "tune":
+        report = tune()
+    elif args.mode == "reference":
+        report = reference(args.half)
+    else:
+        report = compare(args.reference)
+    report["run_seconds"] = time.perf_counter() - started
+    text = json.dumps(report, indent=2) + "\n"
+    args.out.write_text(text, encoding="utf-8", newline="\n")
+    print(json.dumps({k: v for k, v in report.items() if k != "rows"}, indent=1))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,131 @@
+"""Classical ways to price the worst-of note: what a network has to beat.
+
+Each estimator returns independent, equally weighted samples of the price, so
+the caller can take their mean and variance without knowing the method.
+"""
+
+import numpy as np
+from scipy.sparse import csr_matrix
+
+from worst_of import (
+    BinnedHedge,
+    Draw,
+    RandomSource,
+    SobolSource,
+    SurvivalSource,
+    WorstOfNote,
+    simulate,
+)
+
+PILOT_PATHS = 65_536
+FIT_SWEEPS = 2
+# Prior variance of the money held per unit of notional.
+EXPOSURE_VARIANCE = 0.25
+
+
+def generator(seed) -> np.random.Generator:
+    return np.random.Generator(np.random.PCG64(seed))
+
+
+def mirrored(rng: np.random.Generator) -> Draw:
+    def draw(n_assets: int, n_paths: int) -> np.ndarray:
+        half = rng.standard_normal((n_assets, n_paths // 2))
+        return np.concatenate([half, -half], axis=1)
+
+    return draw
+
+
+def pair_means(values: np.ndarray) -> np.ndarray:
+    half = values.shape[-1] // 2
+    return (values[..., :half] + values[..., half:]) / 2
+
+
+def remove_controls(samples: np.ndarray, controls: np.ndarray) -> np.ndarray:
+    """Subtract the best multiple of each control. Every control has mean zero."""
+    centred = controls - controls.mean(axis=1, keepdims=True)
+    beta = np.linalg.solve(centred @ centred.T, centred @ samples)
+    return samples - beta @ controls
+
+
+def terminal_control(note: WorstOfNote, n_paths: int, seed) -> np.ndarray:
+    """Today's engine, extended to several assets."""
+    run = simulate(
+        note, RandomSource(note, n_paths, mirrored(generator(seed))), n_paths
+    )
+    return remove_controls(pair_means(run.payoffs), pair_means(run.terminal))
+
+
+def regression_hedge(
+    note: WorstOfNote, n_paths: int, seed, hedge: BinnedHedge
+) -> np.ndarray:
+    source = RandomSource(note, n_paths, mirrored(generator(seed)))
+    run = simulate(note, source, n_paths, hedge)
+    return remove_controls(pair_means(run.payoffs - run.gain), pair_means(run.terminal))
+
+
+def survival(note: WorstOfNote, n_paths: int, seed) -> np.ndarray:
+    source = SurvivalSource(note, n_paths, mirrored(generator(seed)))
+    return pair_means(simulate(note, source, n_paths).payoffs)
+
+
+def sobol(
+    note: WorstOfNote, n_paths: int, seed, parts: int, replicates: int = 2
+) -> np.ndarray:
+    """One sample per independently scrambled point set."""
+    rng = generator(seed)
+    each = n_paths // replicates
+    stops = (*split_periods(note, parts)[1:], len(note.dt))
+    means = []
+    for _ in range(replicates):
+        source = SobolSource(
+            note, each, lambda d, n: rng.standard_normal((d, n)), stops, rng
+        )
+        means.append(simulate(note, source, each).payoffs.mean())
+    return np.array(means)
+
+
+def split_periods(note: WorstOfNote, parts: int) -> tuple[int, ...]:
+    """Step 0 and the dates that split each observation period into ``parts``."""
+    stops = [0, *note.observation_steps]
+    dates = {
+        int(round(step))
+        for start, end in zip(stops[:-1], stops[1:])
+        for step in np.linspace(start, end, parts + 1)
+    }
+    return tuple(sorted(dates - {len(note.dt)}))
+
+
+def fit_hedge(note: WorstOfNote, seed, parts: int, n_bins: int) -> BinnedHedge:
+    """Regress the payoff on each date's asset returns, bin by bin.
+
+    Assets share coefficients, so the number to fit does not grow with the
+    basket. Each date is fitted to what the other dates leave unexplained.
+    """
+    low = note.log_knock_in - 0.1
+    high = float(note.log_autocall[0]) + 0.2
+    blank = BinnedHedge(
+        split_periods(note, parts), low, (high - low) / n_bins, n_bins, None
+    )
+    rng = generator(seed)
+    source = RandomSource(note, PILOT_PATHS, lambda d, n: rng.standard_normal((d, n)))
+    run = simulate(note, source, PILOT_PATHS, blank)
+
+    residual = run.payoffs - run.payoffs.mean()
+    exposure = np.zeros((len(blank.steps), blank.n_cells))
+    starts = np.arange(PILOT_PATHS + 1) * note.n_assets
+    designs = [
+        csr_matrix(
+            (returns.T.ravel(), cells.T.ravel(), starts),
+            shape=(PILOT_PATHS, blank.n_cells),
+        )
+        for cells, returns in run.trades
+    ]
+    for _ in range(FIT_SWEEPS):
+        for date in range(len(designs) - 1, -1, -1):
+            design = designs[date]
+            residual += design @ exposure[date]
+            gram = (design.T @ design).toarray().astype(np.float64)
+            gram[np.diag_indices_from(gram)] += residual.var() / EXPOSURE_VARIANCE
+            exposure[date] = np.linalg.solve(gram, design.T @ residual)
+            residual -= design @ exposure[date]
+    return BinnedHedge(blank.steps, blank.low, blank.width, n_bins, exposure)
