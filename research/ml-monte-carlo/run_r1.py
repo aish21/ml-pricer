@@ -34,8 +34,8 @@ HEDGES = {
 }
 SOBOL_PARTS = (1, 3)
 # Chosen by the tuning run; see stages/r1-baselines.md.
-BEST_HEDGE: tuple[int, int] | None = None
-BEST_SOBOL: int | None = None
+BEST_HEDGE = (48, 16)
+BEST_SOBOL = 1
 
 
 def notes(seed: int, count: int, sizes: tuple[int, ...]):
