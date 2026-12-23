@@ -39,7 +39,10 @@ LONG_HEDGES = {
     "long-48-96-longer": (96, 48, 64),
 }
 # The network and long hedge each tuning run chose; see stages/r2-learned-hedge.md.
-CHOSEN = {"compare": ("net-8-96", "long-48-48")}
+CHOSEN = {
+    "compare": ("net-8-96", "long-48-48"),
+    "confirm": ("net-8-96-longer", "long-48-96-longer"),
+}
 SEEDS = {
     "tune": run_r1.TUNING_SEED,
     "compare": run_r1.COMPARISON_SEED,

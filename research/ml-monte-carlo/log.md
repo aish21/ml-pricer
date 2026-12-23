@@ -123,3 +123,22 @@ entry. The plan is in [README.md](README.md).
 - **Resources:** fits, 2 processes of 1 thread, 61 min 7 s, no container. Memory was
   not tracked. Fits with 10 assets reached 1.3 to 1.4 GB each when checked separately,
   so two at once may have passed the 2 GB limit. Scoring, 1 thread, 7 min 19 s.
+
+## 009 · 2026-12-23 · R2 follow-up, tuning with a larger budget
+
+- **Question:** do more dates or more training improve the network, and does the long
+  hedge gain from twice the paths?
+- **Command:** `run_r2.py fit tune` in two shares, `run_r1.py reference --new-notes` in
+  two halves, then `run_r2.py score tune --out …/009.json`.
+- **Commit:** `4fe434a`. Plan: the follow-up in
+  [stages/r2-learned-hedge.md](stages/r2-learned-hedge.md).
+- **Result:** the 8-8 network on 96 dates with 3,600 steps gives 3.23×, 3.68× and 5.00×
+  at 1, 3 and 10 assets. The long hedge with 48 bins on 96 dates and twice the paths
+  gives 3.29×, 2.42× and 2.72×. Tripling the training raised the network's overall
+  speed-up by 19%. 192 dates did not pay: 3.60× overall at most, against 3.90×.
+- **Decision:** those two go into the confirmation, on 6 new notes. On these 3 tuning
+  notes the network leads by 1.84× at 10 assets, but one note gives 2.40× and the other
+  two 1.61×, so that figure is not a result.
+- **Resources:** fits, 2 processes of 1 thread, 2 h 29 min, longest fit 23 min.
+  Reference prices, 2 processes, 3 min 50 s. Scoring, 1 thread, 2 min 59 s. No
+  container.
