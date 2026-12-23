@@ -21,8 +21,8 @@ import classical
 from network_hedge import load, save
 from worst_of import BinnedHedge
 
-TRAINING_STEPS = 600
-REFIT_CHUNKS = 8
+TRAINING_STEPS = 1_200
+REFIT_CHUNKS = 32
 NETWORKS = {
     "net-8-48": ((8, 8), 48),
     "net-16-48": ((16, 16), 48),

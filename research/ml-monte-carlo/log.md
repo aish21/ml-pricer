@@ -73,3 +73,21 @@ entry. The plan is in [README.md](README.md).
   at 1 and 2 assets. No bias.
 - **Decision:** R1 passes. R2 has to beat the regression hedge by 2×.
 - **Resources:** 1 thread, 5 min 57 s.
+
+## 006 · 2026-12-23 · R2, tuning (settings not used)
+
+- **Question:** which network and which long-fitted hedge go into the comparison?
+- **Command:** `run_r2.py fit tune` in two shares, then
+  `run_r2.py score tune --out …/006.json`.
+- **Commit:** `6eec80d`. Plan: [stages/r2-learned-hedge.md](stages/r2-learned-hedge.md).
+- **Result:** the 8-8 network on 48 dates gives 1.77×, 2.58× and 3.15× at 1, 3 and 10
+  assets. The best long hedge gives 2.45×, 2.17× and 2.56×. So the network leads by
+  about 1.2× with a basket and loses with one asset.
+- **Problem:** the one-asset networks were far worse than in the trials before the
+  plan. Refitting tuning notes found two faults: 600 training steps are too few, and
+  every note shared one set of starting weights.
+- **Decision:** fix both, give the long hedge more paths too, and tune again on the
+  same notes. The comparison notes are still unseen.
+- **Resources:** fits, 2 processes of 1 thread, 27 min 48 s in runs under 10 minutes,
+  about 1.1 GB in all when checked. Scoring, 1 thread, 1 min 51 s. Diagnosis,
+  2 processes, about 5 min.

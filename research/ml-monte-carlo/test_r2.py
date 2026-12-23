@@ -85,3 +85,13 @@ def test_numpy_runs_the_network_that_was_trained(n_assets):
     variance = classical.regression_hedge(note, N_PATHS, 9, hedge).var()
     assert variance == pytest.approx(report["losses"][-1], rel=0.1)
     assert variance < classical.terminal_control(note, N_PATHS, 9).var() / 1.5
+
+
+def test_each_note_starts_from_its_own_random_weights():
+    """One shared start would let a bad draw spoil every note at once."""
+    pytest.importorskip("torch")
+    from train_network import fit_network
+
+    note = sample_note(np.random.default_rng(7))(1)
+    one, two = (fit_network(note, [1, key], 3, (8, 8), 10)[0] for key in (0, 1))
+    assert np.abs(one.layers[0] - two.layers[0]).mean() > 0.1

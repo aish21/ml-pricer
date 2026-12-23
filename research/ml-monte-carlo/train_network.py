@@ -77,7 +77,8 @@ def fit_network(
     ramps = n_ramps(note.n_assets)
     sizes = [ramps * note.n_assets + 3, *hidden, max(ramps, 1)]
     basis = date_basis(note, hedge_steps)
-    model = DatedLayers(sizes, basis, seed[0], note.n_assets)
+    start = int(np.random.SeedSequence(seed).generate_state(1)[0])
+    model = DatedLayers(sizes, basis, start, note.n_assets)
     controls = torch.nn.Parameter(torch.zeros(note.n_assets))
     level = torch.nn.Parameter(torch.tensor(1.0))
     optimiser = torch.optim.Adam([*model.parameters(), controls, level], lr=PEAK_RATE)

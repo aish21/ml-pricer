@@ -45,6 +45,20 @@ The network has to beat the better of the two at each basket size.
 | Reference prices | Those of entry 004 |
 | Limits | Fits: two processes of one thread each, in runs under 10 minutes. Scoring: one thread, alone |
 
+**Amendment after the first tuning run (entry 006), before any comparison note was
+used.** That run used the settings above and exposed two faults:
+
+- 600 steps is too few. On one 1-asset tuning note, going from 600 to 1,000 steps
+  halved the loss (2.95e-4 to 1.56e-4).
+- Every note started from the same random weights, so one poor draw could spoil them
+  all. Starting weights alone moved the final loss by up to 37%.
+
+The tuning is repeated on the same notes with 1,200 steps and a separate start for each
+note. The long hedge gets the same chance: 2.2 million paths instead of 589,824,
+because its finer bins also looked short of data. The candidates, tuning rule,
+decision rules and predictions do not change. A smaller network is not tried: with 10
+assets the 8-8 one already costs only about 5% more time than the table.
+
 ## Decision rules
 
 - **Gate:** at 3, 5 or 10 assets, the network's speed-up over the best classical method
