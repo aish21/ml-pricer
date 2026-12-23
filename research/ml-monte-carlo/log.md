@@ -142,3 +142,6 @@ entry. The plan is in [README.md](README.md).
 - **Resources:** fits, 2 processes of 1 thread, 2 h 29 min, longest fit 23 min.
   Reference prices, 2 processes, 3 min 50 s. Scoring, 1 thread, 2 min 59 s. No
   container.
+  Memory was not tracked. A 10-asset fit of the larger long hedge was later measured
+  at 1.7 GB, and two of them ran at once, so this run probably passed the 2 GB limit.
+  The confirmation runs those fits one at a time and records memory.
