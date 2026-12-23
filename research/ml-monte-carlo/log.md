@@ -105,3 +105,21 @@ entry. The plan is in [README.md](README.md).
   stage's limit. Tuning stops here, so the comparison may understate the network.
 - **Resources:** fits, 2 processes of 1 thread, 61 min 18 s in runs under 10 minutes.
   Scoring, 1 thread, 1 min 47 s.
+
+## 008 · 2026-12-23 · R2, first comparison
+
+- **Question:** is one network per note at least 2× faster than the best classical
+  method, and does its lead grow with the number of assets (C2)?
+- **Prediction:** a lead of 1.2× to 1.6× at every size, so the gate fails. C2 survives.
+- **Command:** `run_r2.py fit compare` in two shares, then
+  `run_r2.py score compare --rounds 24 --reference …/004-reference-0.json
+  …/004-reference-1.json --out …/008.json`.
+- **Commit:** `cf76f53`. Plan: [stages/r2-learned-hedge.md](stages/r2-learned-hedge.md).
+- **Result:** the network's speed-up over the best classical method is 0.88×, 1.16×,
+  1.26×, 1.38× and 1.43× at 1, 2, 3, 5 and 10 assets. The best lower bound is 1.28. No
+  bias found.
+- **Decision:** the gate fails and C2 survives. The follow-up planned in `dcf3071`,
+  before this was scored, goes ahead on new notes.
+- **Resources:** fits, 2 processes of 1 thread, 61 min 7 s, no container. Memory was
+  not tracked. Fits with 10 assets reached 1.3 to 1.4 GB each when checked separately,
+  so two at once may have passed the 2 GB limit. Scoring, 1 thread, 7 min 19 s.

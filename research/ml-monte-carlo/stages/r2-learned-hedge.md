@@ -98,6 +98,51 @@ Written while the comparison networks were training, before any of them was scor
   still fails. More dates cost pricing time that the lower variance has to repay.
 - **Limits:** 2 processes of 1 thread, 2 GB, no fit over an hour, no container.
 
-## Findings
+## Findings: first comparison
+
+Entry 008, on 6 notes no network had seen. Speed-ups are over the terminal control.
+
+| Assets | R1's hedge | Long-fitted hedge | Network | Network ÷ best classical (95%) |
+| --- | --- | --- | --- | --- |
+| 1 | 2.07× | 2.76× | 2.42× | 0.88 (0.79–0.98) |
+| 2 | 1.70× | 2.30× | 2.68× | 1.16 (1.08–1.23) |
+| 3 | 2.01× | 2.44× | 3.07× | 1.26 (1.16–1.37) |
+| 5 | 2.23× | 2.62× | 3.61× | 1.38 (1.24–1.49) |
+| 10 | 2.30× | 2.61× | 3.72× | 1.43 (1.28–1.58) |
+
+- **The gate fails.** The best lower bound is 1.28, against the 2 it needs.
+- **C2 survives.** The ratio is larger at 5 and 10 assets than at 2, and that also
+  holds on each of the 6 notes. The interval at 10 assets still overlaps the one at 5,
+  so growth beyond 5 is not shown.
+- **No bias found.** The largest distance from the reference is 3.14 standard errors,
+  within the limit of 3.53. It belongs to the terminal control, not a hedge. The same
+  note and method gave −0.33 in entry 005, so it looks like chance.
+
+**Why it falls short.** With 10 assets the network cuts variance 6.8×, against 3.6× for
+the long hedge. It also costs 1.83× the terminal control's time, against 1.37×. Had it
+cost no more than the table, its lead would be about 1.9×. So a cheaper network is not
+enough on its own: 2× also needs less variance left over. This split was worked out
+after the run, and is not a test.
+
+**Training time.** Each fit is for one note. Prices needed before the network's extra
+training pays off, at a 95% half-width of ±0.001 (medians over notes):
+
+| Assets | Network fit | Time per price: long hedge, network | Prices to repay, against the long hedge | Against the terminal control |
+| --- | --- | --- | --- | --- |
+| 1 | 38 s | 4.8 ms, 5.9 ms | never | 4,762 |
+| 2 | 109 s | 21 ms, 18 ms | 25,096 | 3,284 |
+| 3 | 134 s | 60 ms, 47 ms | 7,743 | 1,267 |
+| 5 | 184 s | 135 ms, 96 ms | 3,022 | 721 |
+| 10 | 470 s | 386 ms, 246 ms | 2,286 | 655 |
+
+At ±0.0005 these counts are 4 times smaller. The fits ran two at a time, so their times
+are slightly high. One network per note therefore only suits a note priced thousands
+of times. This is what C4 has to change.
+
+**Predictions.** The failed gate and C2's survival were predicted. Two were wrong: the
+network loses with one asset instead of winning everywhere, and the long fit helped by
+33% and 35% at 1 and 2 assets, above the predicted 10% to 25%.
+
+## Findings: follow-up
 
 Not run yet.
