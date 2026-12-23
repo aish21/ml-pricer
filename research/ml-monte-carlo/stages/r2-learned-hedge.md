@@ -76,6 +76,28 @@ If the gate fails, the programme says R3 still tries the learned value function.
 - The long fit improves the regression hedge by 10% to 25%.
 - C2 survives weakly: the ratio is larger at 10 assets than at 2.
 
+## Follow-up: larger training budget
+
+Written while the comparison networks were training, before any of them was scored.
+
+- **Why:** the chosen network sits at the edge of the date grid, and doubling its
+  training helped a lot (entry 007). The 10-minute limit stopped the tuning. The
+  limit has since been lifted for training.
+- **Question:** with more dates and steps, does the network reach 2× the best
+  classical method?
+- **Tuning:** the same 3 tuning notes at 1, 3 and 10 assets. Networks of 8-8 units:
+  192 dates with 1,200 steps, 96 dates with 3,600, 192 dates with 2,400. The long hedge
+  gets twice its paths, with 48 bins on 48 or 96 dates. The settings of entry 007
+  stay in as candidates, and the tuning rule is the same.
+- **Confirmation:** 6 **new** notes from a new seed, with new reference prices, at 2, 3,
+  5 and 10 assets. The first comparison's notes are not reused, because its result
+  will be known by then.
+- **Rules:** the gate, the C2 rule and the bias limit are unchanged. The first
+  comparison is reported whatever this shows. This is the last round of tuning in R2.
+- **Prediction:** the ratio rises at 10 assets, to between 1.6× and 1.9×, and the gate
+  still fails. More dates cost pricing time that the lower variance has to repay.
+- **Limits:** 2 processes of 1 thread, 2 GB, no fit over an hour, no container.
+
 ## Findings
 
 Not run yet.
