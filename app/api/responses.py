@@ -60,6 +60,7 @@ class AccuracyResult(_Response):
     n_paths: int
     batches: int
     deadline_ms: int
+    queued_ms: int
     elapsed_ms: int
     engine_version: str
 

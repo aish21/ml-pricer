@@ -14,6 +14,7 @@ from src.final.fast_engine import (
     CONFIDENCE_Z,
     MAX_BATCH_PATHS,
     MAX_FAST_PATHS,
+    PricingCancelledError,
     _control_coefficient,
     build_path_plan,
     price_phoenix_fast,
@@ -116,6 +117,30 @@ def batch_sizes(monkeypatch):
 
     monkeypatch.setattr(fast_engine, "simulate_payoffs", spy)
     return sizes
+
+
+def test_cancellation_stops_within_one_time_step():
+    calls = 0
+
+    def cancelled():
+        nonlocal calls
+        calls += 1
+        return calls == 10
+
+    with pytest.raises(PricingCancelledError):
+        fast_price(max_paths=4096, cancelled=cancelled)
+    assert calls == 10
+
+
+@pytest.mark.parametrize("antithetic", [True, False])
+def test_a_cancellation_check_that_never_fires_changes_nothing(antithetic):
+    options = {"half_width": 0.002, "antithetic": antithetic}
+    plain = fast_price(**options)
+    checked = fast_price(**options, cancelled=lambda: False)
+
+    plain.pop("elapsed_ms")
+    checked.pop("elapsed_ms")
+    assert checked == plain
 
 
 def test_target_stop_is_deterministic_and_honest():

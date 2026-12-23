@@ -13,7 +13,7 @@ from typing import Callable
 OPERATIONS_MONITORING_VERSION = "operations-monitoring-v1"
 
 
-def _percentile(values: list[float], quantile: float) -> float | None:
+def percentile(values: list[float], quantile: float) -> float | None:
     if not values:
         return None
     ordered = sorted(values)
@@ -84,8 +84,9 @@ class OperationsMonitor:
             "latency_ms": {
                 "window_size": len(durations),
                 "mean": sum(durations) / len(durations) if durations else None,
-                "p50": _percentile(durations, 0.50),
-                "p95": _percentile(durations, 0.95),
+                "p50": percentile(durations, 0.50),
+                "p95": percentile(durations, 0.95),
+                "p99": percentile(durations, 0.99),
                 "maximum": max(durations) if durations else None,
             },
         }

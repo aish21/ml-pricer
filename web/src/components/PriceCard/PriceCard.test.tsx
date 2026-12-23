@@ -58,6 +58,7 @@ function adaptive(accuracy: Partial<NonNullable<PriceResult["accuracy"]>> = {}):
       n_paths: 24_576,
       batches: 4,
       deadline_ms: 1000,
+      queued_ms: 0,
       elapsed_ms: 36,
       engine_version: "phoenix-fast-mc-v1",
       ...accuracy,

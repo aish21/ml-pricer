@@ -42,4 +42,5 @@ def test_operations_monitor_reports_bounded_latency_and_error_metrics():
     assert snapshot["latency_ms"]["mean"] == 25.0
     assert snapshot["latency_ms"]["p50"] == 25.0
     assert snapshot["latency_ms"]["p95"] == 29.5
+    assert snapshot["latency_ms"]["p99"] == pytest.approx(29.9)
     assert snapshot["latency_ms"]["maximum"] == 30.0

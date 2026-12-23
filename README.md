@@ -31,6 +31,11 @@ of executable market quotes.
 - **2.6–4× the reference engine's throughput, held in CI.** The engine streams
   paths instead of storing them, and uses antithetic pairs and a control
   variate. A benchmark gate fails the build if the speed-up falls below 1.8×.
+- **Keeps its deadlines under load.** Queue time counts against the deadline,
+  requests that cannot start in time are refused early, and work stops when
+  its caller leaves. Past capacity on a desktop, p99 latency fell from 7–10 s
+  to 1.0 s, with 30–41% more prices delivered on time.
+  ([Write-up](docs/serving-under-load.md))
 - **Error bars that are tested.** A 10,000,000-path reference price fell inside
   the reported 95% interval in 388 of 400 runs.
 - **A straight answer to the research question.** A LightGBM surrogate passes
@@ -38,7 +43,7 @@ of executable market quotes.
   500–1,000 Monte Carlo paths. So Monte Carlo serves every price
   ([why](#engineering-decisions)).
 - **Shipped like a product.** A FastAPI backend and a React + TypeScript app
-  deployed on Railway. CI runs 237 Python tests, the web app's unit tests,
+  deployed on Railway. CI runs 257 Python tests, the web app's unit tests,
   Playwright end-to-end tests and clean container builds before every merge.
   A production smoke check runs every six hours.
 
@@ -321,8 +326,9 @@ The API exposes:
 - `/health/live` — process liveness
 - `/health/ready` — pricing and dependency readiness; returns 503 with the
   failing checks so the platform stops routing to a broken instance
-- `/health/metrics` — bounded request, error, latency, market-snapshot, and
-  shadow-model status
+- `/health/metrics` — bounded request, error, latency, queue-wait,
+  market-snapshot, and shadow-model status, with counts of refused and
+  abandoned requests
 
 The connected Railway environment deploys from `master`. GitHub Actions runs
 tests and clean container builds before merge, then checks the deployed frontend
@@ -337,7 +343,7 @@ Runtime configuration is read in one place, `app/settings.py`:
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `MAX_CONCURRENT_COMPUTE` | `4` | Monte Carlo and market-data requests running at once |
-| `COMPUTE_QUEUE_TIMEOUT_S` | `10` | Wait for a compute slot before returning 503 |
+| `COMPUTE_QUEUE_TIMEOUT_S` | `10` | Longest wait for a compute slot before returning 503; a request with a deadline waits less |
 | `RATE_LIMIT_PER_MINUTE` | `120` | Compute requests per client address; `0` disables |
 | `MAX_REQUEST_BODY_BYTES` | `256000` | Larger bodies get 413 |
 | `CORS_ALLOWED_ORIGINS` | empty | Comma-separated browser origins allowed to call the API; empty turns CORS off |
@@ -369,7 +375,8 @@ interactive schema is at `/docs` on the backend.
 app/
   backend.py                  FastAPI application and health endpoints
   settings.py                 Every environment variable the API reads
-  middleware.py               Request IDs, logging, rate and concurrency limits
+  compute.py                  Compute slots: queueing, refusal and cancellation
+  middleware.py               Request IDs, logging, rate and body limits
   api/v2.py                   The Phoenix pricing, analytics and shadow API
   services/                   Pricing, market data, storage, and monitoring
   jobs/                       The daily shadow evidence campaign
@@ -386,7 +393,7 @@ src/final/
   expanded_shadow_runtime.py  Verifies and evaluates pinned shadow artifacts
   evaluation_stats.py         Bootstrap and Wilson intervals for evaluation gates
 
-benchmarks/                   Fast-engine speed benchmark and CI gate; reference-value script
+benchmarks/                   Speed benchmark and CI gate; load test; reference-value script
 docs/                         Contract, market, risk and shadow specifications
 docs/figures/                 Figures generated from research reports
 requirements/                 Hash-checked lockfiles for the container images
@@ -401,6 +408,7 @@ Key specifications:
 - [Research market data](docs/equity-research-market-v1.md)
 - [Risk analytics](docs/equity-risk-analytics-v1.md)
 - [Accuracy-budgeted pricing](docs/accuracy-budgeted-pricing.md)
+- [Serving under load](docs/serving-under-load.md)
 - [Web app](docs/web-app.md)
 - [Shadow surrogate](docs/shadow-surrogate.md)
 - [Research log](docs/research-log.md)

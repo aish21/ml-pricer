@@ -38,7 +38,7 @@ def test_event_lookup_tolerates_rounding_on_either_side_of_a_grid_point():
 def test_every_endpoint_shares_one_error_mapping(error, status):
     """Endpoints used to map the same domain error to different statuses."""
 
-    def failing():
+    async def failing():
         raise error
 
     probe = FastAPI()
