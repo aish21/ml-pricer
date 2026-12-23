@@ -1,6 +1,7 @@
 # ML inside Monte Carlo: research programme
 
-Status: approved 2026-12-23. R0 and R1 are done; R2 is next. Results go in [log.md](log.md).
+Status: approved 2026-12-23. R0 and R1 are done. R2's first
+comparison missed its 2× gate, and its follow-up is running. Results go in [log.md](log.md).
 
 ## The question
 
@@ -150,12 +151,11 @@ too, the programme stops and the negative result is written up.
 ## Resources
 
 - Default limits per run: 2 CPU threads, 2 GB of memory, 10 minutes. No GPU is
-  assumed.
-- Anything above that, every training run and every container needs the user's
-  yes first, with its purpose, limits and longest run time.
-- Training needs PyTorch (CPU). It would go in a separate research
-  environment, installed only at R2 and after asking. Trained networks run in
-  plain NumPy.
+  assumed. Since R2, native training may run longer when that gives a better result.
+- More threads or memory, and every container, needs the user's yes first, with its
+  purpose, limits and longest run time.
+- Training needs PyTorch (CPU), kept in a separate research environment. Trained
+  networks run in plain NumPy.
 - Each run removes its own processes, containers and temporary files.
 
 ## Main risks
