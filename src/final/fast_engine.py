@@ -29,6 +29,10 @@ MIN_TARGET_BATCHES = 2
 CONFIDENCE_Z = 1.96
 
 
+class PricingCancelledError(Exception):
+    """The caller no longer wants this price."""
+
+
 @dataclass(frozen=True, eq=False)
 class PhoenixPathPlan:
     """Everything the streaming kernel needs, computed once per request."""
@@ -157,19 +161,27 @@ def _batch_samples(
     rng: np.random.Generator,
     n_paths: int,
     antithetic: bool,
+    cancelled: Callable[[], bool] | None,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Independent samples of discounted payoff and control for one batch.
 
     With antithetics the batch's second half replays the first half's draws
-    negated, and each sample is the mean of a pair.
+    negated, and each sample is the mean of a pair. The kernel asks for draws
+    once per time step, so checking ``cancelled`` there stops a batch midway.
     """
+
+    def draw(size: int) -> np.ndarray:
+        if cancelled is not None and cancelled():
+            raise PricingCancelledError
+        return rng.standard_normal(size)
+
     if not antithetic:
-        return simulate_payoffs(plan, lambda _: rng.standard_normal(n_paths), n_paths)
+        return simulate_payoffs(plan, lambda _: draw(n_paths), n_paths)
 
     half = n_paths // 2
 
     def mirrored_normals(_: int) -> np.ndarray:
-        draws = rng.standard_normal(half)
+        draws = draw(half)
         return np.concatenate([draws, -draws])
 
     payoffs, controls = simulate_payoffs(plan, mirrored_normals, n_paths)
@@ -203,6 +215,7 @@ def price_phoenix_fast(
     control_variate: bool = True,
     min_target_batches: int = MIN_TARGET_BATCHES,
     clock: Callable[[], float] = time.perf_counter,
+    cancelled: Callable[[], bool] | None = None,
 ) -> dict[str, Any]:
     """Price until the 95% half-width meets ``half_width``, or time or paths run out.
 
@@ -211,7 +224,8 @@ def price_phoenix_fast(
     on) or on ``max_paths``; before the next one it stops if that batch is
     predicted to overrun ``deadline_ms``. The first batch always runs.
     ``half_width=None`` never stops on target and ``deadline_ms=None`` sets no
-    deadline.
+    deadline. ``cancelled`` is called at every time step; once it returns true
+    the run raises ``PricingCancelledError``.
     """
     if max_paths < 4 or max_paths % 2:
         raise ValueError("max_paths must be an even number of at least 4")
@@ -224,7 +238,9 @@ def price_phoenix_fast(
     paths_run, batches = 0, 0
     batch_paths = min(FIRST_BATCH_PATHS, max_paths)
     while True:
-        payoffs, controls = _batch_samples(plan, rng, batch_paths, antithetic)
+        payoffs, controls = _batch_samples(
+            plan, rng, batch_paths, antithetic, cancelled
+        )
         if control_variate:
             if beta is None:
                 beta = _control_coefficient(payoffs, controls)
