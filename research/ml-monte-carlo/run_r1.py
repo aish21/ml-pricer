@@ -28,7 +28,10 @@ N_PATHS = 16_384
 REFERENCE_PATHS = 1_048_576
 TUNING_SEED, COMPARISON_SEED = 101, 202
 FIT_STREAM, REFERENCE_STREAM = 1, 2
-HEDGES = [(dates, bins) for dates in (12, 24, 48) for bins in (16, 48)]
+HEDGES = {
+    "first": [(dates, bins) for dates in (12, 24, 48) for bins in (16, 48)],
+    "wider": [(48, 8), (48, 16), (96, 8), (96, 16)],
+}
 SOBOL_PARTS = (1, 3)
 # Chosen by the tuning run; see stages/r1-baselines.md.
 BEST_HEDGE: tuple[int, int] | None = None
@@ -108,10 +111,10 @@ def geometric_means(rows, by):
     }
 
 
-def tune():
+def tune(grid: str):
     def methods_for(key, note):
         methods = {"terminal": lambda s: classical.terminal_control(note, N_PATHS, s)}
-        for dates, bins in HEDGES:
+        for dates, bins in HEDGES[grid]:
             hedge, _ = fit(note, [TUNING_SEED, *key, FIT_STREAM], dates, bins)
             methods[f"hedge-{dates}-{bins}"] = (
                 lambda s, h=hedge: classical.regression_hedge(note, N_PATHS, s, h)
@@ -195,13 +198,14 @@ def compare(reference_files: list[Path], rounds: int = 12):
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("mode", choices=["tune", "reference", "compare"])
+    parser.add_argument("--grid", choices=sorted(HEDGES), default="first")
     parser.add_argument("--half", type=int, choices=[0, 1])
     parser.add_argument("--reference", type=Path, nargs=2)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     started = time.perf_counter()
     if args.mode == "tune":
-        report = tune()
+        report = tune(args.grid)
     elif args.mode == "reference":
         report = reference(args.half)
     else:

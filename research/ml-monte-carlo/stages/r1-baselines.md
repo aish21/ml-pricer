@@ -41,6 +41,12 @@ memory notes, and never adds bias.
 | Reference prices | 1,048,576 paths of the terminal control per case, on separate seeds |
 | Limits | 1 thread for timed runs, 2 processes for the reference prices, 2 GB, 10 minutes |
 
+**Amendment, after tuning and before any comparison run.** The tuning run (entry
+002) picked 48 dates and 16 bins, the most dates and fewest bins offered. A best
+setting at the edge means the baseline may be under-tuned, which would flatter ML
+later. So 8 bins and 96 dates are added, on the same tuning notes. The tuning rule
+does not change.
+
 Fitting time for the hedge is reported separately and is not in its speed-up.
 
 ## Pass rule
