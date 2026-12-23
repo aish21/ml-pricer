@@ -19,6 +19,29 @@ and is it worth using?**
 This is research software, not a trading system, financial advice, or a source
 of executable market quotes.
 
+![The web app pricing a one-year Phoenix note on SPY: 0.9753 ± 0.00074 from 12,288 paths](docs/figures/web-app.png)
+
+## At a glance
+
+- **Prices to a stated accuracy.** A request says how accurate the price must
+  be and how long it may take. A streaming Monte Carlo engine adds paths until
+  the target is met, then reports the accuracy it achieved. In production the
+  default target of ±0.002 is met with 12,288 paths in about 25 ms.
+  ([Write-up](docs/accuracy-budgeted-pricing.md))
+- **2.6–4× the reference engine's throughput, held in CI.** The engine streams
+  paths instead of storing them, and uses antithetic pairs and a control
+  variate. A benchmark gate fails the build if the speed-up falls below 1.8×.
+- **Error bars that are tested.** A 10,000,000-path reference price fell inside
+  the reported 95% interval in 388 of 400 runs.
+- **A straight answer to the research question.** A LightGBM surrogate passes
+  a sealed audit at 0.6% average error, but that accuracy is worth only
+  500–1,000 Monte Carlo paths. So Monte Carlo serves every price
+  ([why](#engineering-decisions)).
+- **Shipped like a product.** A FastAPI backend and a React + TypeScript app
+  deployed on Railway. CI runs 237 Python tests, the web app's unit tests,
+  Playwright end-to-end tests and clean container builds before every merge.
+  A production smoke check runs every six hours.
+
 ## The answer
 
 **Partly.** A gradient-boosted tree model (LightGBM) trained on Monte Carlo
@@ -115,6 +138,38 @@ python -m src.final.surrogate_vs_monte_carlo_chart
 Each study takes about 10–30 minutes on a 12-thread desktop. Labels are cached under
 `data/`, which is gitignored.
 
+## Engineering decisions
+
+The calls that shaped the code, each backed by a measurement:
+
+- **Monte Carlo, not the surrogate, serves every price.** The plan was to route
+  cheap indicative prices to the ML model. But Monte Carlo reaches the deployed
+  model's accuracy with about 16–20 paths in about 1 ms, faster than the
+  model's 2.7 ms. Monte Carlo also bounds each price's error, and a surrogate
+  cannot.
+  ([Measurements](docs/accuracy-budgeted-pricing.md#why-the-surrogate-is-not-in-the-pricing-path))
+- **Stream paths instead of storing them.** At its cap the reference engine
+  builds a 41 MB path matrix. The payoff needs only the level at each
+  observation date and the running minimum. The fast engine keeps just those,
+  so its memory grows with the batch size, not the number of time steps.
+- **No Numba.** A compiled kernel was about 2× faster on its own. Drawing the
+  random numbers dominates a request, though, so the estimated gain end to end
+  was only 1.46×. The parallel version would break the one-thread-per-request
+  budget. That is too little to justify a new dependency.
+  ([Measurements](docs/accuracy-budgeted-pricing.md#numba-measured-not-added))
+- **A missed deadline is never reported as a met target.** Every response
+  says whether the run stopped on its target, its deadline or the path cap.
+  `target_met` is true only for a target stop.
+- **Gate speed as a ratio, not a time.** CI times both engines on the same
+  runner. A slow or busy runner slows both alike, so the gate does not flake.
+- **One product, one API.** Unused products and endpoints were removed. The
+  research code lives at the `research-v1` tag, so `master` holds only what is
+  deployed.
+- **React instead of Streamlit.** Streamlit's layout limits showed in the app:
+  truncated metric cards and overlapping chart labels. A small React app served
+  by nginx fixed those and is tested end to end.
+  ([Design](docs/design/2026-12-22-web-frontend.md))
+
 ## The contract
 
 The app prices one contract, [`phoenix-single-v3`](docs/phoenix-contract.md):
@@ -155,20 +210,16 @@ licensed production feed.
 
 ## Architecture
 
-```text
-  React app (nginx) / API client
-                    |
-                 FastAPI
-                    |
-        Phoenix contract + frozen market
-           |                        |
-   accuracy target            path count
-           |                        |
-  fast adaptive Monte Carlo   Monte Carlo reference
-                               |                |
-                        diagnostics/risk   ML shadow estimate
-                                                |
-                                         audit + telemetry
+```mermaid
+flowchart TD
+    Web["React app, served by nginx"] --> API
+    Client["API client"] --> API
+    API["FastAPI: validation, rate and concurrency limits"] --> Req["Phoenix contract + frozen market"]
+    Req -->|accuracy target + deadline| Fast["Fast engine: streams paths in batches, stops at the target or the deadline"]
+    Req -->|path count| Ref["Reference engine: full path matrix"]
+    Ref --> Risk["Diagnostics, scenarios, Greeks"]
+    Ref -.->|off by default| Shadow["ML shadow estimate"]
+    Shadow -.-> Audit["Audit + telemetry"]
 ```
 
 The ML estimate is observational. It runs only beside reference-engine prices
