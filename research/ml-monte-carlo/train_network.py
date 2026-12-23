@@ -10,7 +10,7 @@ import classical
 from network_hedge import NetworkHedge, date_basis, n_ramps
 from worst_of import RandomSource, WorstOfNote, simulate
 
-CHUNK_PATHS = 16_384
+CHUNK_PATHS = 16_384  # Halved above 96 dates, to keep the memory the same.
 BATCH_PAIRS = 2_048
 PEAK_RATE, FINAL_RATE = 4e-3, 1e-4
 
@@ -87,10 +87,11 @@ def fit_network(
         lambda s: (FINAL_RATE / PEAK_RATE) ** (s / steps) * min(1.0, (s + 1) / 50),
     )
 
-    half, losses, done = CHUNK_PATHS // 2, [], 0
+    chunk = CHUNK_PATHS if len(hedge_steps) <= 96 else CHUNK_PATHS // 2
+    half, losses, done = chunk // 2, [], 0
     while done < steps:
-        source = RandomSource(note, CHUNK_PATHS, draw)
-        run = simulate(note, source, CHUNK_PATHS, recorder)
+        source = RandomSource(note, chunk, draw)
+        run = simulate(note, source, chunk, recorder)
         states = torch.from_numpy(np.stack([state for state, _ in run.trades]))
         returns = torch.from_numpy(np.stack([r for _, r in run.trades]))
         payoffs = torch.from_numpy(run.payoffs.astype(np.float32))
