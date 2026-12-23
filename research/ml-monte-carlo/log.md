@@ -91,3 +91,17 @@ entry. The plan is in [README.md](README.md).
 - **Resources:** fits, 2 processes of 1 thread, 27 min 48 s in runs under 10 minutes,
   about 1.1 GB in all when checked. Scoring, 1 thread, 1 min 51 s. Diagnosis,
   2 processes, about 5 min.
+
+## 007 · 2026-12-23 · R2, tuning again with longer fits
+
+- **Command:** as entry 006, with 1,200 training steps and 2.2 million paths for the
+  long hedge.
+- **Commit:** `3acbde6`.
+- **Result:** the 8-8 network on 96 dates gives 2.71×, 3.12× and 4.11× at 1, 3 and 10
+  assets. The long hedge with 48 bins on 48 dates gives 2.81×, 2.30× and 2.63×.
+- **Decision:** those two go into the comparison.
+- **Open:** 96 dates is the edge of the grid, and the networks may gain from more dates
+  or steps. That needs fits of over 10 minutes at 10 assets, which is above this
+  stage's limit. Tuning stops here, so the comparison may understate the network.
+- **Resources:** fits, 2 processes of 1 thread, 61 min 18 s in runs under 10 minutes.
+  Scoring, 1 thread, 1 min 47 s.

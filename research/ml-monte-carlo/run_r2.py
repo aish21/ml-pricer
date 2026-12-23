@@ -34,8 +34,8 @@ LONG_HEDGES = {
     "long-48-96": (96, 48),
 }
 # Chosen by the tuning run; see stages/r2-learned-hedge.md.
-BEST_NETWORK: str | None = None
-BEST_LONG: str | None = None
+BEST_NETWORK = "net-8-96"
+BEST_LONG = "long-48-48"
 SEEDS = {"tune": run_r1.TUNING_SEED, "compare": run_r1.COMPARISON_SEED}
 NETWORK_STREAM, LONG_STREAM, PATH_STREAM = 3, 4, 5
 
@@ -97,10 +97,11 @@ def model_path(folder: Path, mode: str, name: str, key) -> Path:
 def fit(mode: str, folder: Path, share: int, minutes: float) -> None:
     folder.mkdir(parents=True, exist_ok=True)
     started, left = time.perf_counter(), 0
-    jobs = [(n, k, note) for k, note in cells_of(mode) for n in candidates(mode)]
-    for number, (name, key, note) in enumerate(jobs):
+    cells = cells_of(mode)[share::2]
+    jobs = [(name, key, note) for key, note in cells for name in candidates(mode)]
+    for name, key, note in jobs:
         path = model_path(folder, mode, name, key)
-        if number % 2 != share or path.exists():
+        if path.exists():
             continue
         if time.perf_counter() - started > 60 * minutes:
             left += 1
