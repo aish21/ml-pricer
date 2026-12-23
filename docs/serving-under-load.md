@@ -40,8 +40,8 @@ check does not touch the random draws, so prices are unchanged.
 slot were freed when the caller left, the cap would no longer limit the work
 that is really running.
 
-**Validation comes first.** The slot is taken after the body is validated, so
-an invalid request no longer waits for one.
+**Validation comes first.** The slot is taken after the body is checked against
+the API's schema, so a malformed request no longer waits for one.
 
 `/health/metrics` reports p99 latency, queue-wait percentiles, and counts of
 refused and abandoned requests.
@@ -67,6 +67,7 @@ this run a real uvicorn server and close real sockets.
 - **Two workloads.** "Default" sends the web app's ±0.002 target. "Mixed"
   makes every fifth request ±0.0005.
 - **Goodput** is prices returned within the deadline, per second.
+- **p50 and p99 cover priced requests only.** Refusals are counted separately.
 
 The machine is an AMD Ryzen 5 7600 (6 cores, 12 threads) with Windows 11 and
 Python 3.12.7. The load generator shares it with the server.
