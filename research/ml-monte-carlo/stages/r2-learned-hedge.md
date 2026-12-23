@@ -1,0 +1,67 @@
+# R2: a learned hedge
+
+Plan written 2026-12-23, before any formal run. Findings are added below it.
+
+## Question
+
+Does a small network, trained for one note, price it faster than the best
+classical method, and does its advantage grow with the number of assets (C2)?
+
+## The network
+
+- It sees the worst performance, whether the note has knocked in, the
+  missed-coupon count, and how close each asset is to the worst one.
+- It has two small hidden layers. Its weights change smoothly with the date. They
+  are worked out once per date after training, so the date costs nothing when
+  pricing.
+- It gives three numbers per path. Each says how much money to hold in assets within a
+  given distance of the worst. With one asset it gives the holding itself.
+- It is trained in PyTorch on fresh antithetic paths, to minimise the variance of
+  what the engine averages. It runs in plain NumPy, inside the same estimator as
+  the regression hedge.
+
+**How this shape was chosen.** By trial on one tuning note, before this plan. Networks
+of 32 units removed more variance but cost too much. One hidden layer was too weak.
+A network fed raw gaps for 10 assets barely matched the regression hedge, because it
+had to learn which asset was worst. In these trials the final shape was 1.4 to 1.6
+times as fast as R1's regression hedge. They are not evidence: one note, short runs
+and two processes at once.
+
+## The bar
+
+R1's regression hedge was fitted on 65,536 paths. The network trains on about 2.5
+million, so part of any gain could be data rather than the model. A **long-fitted
+hedge** is added: the same bins, fitted on 589,824 paths, with finer bins allowed.
+The network has to beat the better of the two at each basket size.
+
+## Settings, fixed in advance
+
+| | |
+| --- | --- |
+| Training | 600 steps of 2,048 antithetic pairs |
+| Tuning | R1's 3 tuning notes at 1, 3 and 10 assets, 8 rounds. Networks: 8-8 units on 48 or 96 dates, 16-16 on 48. Long hedge: 16 or 48 bins on 48 dates, 48 bins on 96 |
+| Tuning rule | One setting per method for every size: highest geometric-mean speed-up |
+| Comparison | R1's 6 comparison notes, which no network has seen, at 1, 2, 3, 5 and 10 assets. 24 rounds of two 8,192-path blocks, new seeds |
+| Reference prices | Those of entry 004 |
+| Limits | Fits: two processes of one thread each, in runs under 10 minutes. Scoring: one thread, alone |
+
+## Decision rules
+
+- **Gate:** at 3, 5 or 10 assets, the network's speed-up over the best classical method
+  has a lower 95% bound of at least 2.
+- **C2 is refuted** if that ratio at 5 and at 10 assets is no larger than at 2.
+- **Bias:** no mean differs from the reference by more than the 5%-overall limit.
+- Training time is reported with the amount of pricing needed to pay it back.
+
+If the gate fails, the programme says R3 still tries the learned value function.
+
+## Predictions
+
+- The network beats the best classical method at every size, by 1.2× to 1.6×.
+- **The gate fails.** 2× needs more than a hedge on 48 to 96 dates can give.
+- The long fit improves the regression hedge by 10% to 25%.
+- C2 survives weakly: the ratio is larger at 10 assets than at 2.
+
+## Findings
+
+Not run yet.

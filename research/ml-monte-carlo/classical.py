@@ -4,13 +4,17 @@ Each estimator returns independent, equally weighted samples of the price, so
 the caller can take their mean and variance without knowing the method.
 """
 
+from dataclasses import replace
+
 import numpy as np
 from scipy.sparse import csr_matrix
 
 from worst_of import (
     BinnedHedge,
     Draw,
+    Hedge,
     RandomSource,
+    Simulation,
     SobolSource,
     SurvivalSource,
     WorstOfNote,
@@ -55,9 +59,7 @@ def terminal_control(note: WorstOfNote, n_paths: int, seed) -> np.ndarray:
     return remove_controls(pair_means(run.payoffs), pair_means(run.terminal))
 
 
-def regression_hedge(
-    note: WorstOfNote, n_paths: int, seed, hedge: BinnedHedge
-) -> np.ndarray:
+def regression_hedge(note: WorstOfNote, n_paths: int, seed, hedge: Hedge) -> np.ndarray:
     source = RandomSource(note, n_paths, mirrored(generator(seed)))
     run = simulate(note, source, n_paths, hedge)
     return remove_controls(pair_means(run.payoffs - run.gain), pair_means(run.terminal))
@@ -112,14 +114,7 @@ def fit_hedge(note: WorstOfNote, seed, parts: int, n_bins: int) -> BinnedHedge:
 
     residual = run.payoffs - run.payoffs.mean()
     exposure = np.zeros((len(blank.steps), blank.n_cells))
-    starts = np.arange(PILOT_PATHS + 1) * note.n_assets
-    designs = [
-        csr_matrix(
-            (returns.T.ravel(), cells.T.ravel(), starts),
-            shape=(PILOT_PATHS, blank.n_cells),
-        )
-        for cells, returns in run.trades
-    ]
+    designs = designs_of(run, blank)
     for _ in range(FIT_SWEEPS):
         for date in range(len(designs) - 1, -1, -1):
             design = designs[date]
@@ -129,3 +124,45 @@ def fit_hedge(note: WorstOfNote, seed, parts: int, n_bins: int) -> BinnedHedge:
             exposure[date] = np.linalg.solve(gram, design.T @ residual)
             residual -= design @ exposure[date]
     return BinnedHedge(blank.steps, blank.low, blank.width, n_bins, exposure)
+
+
+def designs_of(run: Simulation, hedge: BinnedHedge) -> list[csr_matrix]:
+    """For each date, every path's asset return summed within each bin."""
+    designs = []
+    for cells, returns in run.trades:
+        n_assets, n_paths = returns.shape
+        starts = np.arange(n_paths + 1) * n_assets
+        entries = (returns.T.ravel(), cells.T.ravel(), starts)
+        designs.append(csr_matrix(entries, shape=(n_paths, hedge.n_cells)))
+    return designs
+
+
+def refit_hedge(
+    note: WorstOfNote, hedge: BinnedHedge, seed, chunks: int
+) -> BinnedHedge:
+    """Fit the same hedge again on far more paths, streamed in chunks.
+
+    Dates are fitted together, each to what the first fit leaves unexplained on
+    the others. That is enough because returns on different dates are
+    uncorrelated.
+    """
+    blank = replace(hedge, exposure=None)
+    rng = generator(seed)
+    source = RandomSource(note, PILOT_PATHS, lambda d, n: rng.standard_normal((d, n)))
+    n_dates, n_cells = hedge.exposure.shape
+    grams = np.zeros((n_dates, n_cells, n_cells))
+    targets = np.zeros((n_dates, n_cells))
+    noise = 0.0
+    for _ in range(chunks):
+        run = simulate(note, source, PILOT_PATHS, blank)
+        designs = designs_of(run, blank)
+        residual = run.payoffs - sum(x @ e for x, e in zip(designs, hedge.exposure))
+        residual -= residual.mean()
+        noise += residual.var() / chunks
+        for date, design in enumerate(designs):
+            gram = (design.T @ design).toarray().astype(np.float64)
+            grams[date] += gram
+            targets[date] += design.T @ residual + gram @ hedge.exposure[date]
+    ridge = np.eye(n_cells) * noise / EXPOSURE_VARIANCE
+    exposure = np.linalg.solve(grams + ridge, targets[..., None])[..., 0]
+    return replace(hedge, exposure=exposure)

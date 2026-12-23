@@ -185,6 +185,26 @@ def intervals_over_notes(rows):
     return result
 
 
+def bias_report(rows, reference_files: list[Path]) -> dict:
+    """Each method's distance from the reference price, corrected for the count."""
+    truth = {
+        (p["note"], p["assets"]): p
+        for path in reference_files
+        for p in json.loads(path.read_text(encoding="utf-8"))["prices"]
+    }
+    for r in rows:
+        p = truth[r["note"], r["assets"]]
+        error = np.hypot(r["standard_error"], p["standard_error"])
+        r["z"] = (r["mean"] - p["price"]) / error
+    limit = float(norm.ppf(1 - 0.05 / 2 / len(rows)))
+    worst = max(abs(r["z"]) for r in rows)
+    return {
+        "largest_z": worst,
+        "z_limit": limit,
+        "unbiased": bool(worst <= limit),
+    }
+
+
 def compare(reference_files: list[Path], rounds: int = 24):
     fit_seconds = {}
 
@@ -202,23 +222,10 @@ def compare(reference_files: list[Path], rounds: int = 24):
 
     cells = comparison_notes()
     rows = measure(cells, methods_for, rounds, COMPARISON_SEED + 1)
-    truth = {
-        (p["note"], p["assets"]): p
-        for path in reference_files
-        for p in json.loads(path.read_text(encoding="utf-8"))["prices"]
-    }
-    for r in rows:
-        p = truth[r["note"], r["assets"]]
-        error = np.hypot(r["standard_error"], p["standard_error"])
-        r["z"] = (r["mean"] - p["price"]) / error
-    limit = float(norm.ppf(1 - 0.05 / 2 / len(rows)))
-    worst = max(abs(r["z"]) for r in rows)
     return {
         "speed_up": geometric_means(rows, ["assets", "method"]),
         "speed_up_interval": intervals_over_notes(rows),
-        "largest_z": worst,
-        "z_limit": limit,
-        "unbiased": bool(worst <= limit),
+        **bias_report(rows, reference_files),
         "fit_seconds": [
             {"note": k[0], "assets": k[1], "seconds": v} for k, v in fit_seconds.items()
         ],

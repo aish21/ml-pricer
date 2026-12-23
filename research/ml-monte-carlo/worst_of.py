@@ -193,6 +193,31 @@ class SurvivalSource(BridgedSource):
         return self.share
 
 
+class Hedge(Protocol):
+    """Decides, on a few dates, how much money to hold in each asset."""
+
+    steps: tuple[int, ...]
+
+    @property
+    def fitted(self) -> bool:
+        """An unfitted hedge only records what it would have seen."""
+        ...
+
+    def observe(
+        self,
+        x: np.ndarray,
+        worst: np.ndarray,
+        knocked_in: np.ndarray,
+        missed: np.ndarray,
+    ) -> np.ndarray:
+        """The state on a hedge date. It must not keep a view of its inputs."""
+        ...
+
+    def money(self, trade: int, state: np.ndarray) -> np.ndarray:
+        """The holding in each asset for one date, shaped (assets, paths)."""
+        ...
+
+
 @dataclass(frozen=True)
 class BinnedHedge:
     """Money held in each asset, constant within bins of the state.
@@ -213,7 +238,14 @@ class BinnedHedge:
     def n_cells(self) -> int:
         return 2 * self.n_bins * (len(self.GAPS) + 1)
 
-    def cells(self, x: np.ndarray, worst: np.ndarray, knocked_in: np.ndarray):
+    @property
+    def fitted(self) -> bool:
+        return self.exposure is not None
+
+    def money(self, trade: int, state: np.ndarray) -> np.ndarray:
+        return self.exposure[trade].take(state)
+
+    def observe(self, x, worst, knocked_in, missed) -> np.ndarray:
         bins = ((worst - self.low) / self.width).astype(np.int32)
         np.clip(bins, 0, self.n_bins - 1, out=bins)
         cell = (bins + self.n_bins * knocked_in) * (len(self.GAPS) + 1)
@@ -235,7 +267,7 @@ def simulate(
     note: WorstOfNote,
     source: PathSource,
     n_paths: int,
-    hedge: BinnedHedge | None = None,
+    hedge: Hedge | None = None,
 ) -> Simulation:
     """Discounted payoffs, and the hedge's gain or, if unfitted, its raw trades."""
     contract = note.contract
@@ -243,7 +275,7 @@ def simulate(
     trade_steps = set(hedge.steps) if hedge else set()
     carry = (note.rate - note.dividends)[:, None]
     vols, drift = note.vols[:, None], note.log_drift[:, None]
-    fitted = hedge is not None and hedge.exposure is not None
+    fitted = hedge is not None and hedge.fitted
     gain = np.zeros(n_paths) if fitted else None
     trades: list | None = [] if hedge is not None and not fitted else None
 
@@ -275,17 +307,18 @@ def simulate(
             if contract.memory_coupon:
                 missed = np.where(due, 0, missed + 1)
         if held is not None and (step in trade_steps or step == last):
-            cells, x_then, alive, then = held
+            state, x_then, alive, then = held
             span = note.times[step] - note.times[then]
             returns = np.expm1(x - x_then - carry * span)
             if fitted:
-                money = hedge.exposure[trade].take(cells)
+                money = hedge.money(trade, state)
                 gain += alive * np.sum(money * returns, axis=0)
             else:
-                trades.append((cells, (returns * alive).astype(np.float32)))
+                trades.append((state, (returns * alive).astype(np.float32)))
             trade += 1
         if step in trade_steps:
-            held = (hedge.cells(x, worst, knocked_in), x.copy(), weight, step)
+            state = hedge.observe(x, worst, knocked_in, missed)
+            held = (state, x.copy(), weight, step)
 
     loss = knocked_in & (worst < 0)
     principal = np.where(loss, np.exp(np.minimum(worst, 0.0)), 1.0)
