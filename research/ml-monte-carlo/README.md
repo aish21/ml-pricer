@@ -1,7 +1,8 @@
 # ML inside Monte Carlo: research programme
 
-Status: approved 2026-12-23. R0 and R1 are done. R2's first
-comparison missed its 2× gate, and its follow-up is running. Results go in [log.md](log.md).
+Status: approved 2026-12-23. R0, R1 and R2 are done. R2's learned
+hedge beat the best classical method by up to 1.8×, short of its 2× gate. R3 is next.
+Results go in [log.md](log.md).
 
 ## The question
 
@@ -127,7 +128,7 @@ Each ends in a decision, and none starts without the one before it.
 | --- | --- | --- |
 | **R0. Ceiling** ([done](stages/r0-ceiling.md)) | Grid price and ideal hedge for testbed A. Speed-up of the ideal hedge and the exact value function at 4 to 252 dates, on 3 notes | Always go to R1. C1 decides whether testbed A gets a network at all |
 | **R1. Testbed B** ([done](stages/r1-baselines.md)) | A worst-of engine for 1 to 10 assets, checked against today's engine at 1 asset. All classical baselines | It matches, and the baselines are unbiased |
-| **R2. Does it scale?** | Learned hedge, one network per note, at 1, 2, 3, 5 and 10 assets. Tests C2 | At least 2× over the best classical method for some case with 3 or more assets |
+| **R2. Does it scale?** ([done](stages/r2-learned-hedge.md)) | Learned hedge, one network per note, at 1, 2, 3, 5 and 10 assets. Tests C2 | At least 2× over the best classical method for some case with 3 or more assets |
 | **R3. Avenues** | Avenues 2 to 6, each with its own one-page plan. Tests C3 | An avenue is kept if it adds at least 1.3× |
 | **R4. One network, many notes** | Train across contracts, markets and correlations. Tests C4, then C5 | At least 70% of the per-note gain |
 | **R5. Sealed audit** | The frozen method on unseen notes, once | Mean speed-up's lower bound is at least 2×, no bias, coverage holds, and at most 5% of notes run slower than the baseline |
