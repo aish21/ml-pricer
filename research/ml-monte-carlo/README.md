@@ -1,6 +1,6 @@
 # ML inside Monte Carlo: research programme
 
-Status: proposed 2026-12-23, awaiting review. Results go in [log.md](log.md).
+Status: approved 2026-12-23. Stage R0 is under way. Results go in [log.md](log.md).
 
 ## The question
 
