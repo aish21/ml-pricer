@@ -10,7 +10,7 @@ import classical
 from network_hedge import NetworkHedge, date_basis, n_ramps
 from worst_of import RandomSource, WorstOfNote, simulate
 
-CHUNK_PATHS = 16_384  # Halved above 96 dates, to keep the memory the same.
+CHUNK_PATHS = 16_384  # A quarter of this above 96 dates, to limit memory.
 BATCH_PAIRS = 2_048
 PEAK_RATE, FINAL_RATE = 4e-3, 1e-4
 
@@ -62,6 +62,19 @@ class DatedLayers(torch.nn.Module):
         return state
 
 
+def stacked(trades: list) -> tuple[torch.Tensor, torch.Tensor]:
+    """States and returns by date. Empties the list, so no path is held twice."""
+    states, returns = (
+        torch.empty(len(trades), *part.shape, dtype=torch.float32) for part in trades[0]
+    )
+    while trades:
+        date = len(trades) - 1
+        state, move = trades.pop()
+        states[date] = torch.from_numpy(state)
+        returns[date] = torch.from_numpy(move)
+    return states, returns
+
+
 def fit_network(
     note: WorstOfNote, seed: list[int], parts: int, hidden: tuple[int, ...], steps: int
 ) -> tuple[NetworkHedge, dict]:
@@ -87,13 +100,12 @@ def fit_network(
         lambda s: (FINAL_RATE / PEAK_RATE) ** (s / steps) * min(1.0, (s + 1) / 50),
     )
 
-    chunk = CHUNK_PATHS if len(hedge_steps) <= 96 else CHUNK_PATHS // 2
+    chunk = CHUNK_PATHS if len(hedge_steps) <= 96 else CHUNK_PATHS // 4
     half, losses, done = chunk // 2, [], 0
     while done < steps:
         source = RandomSource(note, chunk, draw)
         run = simulate(note, source, chunk, recorder)
-        states = torch.from_numpy(np.stack([state for state, _ in run.trades]))
-        returns = torch.from_numpy(np.stack([r for _, r in run.trades]))
+        states, returns = stacked(run.trades)
         payoffs = torch.from_numpy(run.payoffs.astype(np.float32))
         terminal = torch.from_numpy(run.terminal.astype(np.float32))
         del run
