@@ -53,20 +53,17 @@ def remove_controls(samples: np.ndarray, controls: np.ndarray) -> np.ndarray:
     return samples - beta @ controls
 
 
-def terminal_control(
-    note: WorstOfNote, n_paths: int, seed, drop_called: bool = False
-) -> np.ndarray:
+def terminal_control(note: WorstOfNote, n_paths: int, seed) -> np.ndarray:
     """Today's engine, extended to several assets."""
-    source = RandomSource(note, n_paths, mirrored(generator(seed)))
-    run = simulate(note, source, n_paths, drop_called=drop_called)
+    run = simulate(
+        note, RandomSource(note, n_paths, mirrored(generator(seed))), n_paths
+    )
     return remove_controls(pair_means(run.payoffs), pair_means(run.terminal))
 
 
-def regression_hedge(
-    note: WorstOfNote, n_paths: int, seed, hedge: Hedge, drop_called: bool = False
-) -> np.ndarray:
+def regression_hedge(note: WorstOfNote, n_paths: int, seed, hedge: Hedge) -> np.ndarray:
     source = RandomSource(note, n_paths, mirrored(generator(seed)))
-    run = simulate(note, source, n_paths, hedge, drop_called)
+    run = simulate(note, source, n_paths, hedge)
     return remove_controls(pair_means(run.payoffs - run.gain), pair_means(run.terminal))
 
 

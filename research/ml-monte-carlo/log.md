@@ -334,3 +334,27 @@ entry. The plan is in [README.md](README.md).
   References, 1 process, 56 min 20 s, beside the fits. Scoring alone, 1 thread, 7 min 45 s.
   No container.
 - **Correction to entry 016:** its check took 55 min, not 35.
+
+## 019 · 2026-12-24 · R4, step 0: stop simulating called paths
+
+- **Question:** does it make the engine at least 10% faster to stop simulating an antithetic
+  pair once both its paths have been called?
+- **Prediction:** yes, by 10% to 30%.
+- **Command:** `run_r4.py engine --rounds 16 --models … --out …/019.json`, on the 3 tuning notes.
+- **Commit:** `7d7cfa8`. Plan: [stages/r4-one-network.md](stages/r4-one-network.md).
+- **Result:** no. Speed against the engine as it is, by variance × time:
+
+  | Assets | Engine, dropping | Network | Network, dropping |
+  | --- | --- | --- | --- |
+  | 3 | 1.01 | 6.21 | 6.13 |
+  | 10 | 0.99 | 8.52 | 8.42 |
+
+- **Why:** when one path of a pair is called, its mirror image usually is not. Only 0% to 4% of
+  the simulation could be skipped. Dropping single paths would skip 6% to 30%, but both paths
+  share their random draws, which take 44% to 72% of the engine's time. That leaves at most
+  about 9% to gain before any overhead, so it was not built.
+- **A first run was wrong and is not used.** At `7f1a8a0` dropping looked 1.5× slower, because
+  NumPy returned the kept paths in an order that made each step about 17× slower.
+  `7d7cfa8` fixed it, and `019.json` is the run after the fix.
+- **Decision:** no change to any engine. The code is removed, and stays at `7d7cfa8`.
+- **Resources:** 1 process of 1 thread, 1 min 26 s for the run that counts. No container.

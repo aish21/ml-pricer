@@ -103,7 +103,7 @@ class RandomSource:
         self.root_dt = np.sqrt(note.dt)
 
     def increment(self, step: int, x: np.ndarray) -> np.ndarray:
-        z = self.draw(self.note.n_assets, x.shape[1])
+        z = self.draw(self.note.n_assets, self.n_paths)
         if self.note.n_assets > 1:
             z = self.note.cholesky @ z
         return self.root_dt[step] * z
@@ -329,16 +329,10 @@ def simulate(
     source: PathSource,
     n_paths: int,
     hedge: Hedge | None = None,
-    drop_called: bool = False,
 ) -> Simulation:
     """Discounted payoffs, and the hedge's gain or, if unfitted, its raw trades.
 
     A hedge with ``log_gain`` trades log moves less their drift, not returns.
-
-    ``drop_called`` stops simulating an antithetic pair once both its paths are
-    called. ``terminal`` is then the return up to that date. Its mean is still
-    zero, because whether to stop depends only on the past. It needs mirrored
-    paths from a ``RandomSource``, and a hedge that is already fitted.
     """
     contract = note.contract
     number_at = {step: i for i, step in enumerate(note.observation_steps)}
@@ -358,13 +352,6 @@ def simulate(
     missed = np.full(n_paths, contract.unpaid_coupon_count, dtype=np.int64)
     payoffs = np.zeros(n_paths)
     held, trade = None, 0
-    index, finished = np.arange(n_paths), []
-
-    def results(paths, step) -> tuple:
-        """Where these paths belong, their payoffs, returns so far, and gains."""
-        returns = np.expm1(x[:, paths] - start - carry * note.times[step])
-        gains = gain[paths] if fitted else None
-        return index[paths], payoffs[paths], returns, gains
 
     last = len(note.dt)
     for step in range(last + 1):
@@ -399,19 +386,6 @@ def simulate(
             else:
                 trades.append((state, (returns * alive).astype(np.float32)))
             trade += 1
-        if drop_called and number is not None and step < last:
-            if hedge is None or step in trade_steps:
-                live = (weight > 0).reshape(2, -1).any(axis=0)
-                if not live.all():
-                    live = np.tile(live, 2)
-                    finished.append(results(~live, step))
-                    index, payoffs, weight = index[live], payoffs[live], weight[live]
-                    x = x.compress(
-                        live, axis=1
-                    )  # Indexing would change the memory order.
-                    worst, missed = worst[live], missed[live]
-                    knocked_in = knocked_in[live]
-                    gain = gain[live] if fitted else None
         if step in trade_steps:
             state = hedge.observe(x, worst, knocked_in, missed)
             held = (state, x.copy(), weight, step)
@@ -419,12 +393,5 @@ def simulate(
     loss = knocked_in & (worst < 0)
     principal = np.where(loss, np.exp(np.minimum(worst, 0.0)), 1.0)
     payoffs += weight * principal * note.discounts[-1]
-    finished.append(results(slice(None), last))
-    if len(finished) == 1:
-        return Simulation(*finished[0][1:], trades)
-    order = np.argsort(np.concatenate([part[0] for part in finished]))
-    payoffs, terminal, gains = (
-        np.concatenate(part, axis=-1)[..., order] if part[0] is not None else None
-        for part in list(zip(*finished))[1:]
-    )
-    return Simulation(payoffs, terminal, gains, trades)
+    terminal = np.expm1(x - start - carry * note.times[-1])
+    return Simulation(payoffs, terminal, gain, trades)
