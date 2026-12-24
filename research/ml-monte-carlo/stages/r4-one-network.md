@@ -139,6 +139,19 @@ the site's stocks can be above that.
 Still new issues, one year, constant volatility. Two sizes of small network (8-8 and 16-16)
 train side by side, at most 12 hours, and the tuning notes pick one. It is then frozen.
 
+**Settings, fixed before the run.** The full version only, as step 1 chose. 100,000 steps of the
+same size as step 1's, so about 410 million paths from 400,000 different notes. Each pool of 64
+notes has one number of stocks, drawn evenly from 2 to 10. Timed steps put this at about 9 hours
+with 2 threads per process. Progress is saved, so a stopped run can carry on.
+
+**Choosing the size.** 12 new notes from the wide range (seed 111) at 3, 5 and 10 stocks. The
+network with the higher mean speed-up over the engine wins. The 3 older tuning notes are
+reported too, but they cover only R1's range, and the site needs the wide one.
+
+**One change to the loss.** Some wide-range notes are called at the first date on every sampled
+path, so the engine's variance is zero and cannot be divided by. The loss adds 1e-4 to it. A
+typical variance is 0.015. A note below the floor is quick to price without any help.
+
 **Test of C4:** on R3a's 6 confirmation notes at 3, 5 and 10 stocks. Their per-note networks
 already exist, and the general network will not have seen those notes. **C4 survives if** the
 general network keeps at least 70% of the per-note speed-up over the engine at every size.
@@ -182,9 +195,9 @@ demonstration and not a pricer.
 
 | | |
 | --- | --- |
-| Seeds | 808 for training, 909 for the audit. Tuning (101) and R3a's confirmation (606) notes as before. The first version of this plan said 303, which are R2's notes |
+| Seeds | 808 for training, 111 for choosing the size, 909 for the audit. Tuning (101) and R3a's confirmation (606) notes as before. The first version of this plan said 303, which are R2's notes |
 | Scoring | Alone on the machine, one thread, blocks of 8,192 paths, methods alternating |
-| Training limits | Step 1: 3 processes, 2 hours. Step 2: 2 processes, 12 hours |
+| Training limits | Step 1: 3 processes, 2 hours. Step 2: 2 processes of 2 threads, 12 hours |
 | Audit limits | Reference prices on up to 5 processes. The scoring itself on one |
 | Machine | Below-normal priority, a core and a few GB kept free. No container |
 

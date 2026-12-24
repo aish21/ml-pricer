@@ -55,26 +55,64 @@ class WorstOfNote:
         return len(self.vols)
 
 
-def sample_note(rng: np.random.Generator, max_assets: int = 10):
+@dataclass(frozen=True)
+class NoteRange:
+    """What new issues are drawn from. The defaults are stage R1's."""
+
+    observations: tuple[int, ...] = (4, 6, 12)
+    autocall: tuple[float, float] = (0.95, 1.05)
+    coupon_barrier: tuple[float, float] = (0.65, 0.85)  # At most the autocall level.
+    coupon_rate: tuple[float, float] = (0.01, 0.03)
+    knock_in: tuple[float, float] = (0.5, 0.65)  # At most the coupon barrier.
+    rate: tuple[float, float] = (0.0, 0.05)
+    dividend: tuple[float, float] = (0.0, 0.03)
+    vol: tuple[float, float] = (0.15, 0.4)
+    correlation: tuple[float, float] = (0.2, 0.8)
+
+
+NARROW = NoteRange()
+# Stage R4's, wide enough for the stocks on the site.
+WIDE = NoteRange(
+    observations=(2, 4, 6, 12),
+    autocall=(0.9, 1.1),
+    coupon_barrier=(0.5, 1.0),
+    coupon_rate=(0.005, 0.05),
+    knock_in=(0.4, 0.8),
+    rate=(0.0, 0.06),
+    dividend=(0.0, 0.05),
+    vol=(0.1, 0.8),
+    correlation=(0.0, 0.9),
+)
+
+
+def sample_note(
+    rng: np.random.Generator, max_assets: int = 10, within: NoteRange = NARROW
+):
     """One random new issue. Returns a builder, so asset counts share a contract."""
-    n_observations = int(rng.choice([4, 6, 12]))
+
+    def below(limits: tuple[float, float], cap: float) -> float:
+        return float(rng.uniform(limits[0], min(limits[1], cap)))
+
+    n_observations = int(rng.choice(within.observations))
+    autocall = float(rng.uniform(*within.autocall))
+    coupon_barrier = below(within.coupon_barrier, autocall)
     contract = PhoenixSingleV3Contract(
         reference_level=1.0,
         maturity_years=1.0,
         observation_times_years=tuple(
             np.arange(1, n_observations + 1) / n_observations
         ),
-        autocall_barrier_fracs=(float(rng.uniform(0.95, 1.05)),) * n_observations,
-        coupon_barrier_frac=float(rng.uniform(0.65, 0.85)),
-        coupon_rate=float(rng.uniform(0.01, 0.03)),
-        knock_in_frac=float(rng.uniform(0.5, 0.65)),
+        autocall_barrier_fracs=(autocall,) * n_observations,
+        coupon_barrier_frac=coupon_barrier,
+        coupon_rate=float(rng.uniform(*within.coupon_rate)),
+        knock_in_frac=below(within.knock_in, coupon_barrier),
         prior_knock_in_breached=False,
         memory_coupon=bool(rng.integers(2)),
     )
-    rate = float(rng.uniform(0.0, 0.05))
-    dividends = rng.uniform(0.0, 0.03, max_assets)
-    vols = rng.uniform(0.15, 0.4, max_assets)
-    rho = float(rng.uniform(0.2, 0.8))
+    rate = float(rng.uniform(*within.rate))
+    dividends = rng.uniform(*within.dividend, max_assets)
+    vols = rng.uniform(*within.vol, max_assets)
+    rho = float(rng.uniform(*within.correlation))
 
     def with_assets(n: int) -> WorstOfNote:
         correlation = np.full((n, n), rho) + (1 - rho) * np.eye(n)

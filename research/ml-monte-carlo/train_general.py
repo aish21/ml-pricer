@@ -1,6 +1,7 @@
 """Train one generator on many notes. Needs PyTorch; see README.md, Resources."""
 
 import time
+from pathlib import Path
 
 import numpy as np
 import torch
@@ -15,12 +16,15 @@ from general_hedge import (
 )
 from network_hedge import NetworkHedge, in_logs
 from train_network import basket_gains, run_layers, stacked
-from worst_of import RandomSource, WorstOfNote, sample_note, simulate
+from worst_of import NARROW, NoteRange, RandomSource, WorstOfNote, sample_note, simulate
 
 # Each pool is spent in steps of 16 of its notes and 128 pairs of each.
 POOL_NOTES, POOL_PATHS = 64, 1_024
 STEP_NOTES, STEP_PAIRS = 16, 128
 PEAK_RATE, FINAL_RATE = 2e-3, 2e-5
+# Added to the engine's variance in the loss. Some notes are called at once on every
+# sampled path, so theirs is zero. A typical one is 0.015.
+LEAST_VARIANCE = 1e-4
 
 
 def tensors(weights: dict[str, np.ndarray]) -> dict[str, torch.Tensor]:
@@ -91,13 +95,21 @@ class Pool:
         controls = self.terminal[notes][..., pairs]
         controls = controls - controls.mean(dim=2, keepdim=True)
         rest = self.left_over(self.payoffs[notes][:, pairs] - gains, controls)
-        return (rest / self.variance[notes]).mean()
+        return (rest / (self.variance[notes] + LEAST_VARIANCE)).mean()
 
 
 def train(
-    version: str, seed: list[int], steps: int, sizes: tuple[int, ...]
+    version: str,
+    seed: list[int],
+    steps: int,
+    sizes: tuple[int, ...],
+    within: NoteRange = NARROW,
+    checkpoint: Path | None = None,
 ) -> tuple[Generator, dict]:
-    """Every pool holds new notes and new paths, so there is nothing to memorise."""
+    """Every pool holds new notes and new paths, so there is nothing to memorise.
+
+    If ``checkpoint`` exists, a stopped run carries on from it exactly.
+    """
     started = time.perf_counter()
     rng = np.random.default_rng(seed)
     start = blank_weights(version, [*seed, 1])
@@ -107,10 +119,33 @@ def train(
         optimiser,
         lambda s: (FINAL_RATE / PEAK_RATE) ** (s / steps) * min(1.0, (s + 1) / 200),
     )
-    losses, done = [], 0
+    losses, done, saved = [], 0, 0
+    if checkpoint and checkpoint.exists():
+        state = torch.load(checkpoint)
+        rng.bit_generator.state = state["rng"]
+        with torch.no_grad():
+            for name, value in weights.items():
+                value.copy_(state["weights"][name])
+        optimiser.load_state_dict(state["optimiser"])
+        schedule.load_state_dict(state["schedule"])
+        losses = state["losses"]
+        done = saved = len(losses)
+        started -= state["seconds"]
     while done < steps:
+        if checkpoint and done - saved >= steps // 50:
+            state = {
+                "rng": rng.bit_generator.state,
+                "weights": {k: v.detach() for k, v in weights.items()},
+                "optimiser": optimiser.state_dict(),
+                "schedule": schedule.state_dict(),
+                "losses": losses,
+                "seconds": time.perf_counter() - started,
+            }
+            torch.save(state, checkpoint.with_suffix(".part"))
+            checkpoint.with_suffix(".part").replace(checkpoint)
+            saved = done
         n_assets = int(rng.choice(sizes))
-        notes = [sample_note(rng)(n_assets) for _ in range(POOL_NOTES)]
+        notes = [sample_note(rng, within=within)(n_assets) for _ in range(POOL_NOTES)]
         pool = Pool(notes, [rng] * POOL_NOTES, POOL_PATHS)
         for first in range(0, pool.pairs, STEP_PAIRS):
             pairs = slice(first, first + STEP_PAIRS)

@@ -1,6 +1,7 @@
 """Checks on the network that serves many notes. Run with pytest from the root."""
 
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -10,9 +11,20 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1])]
 
 import classical  # noqa: E402
-from general_hedge import VERSIONS, Generator, blank_weights  # noqa: E402
+from general_hedge import (  # noqa: E402
+    VERSIONS,
+    Generator,
+    blank_weights,
+    hedge_steps,
+)
 from test_r2 import N_PATHS, z_score  # noqa: E402
-from worst_of import RandomSource, WorstOfNote, sample_note, simulate  # noqa: E402
+from worst_of import (  # noqa: E402
+    WIDE,
+    RandomSource,
+    WorstOfNote,
+    sample_note,
+    simulate,
+)
 
 
 def random_generator(version, seed=0):
@@ -112,14 +124,75 @@ def test_training_sees_the_gain_that_pricing_uses(version):
 
 def test_the_loss_is_the_share_of_the_engines_variance_that_is_left():
     torch = pytest.importorskip("torch")
+    from train_general import LEAST_VARIANCE, Pool
+
+    pool = Pool([note_of(3)], [classical.generator(1)], 8_192)
+    engine = pool.variance.item()
+    whole = engine / (engine + LEAST_VARIANCE)
+    nothing, half = torch.zeros(1, 4_096), pool.payoffs / 2
+    for gains, share in ((nothing, 1), (half, 0.25)):
+        loss = pool.loss(gains, [0], slice(None)).item()
+        assert loss == pytest.approx(share * whole, rel=1e-3)
+
+
+def test_wide_notes_reach_past_the_first_range_and_can_all_be_hedged():
+    rng = np.random.default_rng(1)
+    notes = [sample_note(rng, within=WIDE)(2 + i % 9) for i in range(200)]
+    vols = np.concatenate([note.vols for note in notes])
+    assert 0.10 <= vols.min() < 0.15 and 0.40 < vols.max() <= 0.80
+    assert {len(note.observation_steps) for note in notes} == {2, 4, 6, 12}
+    for note in notes:
+        contract = note.contract
+        assert 0.4 <= contract.knock_in_frac <= contract.coupon_barrier_frac
+        assert contract.coupon_barrier_frac <= contract.autocall_barrier_fracs[0]
+        assert len(hedge_steps(note)) == 96  # Pools stack notes date by date.
+
+
+def test_a_note_that_is_always_called_at_once_does_not_break_the_loss():
+    torch = pytest.importorskip("torch")
     from train_general import Pool
 
     note = note_of(3)
-    pool = Pool([note], [classical.generator(1)], 8_192)
-    nothing = torch.zeros(1, 4_096)
-    assert pool.loss(nothing, [0], slice(None)).item() == pytest.approx(1, rel=1e-3)
-    half = pool.payoffs / 2
-    assert pool.loss(half, [0], slice(None)).item() == pytest.approx(0.25, rel=1e-3)
+    low = (0.9,) * len(note.observation_steps)
+    calm = WorstOfNote(
+        replace(note.contract, autocall_barrier_fracs=low),
+        note.performance,
+        note.rate,
+        note.dividends,
+        np.full(3, 0.01),
+        note.correlation,
+    )
+    pool = Pool([calm], [classical.generator(1)], 1_024)
+    assert pool.payoffs.std() < 1e-6
+    loss = pool.loss(torch.zeros(1, 512), [0], slice(None))
+    assert 0 <= loss.item() < 0.01
+
+
+def test_training_that_was_stopped_carries_on_to_the_same_network(
+    tmp_path, monkeypatch
+):
+    pytest.importorskip("torch")
+    import train_general
+
+    settings = {"version": "full", "seed": [1], "steps": 64, "sizes": (2, 3)}
+    whole, _ = train_general.train(**settings)
+    real, made = train_general.Pool, []
+
+    def failing(*args):
+        made.append(1)
+        if len(made) == 3:
+            raise KeyboardInterrupt
+        return real(*args)
+
+    saved = tmp_path / "training.pt"
+    monkeypatch.setattr(train_general, "Pool", failing)
+    with pytest.raises(KeyboardInterrupt):
+        train_general.train(**settings, checkpoint=saved)
+    resumed, report = train_general.train(**settings, checkpoint=saved)
+    assert len(made) == 5  # Two pools before the stop, the failed one, two after.
+    assert len(report["losses"]) == 20
+    for name, value in whole.weights.items():
+        np.testing.assert_array_equal(value, resumed.weights[name])
 
 
 def test_a_short_training_helps_a_note_it_never_saw():

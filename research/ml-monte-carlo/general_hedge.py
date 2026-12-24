@@ -19,6 +19,7 @@ WIDTH = 128  # Units in each of the generator's two hidden layers.
 # weights or only the first layer's offsets.
 VERSIONS = {
     "full": ((8, 8), True),
+    "full-16": ((16, 16), True),
     "offsets": ((8, 8), False),
     "linear": ((), True),
 }
