@@ -31,7 +31,9 @@ NETWORKS = {
     "net-square-48": ("square", 48),
 }
 LONG_HEDGES = {"long-log": "log", "long-square": "square"}
-LONG_DATES, LONG_BINS, LONG_CHUNKS = run_r2.LONG_HEDGES["long-48-96-longer"]
+LONG_DATES, LONG_BINS, _ = run_r2.LONG_HEDGES["long-48-96-longer"]
+# 16.8 million paths. Tuning used 64 chunks, which was too few; see the plan.
+LONG_CHUNKS = 256
 R2_NETWORK, R2_LONG = run_r2.CHOSEN["confirm"]
 SEEDS = {"tune": run_r1.TUNING_SEED, "confirm": 606}
 # The network the tuning run chose; see stages/r3a-value-function.md.
@@ -64,13 +66,19 @@ def fit_one(name: str, mode: str, key, note, path: Path) -> str:
         seed = [*seed, run_r2.NETWORK_STREAM]
         hedge, report = fit_network(note, seed, parts, HIDDEN, STEPS, form)
         save(path, hedge)
-    elif name in LONG_HEDGES:
+    elif name == "long-square":  # Fits long-log from the same pass.
         started = time.perf_counter()
         seed = [*seed, run_r2.LONG_STREAM]
-        parts, form = run_r2.parts_for(note, LONG_DATES), LONG_HEDGES[name]
-        first = classical.fit_hedge(note, seed, parts, LONG_BINS, form)
-        hedge = classical.refit_hedge(note, first, [*seed, 1], LONG_CHUNKS)
-        np.savez(path, exposure=hedge.exposure)
+        parts = run_r2.parts_for(note, LONG_DATES)
+        first = classical.fit_hedge(note, seed, parts, LONG_BINS, "square")
+        equations = classical.normal_equations(note, first, [*seed, 1], LONG_CHUNKS)
+        for other, form in LONG_HEDGES.items():
+            blank = classical.blank_hedge(note, parts, LONG_BINS, form)
+            fitted = classical.solve_hedge(blank, *equations)
+            np.savez(
+                run_r2.model_path(path.parent, mode, other, key),
+                exposure=fitted.exposure,
+            )
         report = {"seconds": time.perf_counter() - started}
     else:
         report = run_r2.fit_one(name, note, key, SEEDS[mode], path)
@@ -96,7 +104,8 @@ def fit(mode: str, folder: Path, family: str, workers: int) -> None:
         (name, mode, key, note, path)
         for key, note in sorted(cells_of(mode), key=lambda cell: -cell[0][1])
         for name in methods_of(mode)[family]
-        if not (path := run_r2.model_path(folder, mode, name, key)).exists()
+        if name != "long-log"
+        and not (path := run_r2.model_path(folder, mode, name, key)).exists()
     ]
     with ProcessPoolExecutor(workers) as pool:
         for done in as_completed([pool.submit(fit_one, *job) for job in jobs]):

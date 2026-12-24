@@ -173,6 +173,11 @@ def refit_hedge(
     the others. That is enough because returns on different dates are
     uncorrelated.
     """
+    return solve_hedge(hedge, *normal_equations(note, hedge, seed, chunks))
+
+
+def normal_equations(note: WorstOfNote, hedge: BinnedHedge, seed, chunks: int):
+    """Each date's regression, with its ridge, summed over all the paths."""
     blank = replace(hedge, exposure=None)
     rng = generator(seed)
     source = RandomSource(note, PILOT_PATHS, lambda d, n: rng.standard_normal((d, n)))
@@ -190,6 +195,15 @@ def refit_hedge(
             gram = (design.T @ design).toarray().astype(np.float64)
             grams[date] += gram
             targets[date] += design.T @ residual + gram @ hedge.exposure[date]
-    ridge = np.eye(n_cells) * noise / EXPOSURE_VARIANCE
-    exposure = np.linalg.solve(grams + ridge, targets[..., None])[..., 0]
+    return grams + np.eye(n_cells) * noise / EXPOSURE_VARIANCE, targets
+
+
+def solve_hedge(hedge: BinnedHedge, grams, targets) -> BinnedHedge:
+    """The hedge these equations give, using only the columns it has.
+
+    A hedge without squares has the first columns of one with them, so one pass
+    over the paths fits both if the first fit's squares are zero.
+    """
+    n = hedge.n_columns
+    exposure = np.linalg.solve(grams[:, :n, :n], targets[:, :n, None])[..., 0]
     return replace(hedge, exposure=exposure)

@@ -253,3 +253,29 @@ entry. The plan is in [README.md](README.md).
 - **Resources:** fits, at most 5 processes of 1 thread and about 8 GB, 1 h 38 min. The last
   4 regression fits were restarted on 4 processes to save time. Scoring, 1 thread,
   1 min 35 s. No container.
+
+## 016 · 2026-12-24 · R3a, is the rival short of data?
+
+- **Question:** how much of the long hedges' variance is noise from too few paths?
+- **Prediction:** more than 5% could be cut for `long-square` at both sizes, and for `long-log`
+  at neither.
+- **Command:** a throwaway script, not kept. It fitted both hedges on half the paths and
+  scored them against tuning's fits on the same 196,608 fresh paths per note (seed 707).
+- **Commit:** `f44fe83`. Plan: "After tuning" in
+  [stages/r3a-value-function.md](stages/r3a-value-function.md).
+- **Result:** estimated cut from four times the paths, geometric mean of 3 notes:
+
+  | Assets | long-log | long-square |
+  | --- | --- | --- |
+  | 3 | 10% | 28% |
+  | 10 | 3% | 15% |
+
+  `long-log` at 3 assets was predicted wrongly.
+- **What it means for tuning:** entry 015 flattered the network. With this cut and no change in
+  running time, its lead over the best classical hedge would be about 1.9× at 3 assets and 2.4× at 10,
+  not 2.1× and 2.8×.
+- **Decision:** the rule is met, so both long hedges are confirmed on 16.8 million paths.
+- **Change to the code:** one pass over the paths now fits both hedges. At tuning's
+  size it gave exactly the same coefficients as the separate fits, on 1 note.
+- **Resources:** 1 process of 1 thread, about 35 min, beside the confirmation's network fits.
+  No container.

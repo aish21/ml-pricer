@@ -112,6 +112,16 @@ def test_squares_help_the_long_hedge():
     assert left["square"] < 0.95 * left["log"]
 
 
+def test_one_pass_over_the_paths_fits_the_hedge_with_and_without_squares():
+    note = basket()
+    first = {f: classical.fit_hedge(note, 1, 3, 8, f) for f in ("log", "square")}
+    equations = classical.normal_equations(note, first["square"], 2, chunks=2)
+    for hedge in first.values():
+        alone = classical.refit_hedge(note, hedge, 2, chunks=2)
+        shared = classical.solve_hedge(hedge, *equations)
+        np.testing.assert_allclose(shared.exposure, alone.exposure, rtol=1e-6)
+
+
 @pytest.mark.parametrize("form", ["log", "square"])
 def test_numpy_runs_the_network_that_was_trained(form):
     pytest.importorskip("torch")
