@@ -54,25 +54,35 @@ class DatedLayers(torch.nn.Module):
         if self.scale is None:
             return (coefficients * move).sum(dim=(0, 1))
         scale = self.at_dates(self.scale)
-        dates, reaches, assets = scale.shape
-        ramps = state[:, : reaches * assets].reshape(dates, reaches, assets, -1)
-        moves = torch.einsum("jki,jkin,jin->jkn", scale, ramps, move)
-        if squares is None:
-            return (coefficients * moves).sum(dim=(0, 1))
-        deviations, correlation = squares
-        spread = (scale * deviations[:, None])[..., None] * ramps
-        mean = correlation * spread.sum(dim=2) ** 2
-        mean = mean + (1 - correlation) * (spread**2).sum(dim=2)
-        mean = mean * (move[:, :1] != 0)  # A called path's moves are recorded as 0.
-        terms = (moves**2 - mean) / square_unit(deviations)
-        return (coefficients * torch.cat([moves, terms], dim=1)).sum(dim=(0, 1))
+        return basket_gains(coefficients, scale, state, move, squares).sum(dim=0)
 
     def forward(self, state: torch.Tensor) -> torch.Tensor:
-        for number, matrix in enumerate(self.by_date()):  # state: date, input, path
-            if number:
-                state = torch.relu(state)
-            state = torch.baddbmm(matrix[:, :, -1:], matrix[:, :, :-1], state)
-        return state
+        return run_layers(self.by_date(), state)
+
+
+def run_layers(layers: list[torch.Tensor], state: torch.Tensor) -> torch.Tensor:
+    for number, matrix in enumerate(layers):  # state: date, input, path
+        if number:
+            state = torch.relu(state)
+        state = torch.baddbmm(matrix[:, :, -1:], matrix[:, :, :-1], state)
+    return state
+
+
+def basket_gains(coefficients, scale, state, move, squares=None) -> torch.Tensor:
+    """Each path's gain on each date. ``squares`` is as in ``DatedLayers.gain``;
+    its correlation may also differ by date, shaped (date, 1, 1)."""
+    dates, reaches, assets = scale.shape
+    ramps = state[:, : reaches * assets].reshape(dates, reaches, assets, -1)
+    moves = torch.einsum("jki,jkin,jin->jkn", scale, ramps, move)
+    if squares is None:
+        return (coefficients * moves).sum(dim=1)
+    deviations, correlation = squares
+    spread = (scale * deviations[:, None])[..., None] * ramps
+    mean = correlation * spread.sum(dim=2) ** 2
+    mean = mean + (1 - correlation) * (spread**2).sum(dim=2)
+    mean = mean * (move[:, :1] != 0)  # A called path's moves are recorded as 0.
+    terms = (moves**2 - mean) / square_unit(deviations)
+    return (coefficients * torch.cat([moves, terms], dim=1)).sum(dim=1)
 
 
 def square_unit(deviations: torch.Tensor) -> torch.Tensor:

@@ -90,6 +90,8 @@ should make every method cheaper. Freezing the final-price control at the call k
 known, so there is still no bias. Measure it on the tuning notes. If it is at least 10% faster
 for the engine, every method gets it, including the engine.
 
+**Result (entry 019): no gain, so no engine changes.** Mirrored paths are rarely called together.
+
 ### Step 1. Cheap check, 3 stocks only
 
 Train on R1's note distribution, at most 2 hours, with three versions side by side:
@@ -106,6 +108,13 @@ notes.
 the same training on a narrower range of notes, to separate "too little training" from "too
 many kinds of note". If that fails too, R4 stops.
 **Prediction:** 60%.
+
+**Settings, fixed before the run.** The generator is two networks with two hidden layers of 128
+units, one for the note's numbers and one for each stock's. 25,000 steps, each on 16 notes with
+128 antithetic pairs, so about 102 million paths from 100,000 different notes. That is 7 times
+the paths of one per-note fit. Scoring uses 24 rounds of 16,384 paths, and counts the
+generator's time once per round. That is harsh on the network, because a looser target needs
+fewer paths but a price needs the generator only once.
 
 ### Step 2. The full network
 
