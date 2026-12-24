@@ -1,6 +1,6 @@
 """Stage R3a, part 1: where is the variance a hedge leaves? See stages/.
 
-Run from the repository root. Uses the hedges R2 trained and trains nothing.
+Run from the repository root. Uses hedges trained by R2 and R3 and trains nothing.
 All variances are of antithetic pair means after the final-price controls.
 
     python research/ml-monte-carlo/run_r3a.py --share 0 --models <folder> --out <file>
@@ -18,12 +18,13 @@ import run_r1
 import numpy as np
 
 import classical
+import run_r2
+import run_r3
 from network_hedge import NetworkHedge
-from run_r2 import cells_of, load_one, model_path
 from worst_of import Hedge, WorstOfNote, simulate
 
 SEED, FORM_SEED = 505, 506
-METHODS = ("net-8-96-longer", "long-48-96-longer")
+METHODS = ("net-8-96-longer", "long-48-96-longer", run_r3.CHOSEN)
 PASTS, FUTURES = 8, 512
 ROUNDS, BLOCKS = 4, 8  # Each block is 2,048 pairs of runs.
 PILOT_PAIRS = 65_536
@@ -226,22 +227,23 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--models", type=Path, required=True)
     what = parser.add_mutually_exclusive_group(required=True)
-    what.add_argument("--share", type=int, choices=[0, 1])
+    what.add_argument("--share", type=int, choices=range(len(METHODS)))
     what.add_argument("--forms", action="store_true")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     started = time.perf_counter()
     rows = []
     name = METHODS[args.share or 0]
-    for key, note in cells_of("tune"):
+    cells = (run_r3 if name == run_r3.CHOSEN else run_r2).cells_of("tune")
+    for key, note in cells:
+        path = run_r2.model_path(args.models, "tune", name, key)
+        hedge = run_r3.load_one(name, note, path)
         if args.forms:
             if key[1] > 1:
-                hedge = load_one(name, model_path(args.models, "tune", name, key))
                 shares = form_shares(note, hedge, [FORM_SEED, *key])
                 rows.append({"note": key[0], "assets": key[1]} | shares)
                 print(rows[-1], f"{time.perf_counter() - started:.0f} s", flush=True)
             continue
-        hedge = load_one(name, model_path(args.models, "tune", name, key))
         row = {"note": key[0], "assets": key[1], "method": name}
         row |= split_variance(note, hedge, [SEED, *key, args.share])
         rows.append(row)
