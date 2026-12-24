@@ -1,0 +1,113 @@
+{
+  "prices": [
+    {
+      "note": 0,
+      "assets": 3,
+      "price": 1.0899081147618628,
+      "standard_error": 4.3219873133625345e-05
+    },
+    {
+      "note": 0,
+      "assets": 5,
+      "price": 1.0765672208420607,
+      "standard_error": 4.9585554756501885e-05
+    },
+    {
+      "note": 0,
+      "assets": 10,
+      "price": 0.9848769737264244,
+      "standard_error": 6.237110543563657e-05
+    },
+    {
+      "note": 1,
+      "assets": 3,
+      "price": 0.9762952361096834,
+      "standard_error": 2.1575226796514714e-05
+    },
+    {
+      "note": 1,
+      "assets": 5,
+      "price": 0.9671416427983325,
+      "standard_error": 2.467080430601939e-05
+    },
+    {
+      "note": 1,
+      "assets": 10,
+      "price": 0.9198226725339073,
+      "standard_error": 3.719935061277373e-05
+    },
+    {
+      "note": 2,
+      "assets": 3,
+      "price": 0.9900660931850791,
+      "standard_error": 5.2329246401559096e-05
+    },
+    {
+      "note": 2,
+      "assets": 5,
+      "price": 0.9727022197863814,
+      "standard_error": 5.4359339146748946e-05
+    },
+    {
+      "note": 2,
+      "assets": 10,
+      "price": 0.9383406910459444,
+      "standard_error": 5.340682672829816e-05
+    },
+    {
+      "note": 3,
+      "assets": 3,
+      "price": 0.9039881870393269,
+      "standard_error": 4.314190369145157e-05
+    },
+    {
+      "note": 3,
+      "assets": 5,
+      "price": 0.8365432295381859,
+      "standard_error": 4.935844555633075e-05
+    },
+    {
+      "note": 3,
+      "assets": 10,
+      "price": 0.7689073191814889,
+      "standard_error": 5.250108090320295e-05
+    },
+    {
+      "note": 4,
+      "assets": 3,
+      "price": 1.1074451036966857,
+      "standard_error": 3.858382475490788e-05
+    },
+    {
+      "note": 4,
+      "assets": 5,
+      "price": 1.1107339966445862,
+      "standard_error": 4.1766687016937934e-05
+    },
+    {
+      "note": 4,
+      "assets": 10,
+      "price": 1.085816647995777,
+      "standard_error": 4.486858880298576e-05
+    },
+    {
+      "note": 5,
+      "assets": 3,
+      "price": 0.9183311071874235,
+      "standard_error": 4.706872863069699e-05
+    },
+    {
+      "note": 5,
+      "assets": 5,
+      "price": 0.893477869622759,
+      "standard_error": 5.110165573937953e-05
+    },
+    {
+      "note": 5,
+      "assets": 10,
+      "price": 0.8421410317212007,
+      "standard_error": 5.79650237401855e-05
+    }
+  ],
+  "run_seconds": 3379.9290304000024
+}

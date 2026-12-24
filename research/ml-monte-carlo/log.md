@@ -279,3 +279,27 @@ entry. The plan is in [README.md](README.md).
   size it gave exactly the same coefficients as the separate fits, on 1 note.
 - **Resources:** 1 process of 1 thread, about 35 min, beside the confirmation's network fits.
   No container.
+
+## 017 · 2026-12-24 · R3a, leftover variance of the new network
+
+- **Question:** did the squares remove the curved part, as the plan's explanation says?
+  (Step 4 of the plan. It decides nothing.)
+- **Prediction:** the curved share falls below 30%.
+- **Command:** `run_r3a.py --share 2 --out …/017.json`, on the 3 tuning notes.
+- **Commit:** `f762060`. Plan: [stages/r3a-value-function.md](stages/r3a-value-function.md).
+- **Result:** at 10 assets, mean of 3 notes, variance of the pair's mean ×1e-5:
+
+  | | Linear | Curved | Jumps | Other | All |
+  | --- | --- | --- | --- | --- | --- |
+  | R2's network (012) | 17 | 40 | 13 | 14 | 83 |
+  | With squares | 12 | 13 | 13 | 10 | 48 |
+
+  The curved share falls from 49% to 26% (standard error 2), so the prediction held. By
+  note it is 14%, 27% and 37%. The curved variance itself falls by 69%, and jumps do not
+  change. At 3 assets the curved share falls from 50% to 23%.
+- **Caution:** at 3 assets the split is noisy. On note 1 "other" came out at −22%, which a
+  variance cannot be.
+- **What it suggests:** no part is over 30% now, so no single extra control would gain as
+  much again.
+- **Resources:** 1 process of 1 thread, 15 min 54 s, beside the confirmation's fits. No
+  container.
