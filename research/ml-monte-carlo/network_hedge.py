@@ -4,11 +4,11 @@ Its layers change with the date. Each date's weights are worked out once, when
 training ends, so the date costs nothing when pricing.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 
 import numpy as np
 
-from worst_of import WorstOfNote
+from worst_of import WorstOfNote, log_moves
 
 PRICE_SCALE = 0.2
 # How far above the worst asset another one still matters, in log price.
@@ -55,7 +55,7 @@ class NetworkHedge:
         state[ramps + 2] = missed
         return state
 
-    def money(self, trade: int, state: np.ndarray) -> np.ndarray:
+    def coefficients(self, trade: int, state: np.ndarray) -> np.ndarray:
         value = state
         for number, by_date in enumerate(self.layers):
             matrix = by_date[trade]
@@ -63,11 +63,51 @@ class NetworkHedge:
                 np.maximum(value, 0, out=value)
             value = matrix[:, :-1] @ value
             value += matrix[:, -1:]
+        return value
+
+    def money(self, trade: int, state: np.ndarray) -> np.ndarray:
+        value = self.coefficients(trade, state)
         if self.assets is None:
             return value
         scale = self.assets[trade]
         ramps = state[: scale.size].reshape(*scale.shape, -1)
         return sum(c * (a[:, None] * ramp) for c, a, ramp in zip(value, scale, ramps))
+
+
+@dataclass(frozen=True)
+class LogHedge(NetworkHedge):
+    """The same hedge on log moves less their drift, for two assets or more.
+
+    Reach k's basket moves by m_k = sum over i of a_ki ramp_k(gap_i) move_i and
+    earns c_k m_k. If the network has a second output per reach, g_k, the basket
+    also earns g_k (m_k^2 - v_k), where v_k is the mean of m_k^2 given the past.
+    """
+
+    deviations: np.ndarray | None = None  # (date, asset)
+    correlation: float = 0.0
+
+    def log_gain(self, trade: int, state: np.ndarray, move: np.ndarray) -> np.ndarray:
+        value = self.coefficients(trade, state)
+        scale, deviation = self.assets[trade], self.deviations[trade][:, None]
+        ramps = state[: scale.size].reshape(*scale.shape, -1)
+        move, deviation = move.astype(np.float32), deviation.astype(np.float32)
+        gain = np.zeros(move.shape[1])
+        for k, (a, ramp) in enumerate(zip(scale, ramps)):
+            weight = a[:, None] * ramp
+            basket = np.einsum("in,in->n", weight, move)
+            gain += value[k] * basket
+            if len(value) > len(scale):
+                weight *= deviation
+                mean = (1 - self.correlation) * np.einsum("in,in->n", weight, weight)
+                mean += self.correlation * weight.sum(axis=0) ** 2
+                gain += value[len(scale) + k] * (basket**2 - mean)
+        return gain
+
+
+def in_logs(note: WorstOfNote, hedge: NetworkHedge) -> LogHedge:
+    """``hedge``'s network, trading ``note``'s log moves."""
+    network = [getattr(hedge, field.name) for field in fields(NetworkHedge)]
+    return LogHedge(*network, *log_moves(note, hedge.steps))
 
 
 def date_basis(note: WorstOfNote, steps: tuple[int, ...]) -> np.ndarray:

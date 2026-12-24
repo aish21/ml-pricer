@@ -140,28 +140,26 @@ def tune(grid: str):
     }
 
 
+def reference_price(key, note, seed: int, paths: int = REFERENCE_PATHS) -> dict:
+    parts = [
+        classical.terminal_control(
+            note, 65_536, [seed, *key, chunk, 0, REFERENCE_STREAM]
+        )
+        for chunk in range(paths // 65_536)
+    ]
+    values = np.concatenate(parts)
+    return {
+        "note": key[0],
+        "assets": key[1],
+        "price": float(values.mean()),
+        "standard_error": float(values.std(ddof=1) / np.sqrt(values.size)),
+    }
+
+
 def reference(half: int, cells, seed: int):
     """Half of the paths' cases each, so two processes can share the work."""
-    prices = []
-    for i, (key, note) in enumerate(cells):
-        if i % 2 != half:
-            continue
-        parts = [
-            classical.terminal_control(
-                note, 65_536, [seed, *key, chunk, 0, REFERENCE_STREAM]
-            )
-            for chunk in range(REFERENCE_PATHS // 65_536)
-        ]
-        values = np.concatenate(parts)
-        prices.append(
-            {
-                "note": key[0],
-                "assets": key[1],
-                "price": float(values.mean()),
-                "standard_error": float(values.std(ddof=1) / np.sqrt(values.size)),
-            }
-        )
-    return {"prices": prices}
+    share = cells[half::2]
+    return {"prices": [reference_price(key, note, seed) for key, note in share]}
 
 
 def in_blocks(estimate):

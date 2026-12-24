@@ -195,7 +195,8 @@ wrong: jumps are not second at 10 assets. Linear is level with them or ahead.
 
 ## Part 2. The method
 
-Status: planned 2026-12-24. **Nothing is trained until this part is approved.**
+Status: approved 2026-12-24. The changes made while building it are under
+[Before tuning](#before-tuning).
 
 ### The control
 
@@ -309,6 +310,28 @@ the squares are a good classical idea and ML gets no credit for them.
 Native runs, 2 processes of 1 thread, at most 2 GB in all, no container. From R2's fit
 times: tuning about 2.5 hours and confirmation about 4 hours, in the background. The timed scoring runs
 alone, for about 15 minutes.
+
+### Before tuning
+
+Written after the build and before any tuning fit. The pass rules and predictions above are
+unchanged.
+
+- **How the rival's squares are fitted.** The first recipe made the long hedge worse. On a
+  development note used for no result (seed 7, 4 assets, 1 million paths) it left
+  2.01 against 2.45 without squares (×1e-3), and on a quarter of the paths 3.09
+  against 2.60. The first fit uses few paths, so its squares were mostly noise, which the second
+  fit carried between dates. They now start at zero, and the second fit finds them. That
+  leaves 1.74. Fitting on mirrored pairs gave 1.72, so it was not worth adding.
+- **What that suggests.** Squares cut the rival's variance by 1.4× on that note, more than the
+  prediction for `long-square` allows at 10 assets. The prediction stays as written.
+- **How the rival is run.** A direct version took 4.4× the terminal control's time at 3
+  assets and 2.5× at 10. Shared group sums and one table lookup bring it to 2.2× and 1.95×, against
+  2.0× and 1.9× for the network with squares.
+- **Both classical hedges are confirmed,** not only the better one in tuning. At each size the
+  network must beat whichever of `long-log` and `long-square` is faster there. This can only
+  make the gate harder.
+- **Resources.** The user allowed more, to save time: 5 processes of 1 thread, about 8 GB in
+  all, below normal priority. Timed runs still run alone.
 
 ### Limits
 

@@ -239,6 +239,10 @@ class BinnedHedge:
         return 2 * self.n_bins * (len(self.GAPS) + 1)
 
     @property
+    def n_columns(self) -> int:
+        return self.n_cells
+
+    @property
     def fitted(self) -> bool:
         return self.exposure is not None
 
@@ -255,6 +259,63 @@ class BinnedHedge:
         return cell + sum((gap > edge).astype(np.int32) for edge in self.GAPS)
 
 
+def log_moves(note: WorstOfNote, steps: tuple[int, ...]) -> tuple[np.ndarray, float]:
+    """The deviation of each asset's log move from each date to the next, and the
+    correlation that every pair of assets shares."""
+    ends = [*steps[1:], len(note.dt)]
+    spans = note.times[ends] - note.times[list(steps)]
+    pairs = note.correlation[~np.eye(note.n_assets, dtype=bool)]
+    if pairs.size and np.ptp(pairs) > 1e-12:
+        raise ValueError("Squares need one correlation for all pairs.")
+    return np.sqrt(spans)[:, None] * note.vols, float(pairs.mean()) if pairs.size else 0
+
+
+@dataclass(frozen=True)
+class LogBinnedHedge(BinnedHedge):
+    """The same table for log moves less their drift, with squares if asked for.
+
+    Each square is that of the summed move of one distance group, less its known
+    mean. ``exposure`` holds the squares' coefficients after the holdings.
+    """
+
+    deviations: np.ndarray  # (date, asset)
+    correlation: float
+    squares: bool
+
+    @property
+    def n_columns(self) -> int:
+        return self.n_cells * (1 + self.squares)
+
+    def group_terms(self, trade: int, state, move) -> tuple[np.ndarray, np.ndarray]:
+        """Each group's summed move, and its square less its mean: (group, path)."""
+        groups = len(self.GAPS) + 1
+        move, group = move.astype(np.float32), state % groups
+        deviation = self.deviations[trade].astype(np.float32)
+        of_asset = np.stack([deviation, deviation**2])
+        moves = np.zeros((groups + 1, move.shape[1]), dtype=np.float32)
+        spreads = np.zeros((groups + 1, 2, move.shape[1]), dtype=np.float32)
+        moves[0], spreads[0] = move.sum(axis=0), of_asset.sum(axis=1)[:, None]
+        for number in range(1, groups):  # Sums over this group and all further ones.
+            beyond = (group >= number).astype(np.float32)
+            np.einsum("in,in->n", beyond, move, out=moves[number])
+            np.matmul(of_asset, beyond, out=spreads[number])
+        moves, spreads = moves[:-1] - moves[1:], spreads[:-1] - spreads[1:]
+        rho = self.correlation
+        squares = moves**2 - rho * spreads[:, 0] ** 2 - (1 - rho) * spreads[:, 1]
+        # Divided by a typical move, so that the ridge suits both kinds of term.
+        return moves, squares / deviation.mean()
+
+    def log_gain(self, trade: int, state, move) -> np.ndarray:
+        table = self.exposure[trade]
+        if not self.squares:
+            return np.einsum("in,in->n", table.take(state), move)
+        groups = len(self.GAPS) + 1
+        # All of a path's coefficients side by side, so that one lookup finds them.
+        rows = np.hstack(table.astype(np.float32).reshape(2, -1, groups))
+        terms = np.concatenate(self.group_terms(trade, state, move))
+        return np.einsum("ng,gn->n", rows.take(state[0] // groups, axis=0), terms)
+
+
 @dataclass
 class Simulation:
     payoffs: np.ndarray
@@ -269,7 +330,10 @@ def simulate(
     n_paths: int,
     hedge: Hedge | None = None,
 ) -> Simulation:
-    """Discounted payoffs, and the hedge's gain or, if unfitted, its raw trades."""
+    """Discounted payoffs, and the hedge's gain or, if unfitted, its raw trades.
+
+    A hedge with ``log_gain`` trades log moves less their drift, not returns.
+    """
     contract = note.contract
     number_at = {step: i for i, step in enumerate(note.observation_steps)}
     trade_steps = set(hedge.steps) if hedge else set()
@@ -278,6 +342,7 @@ def simulate(
     fitted = hedge is not None and hedge.fitted
     gain = np.zeros(n_paths) if fitted else None
     trades: list | None = [] if hedge is not None and not fitted else None
+    in_logs = hasattr(hedge, "log_gain")
 
     x = np.repeat(np.log(note.performance)[:, None], n_paths, axis=1)
     start = x[:, :1].copy()
@@ -309,8 +374,13 @@ def simulate(
         if held is not None and (step in trade_steps or step == last):
             state, x_then, alive, then = held
             span = note.times[step] - note.times[then]
-            returns = np.expm1(x - x_then - carry * span)
-            if fitted:
+            if in_logs:
+                returns = x - x_then - drift * span
+            else:
+                returns = np.expm1(x - x_then - carry * span)
+            if fitted and in_logs:
+                gain += alive * hedge.log_gain(trade, state, returns)
+            elif fitted:
                 money = hedge.money(trade, state)
                 gain += alive * np.sum(money * returns, axis=0)
             else:

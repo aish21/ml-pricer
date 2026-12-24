@@ -69,19 +69,19 @@ def parts_for(note, dates: int) -> int:
     return max(1, round(dates / len(note.observation_steps)))
 
 
-def fit_one(name: str, note, key, mode: str, path: Path) -> dict:
+def fit_one(name: str, note, key, note_seed: int, path: Path) -> dict:
     if name in NETWORKS:
         from train_network import fit_network
 
         hidden, dates, steps = NETWORKS[name]
-        seed = [SEEDS[mode], *key, NETWORK_STREAM]
+        seed = [note_seed, *key, NETWORK_STREAM]
         parts = parts_for(note, dates)
         hedge, report = fit_network(note, seed, parts, hidden, steps)
         save(path, hedge)
         return report
     started = time.perf_counter()
     dates, bins, chunks = LONG_HEDGES[name]
-    seed = [SEEDS[mode], *key, LONG_STREAM]
+    seed = [note_seed, *key, LONG_STREAM]
     first = classical.fit_hedge(note, seed, parts_for(note, dates), bins)
     hedge = classical.refit_hedge(note, first, [*seed, 1], chunks)
     np.savez(
@@ -120,7 +120,7 @@ def fit(mode: str, folder: Path, share: int, minutes: float) -> None:
         if time.perf_counter() - started > 60 * minutes:
             left += 1
             continue
-        report = fit_one(name, note, key, mode, path)
+        report = fit_one(name, note, key, SEEDS[mode], path)
         path.with_suffix(".json").write_text(json.dumps(report), encoding="utf-8")
         print(path.stem, f"{report['seconds']:.0f} s", flush=True)
     print(f"share {share}: {left} fits left", flush=True)

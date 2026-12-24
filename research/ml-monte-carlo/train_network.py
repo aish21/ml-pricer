@@ -7,7 +7,7 @@ import numpy as np
 import torch
 
 import classical
-from network_hedge import NetworkHedge, date_basis, n_ramps
+from network_hedge import NetworkHedge, date_basis, in_logs, n_ramps
 from worst_of import RandomSource, WorstOfNote, simulate
 
 CHUNK_PATHS = 16_384  # A quarter of this above 96 dates, to limit memory.
@@ -43,8 +43,13 @@ class DatedLayers(torch.nn.Module):
     def at_dates(self, part: torch.Tensor) -> torch.Tensor:
         return torch.einsum("jk,koi->joi", self.basis, part)
 
-    def gain(self, state: torch.Tensor, move: torch.Tensor) -> torch.Tensor:
-        """Each path's total gain, for states and asset returns (date, row, path)."""
+    def gain(
+        self, state: torch.Tensor, move: torch.Tensor, squares=None
+    ) -> torch.Tensor:
+        """Each path's total gain, for states and asset returns (date, row, path).
+
+        ``squares`` holds the log moves' deviations (date, asset) and correlation.
+        """
         coefficients = self(state)
         if self.scale is None:
             return (coefficients * move).sum(dim=(0, 1))
@@ -52,7 +57,15 @@ class DatedLayers(torch.nn.Module):
         dates, reaches, assets = scale.shape
         ramps = state[:, : reaches * assets].reshape(dates, reaches, assets, -1)
         moves = torch.einsum("jki,jkin,jin->jkn", scale, ramps, move)
-        return (coefficients * moves).sum(dim=(0, 1))
+        if squares is None:
+            return (coefficients * moves).sum(dim=(0, 1))
+        deviations, correlation = squares
+        spread = (scale * deviations[:, None])[..., None] * ramps
+        mean = correlation * spread.sum(dim=2) ** 2
+        mean = mean + (1 - correlation) * (spread**2).sum(dim=2)
+        mean = mean * (move[:, :1] != 0)  # A called path's moves are recorded as 0.
+        terms = (moves**2 - mean) / square_unit(deviations)
+        return (coefficients * torch.cat([moves, terms], dim=1)).sum(dim=(0, 1))
 
     def forward(self, state: torch.Tensor) -> torch.Tensor:
         for number, matrix in enumerate(self.by_date()):  # state: date, input, path
@@ -60,6 +73,11 @@ class DatedLayers(torch.nn.Module):
                 state = torch.relu(state)
             state = torch.baddbmm(matrix[:, :, -1:], matrix[:, :, :-1], state)
         return state
+
+
+def square_unit(deviations: torch.Tensor) -> torch.Tensor:
+    """A typical move on each date. It puts squares on the scale of moves."""
+    return deviations.mean(dim=1)[:, None, None]
 
 
 def stacked(trades: list) -> tuple[torch.Tensor, torch.Tensor]:
@@ -76,19 +94,30 @@ def stacked(trades: list) -> tuple[torch.Tensor, torch.Tensor]:
 
 
 def fit_network(
-    note: WorstOfNote, seed: list[int], parts: int, hidden: tuple[int, ...], steps: int
+    note: WorstOfNote,
+    seed: list[int],
+    parts: int,
+    hidden: tuple[int, ...],
+    steps: int,
+    form: str = "return",
 ) -> tuple[NetworkHedge, dict]:
     """Minimise the variance the engine will see: that of antithetic pair means.
 
     Paths are simulated afresh for every chunk, so the network never sees one
-    twice and cannot memorise them.
+    twice and cannot memorise them. ``form`` is as in ``classical.fit_hedge``.
     """
     started = time.perf_counter()
     hedge_steps = classical.split_periods(note, parts)
-    recorder = NetworkHedge(hedge_steps)
+    recorder, squares = NetworkHedge(hedge_steps), None
+    if form != "return":
+        recorder = in_logs(note, recorder)
+    if form == "square":
+        deviations = torch.tensor(recorder.deviations, dtype=torch.float32)
+        squares = deviations, recorder.correlation
     draw = classical.mirrored(classical.generator(seed))
     ramps = n_ramps(note.n_assets)
-    sizes = [ramps * note.n_assets + 3, *hidden, max(ramps, 1)]
+    outputs = max(ramps, 1) * (2 if squares else 1)
+    sizes = [ramps * note.n_assets + 3, *hidden, outputs]
     basis = date_basis(note, hedge_steps)
     start = int(np.random.SeedSequence(seed).generate_state(1)[0])
     model = DatedLayers(sizes, basis, start, note.n_assets)
@@ -116,7 +145,7 @@ def fit_network(
             mirror = slice(half + first, half + first + BATCH_PAIRS)
             state = torch.cat([states[..., ends], states[..., mirror]], dim=-1)
             move = torch.cat([returns[..., ends], returns[..., mirror]], dim=-1)
-            gain = model.gain(state, move)
+            gain = model.gain(state, move, squares)
             gain = (gain[:BATCH_PAIRS] + gain[BATCH_PAIRS:]) / 2
             pay = (payoffs[ends] + payoffs[mirror]) / 2
             rest = controls @ (terminal[:, ends] + terminal[:, mirror]) / 2
@@ -129,10 +158,14 @@ def fit_network(
             losses.append(loss.item())
             done += 1
     with torch.no_grad():
-        layers = tuple(np.ascontiguousarray(w.numpy()) for w in model.by_date())
+        matrices = model.by_date()
+        if squares:
+            matrices[-1][:, ramps:] /= square_unit(deviations)
+        layers = tuple(np.ascontiguousarray(w.numpy()) for w in matrices)
         scale = None if model.scale is None else model.at_dates(model.scale).numpy()
     report = {
         "seconds": time.perf_counter() - started,
         "losses": [float(np.mean(chunk)) for chunk in np.array_split(losses, 10)],
     }
-    return NetworkHedge(hedge_steps, layers, scale), report
+    hedge = NetworkHedge(hedge_steps, layers, scale)
+    return hedge if form == "return" else in_logs(note, hedge), report

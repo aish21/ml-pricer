@@ -1,8 +1,8 @@
 # ML inside Monte Carlo: research programme
 
 Status: approved 2026-12-23. R0, R1 and R2 are done. R2's learned
-hedge beat the best classical method by up to 1.8×, short of its 2× gate. R3a has a
-[plan](stages/r3a-value-function.md) that awaits approval. Results go in [log.md](log.md).
+hedge beat the best classical method by up to 1.8×, short of its 2× gate. R3a, learned
+curvature, is [being tuned](stages/r3a-value-function.md). Results go in [log.md](log.md).
 
 ## The question
 
@@ -161,6 +161,7 @@ too, the programme stops and the negative result is written up.
   purpose, limits and longest run time.
 - Training needs PyTorch (CPU), kept in a separate research environment. Trained
   networks run in plain NumPy.
+- R3a's fits may use 5 processes and about 8 GB (approved 2026-12-24).
 - Each run removes its own processes, containers and temporary files.
 
 ## Main risks

@@ -13,11 +13,13 @@ from worst_of import (
     BinnedHedge,
     Draw,
     Hedge,
+    LogBinnedHedge,
     RandomSource,
     Simulation,
     SobolSource,
     SurvivalSource,
     WorstOfNote,
+    log_moves,
     simulate,
 )
 
@@ -97,23 +99,35 @@ def split_periods(note: WorstOfNote, parts: int) -> tuple[int, ...]:
     return tuple(sorted(dates - {len(note.dt)}))
 
 
-def fit_hedge(note: WorstOfNote, seed, parts: int, n_bins: int) -> BinnedHedge:
+def blank_hedge(note: WorstOfNote, parts: int, n_bins: int, form: str) -> BinnedHedge:
+    """An unfitted hedge that trades returns, log moves, or their squares as well."""
+    low = note.log_knock_in - 0.1
+    high = float(note.log_autocall[0]) + 0.2
+    steps = split_periods(note, parts)
+    grid = (steps, low, (high - low) / n_bins, n_bins, None)
+    if form == "return":
+        return BinnedHedge(*grid)
+    return LogBinnedHedge(*grid, *log_moves(note, steps), squares=form == "square")
+
+
+def fit_hedge(
+    note: WorstOfNote, seed, parts: int, n_bins: int, form: str = "return"
+) -> BinnedHedge:
     """Regress the payoff on each date's asset returns, bin by bin.
 
     Assets share coefficients, so the number to fit does not grow with the
     basket. Each date is fitted to what the other dates leave unexplained.
+    ``form`` is "return", "log" or "square"; see ``blank_hedge``.
+    Squares start at zero, for ``refit_hedge`` to fill in. These few paths would
+    give them mostly noise, which the refit would then carry between dates.
     """
-    low = note.log_knock_in - 0.1
-    high = float(note.log_autocall[0]) + 0.2
-    blank = BinnedHedge(
-        split_periods(note, parts), low, (high - low) / n_bins, n_bins, None
-    )
+    blank = blank_hedge(note, parts, n_bins, "log" if form == "square" else form)
     rng = generator(seed)
     source = RandomSource(note, PILOT_PATHS, lambda d, n: rng.standard_normal((d, n)))
     run = simulate(note, source, PILOT_PATHS, blank)
 
     residual = run.payoffs - run.payoffs.mean()
-    exposure = np.zeros((len(blank.steps), blank.n_cells))
+    exposure = np.zeros((len(blank.steps), blank.n_columns))
     designs = designs_of(run, blank)
     for _ in range(FIT_SWEEPS):
         for date in range(len(designs) - 1, -1, -1):
@@ -123,17 +137,30 @@ def fit_hedge(note: WorstOfNote, seed, parts: int, n_bins: int) -> BinnedHedge:
             gram[np.diag_indices_from(gram)] += residual.var() / EXPOSURE_VARIANCE
             exposure[date] = np.linalg.solve(gram, design.T @ residual)
             residual -= design @ exposure[date]
-    return BinnedHedge(blank.steps, blank.low, blank.width, n_bins, exposure)
+    if form == "square":
+        exposure = np.concatenate([exposure, np.zeros_like(exposure)], axis=1)
+        blank = blank_hedge(note, parts, n_bins, form)
+    return replace(blank, exposure=exposure)
 
 
 def designs_of(run: Simulation, hedge: BinnedHedge) -> list[csr_matrix]:
-    """For each date, every path's asset return summed within each bin."""
+    """For each date, every path's asset return summed within each bin.
+
+    With squares, each group's term follows in its own column.
+    """
     designs = []
-    for cells, returns in run.trades:
-        n_assets, n_paths = returns.shape
-        starts = np.arange(n_paths + 1) * n_assets
+    for trade, (cells, returns) in enumerate(run.trades):
+        if hedge.n_columns > hedge.n_cells:
+            _, squares = hedge.group_terms(trade, cells, returns)
+            squares *= returns[0] != 0  # A called path's moves are recorded as 0.
+            groups = np.arange(len(squares))[:, None]
+            columns = cells[0] // len(groups) * len(groups) + groups + hedge.n_cells
+            cells = np.concatenate([cells, columns])
+            returns = np.concatenate([returns, squares])
+        n_entries, n_paths = returns.shape
+        starts = np.arange(n_paths + 1) * n_entries
         entries = (returns.T.ravel(), cells.T.ravel(), starts)
-        designs.append(csr_matrix(entries, shape=(n_paths, hedge.n_cells)))
+        designs.append(csr_matrix(entries, shape=(n_paths, hedge.n_columns)))
     return designs
 
 
