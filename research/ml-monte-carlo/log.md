@@ -358,3 +358,33 @@ entry. The plan is in [README.md](README.md).
   `7d7cfa8` fixed it, and `019.json` is the run after the fix.
 - **Decision:** no change to any engine. The code is removed, and stays at `7d7cfa8`.
 - **Resources:** 1 process of 1 thread, 1 min 26 s for the run that counts. No container.
+
+## 020 · 2026-12-24 · R4, step 1: one network for many notes, 3 stocks
+
+- **Question:** does one network, on notes it never saw, keep at least 50% of the speed-up of
+  networks trained on each of those notes?
+- **Prediction:** 60%.
+- **Command:** `run_r4.py train full|offsets|linear --models …`, then
+  `run_r4.py score --models … --per-note … --rounds 24 --out …/020.json`, on the 3 tuning notes.
+- **Commit:** `4cb649a`. Plan: [stages/r4-one-network.md](stages/r4-one-network.md).
+- **Result:** yes, 109%. Speed-up over the engine, generator time counted:
+
+  | Method | Speed-up | Share kept | Training loss at the end |
+  | --- | --- | --- | --- |
+  | Network trained per note | 6.25 | | |
+  | One network, all weights generated | 6.85 | 109% | 0.060 |
+  | One network, only offsets generated | 2.97 | 47% | 0.139 |
+  | All weights, no hidden layers | 1.40 | 22% | 0.350 |
+
+- **How sure:** three notes. By note the full version keeps 122%, 89% and 122%, so this says
+  "about as good as per-note networks", not "better". The rule needed 50%.
+- **The prediction was far too low.** One possible reason is that it trained on 7 times the paths
+  of one per-note fit. That was not tested.
+- **Checked because it looked too good:** the generator reads only a note's terms, and the
+  training notes come from another seed. Prices were compared with separate engine runs of
+  8.4 million paths per note. The largest distance over 15 cases is 1.8 standard errors.
+- **What it says about the design:** both parts are needed. The note has to set all the weights,
+  and the hidden layers do most of the work.
+- **Decision:** passes. Step 2 trains the full version on the wide range.
+- **Resources:** training, 3 processes of 1 thread and about 0.9 GB each, 1 h 49 min. Scoring
+  alone, 1 thread, 42 s. No container.

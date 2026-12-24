@@ -116,6 +116,9 @@ the paths of one per-note fit. Scoring uses 24 rounds of 16,384 paths, and count
 generator's time once per round. That is harsh on the network, because a looser target needs
 fewer paths but a price needs the generator only once.
 
+**Result (entry 020): 109% kept, so step 2 goes ahead with the full version.** The other two kept
+47% and 22%.
+
 ### Step 2. The full network
 
 2 to 10 stocks, and a wider range of notes. R1's range stops at 40% volatility, and several of
@@ -179,7 +182,7 @@ demonstration and not a pricer.
 
 | | |
 | --- | --- |
-| Seeds | 808 for training, 909 for the audit. Tuning (101) and confirmation (303) notes as before |
+| Seeds | 808 for training, 909 for the audit. Tuning (101) and R3a's confirmation (606) notes as before. The first version of this plan said 303, which are R2's notes |
 | Scoring | Alone on the machine, one thread, blocks of 8,192 paths, methods alternating |
 | Training limits | Step 1: 3 processes, 2 hours. Step 2: 2 processes, 12 hours |
 | Audit limits | Reference prices on up to 5 processes. The scoring itself on one |
