@@ -303,3 +303,34 @@ entry. The plan is in [README.md](README.md).
   much again.
 - **Resources:** 1 process of 1 thread, 15 min 54 s, beside the confirmation's fits. No
   container.
+
+## 018 · 2026-12-24 · R3a, confirmation
+
+- **Question:** is `net-square` at least 1.3× R2's network at 10 assets (C3), and at least 2×
+  the best classical hedge at 3, 5 or 10 (the gate)?
+- **Prediction:** 1.5× R2's network at 10 assets (1.3 to 1.7). The gate passes at 10 and fails
+  at 3.
+- **Command:** `run_r3.py fit confirm` for both families, `run_r3.py reference confirm`, then
+  `run_r3.py score confirm --rounds 24 --reference …/018-reference.json --out …/018.json`.
+- **Commit:** fits `f44fe83` (networks) and `f762060` (long hedges), scoring `f390a6b`. Plan:
+  [stages/r3a-value-function.md](stages/r3a-value-function.md).
+- **Result:** on 6 new notes, with 95% intervals:
+
+  | Assets | net-square ÷ R2's network | net-square ÷ best classical |
+  | --- | --- | --- |
+  | 3 | 1.74 (1.57 to 1.94) | 1.77 (1.70 to 1.85) |
+  | 5 | 1.81 (1.68 to 1.96) | 2.03 (1.88 to 2.20) |
+  | 10 | 1.74 (1.57 to 1.94) | 2.10 (1.83 to 2.37) |
+
+  The best classical hedge is `long-square` at every size. No bias found: the largest
+  distance is 2.80 standard errors, within the limit of 3.45.
+- **Correction to entry 010:** R2's network led the best classical hedge by 1.79× there. Against
+  this stage's rival, with log moves, squares and 4 times the paths, it leads by 1.20× (1.05 to
+  1.40) at 10 assets and by 1.02× (0.93 to 1.13) at 3. Much of that lead was a weak rival.
+- **Decision:** C3 passes and the gate fails, so by the plan the control is kept, the stage
+  stops, and the result is written up. R4 does not start.
+- **Resources:** fits, at most 5 processes of 1 thread and about 9 GB, 4 h 45 min. The
+  long hedges were fitted in a different order from `fit confirm`, to use idle cores.
+  References, 1 process, 56 min 20 s, beside the fits. Scoring alone, 1 thread, 7 min 45 s.
+  No container.
+- **Correction to entry 016:** its check took 55 min, not 35.

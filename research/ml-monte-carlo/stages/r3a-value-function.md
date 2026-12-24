@@ -360,6 +360,73 @@ would reward the network for having more data.
   volatility that depends on time. Local or stochastic volatility would need smaller steps
   or another way to get the mean.
 
+## Findings: does it work?
+
+Entries 015 to 018. The confirmation used 6 notes that no fit or choice had seen.
+
+Speed-up over the terminal control:
+
+| Assets | R2's network | long-log | long-square | **net-square** |
+| --- | --- | --- | --- | --- |
+| 3 | 3.82× | 3.49× | 3.75× | **6.65×** |
+| 5 | 3.99× | 3.31× | 3.56× | **7.22×** |
+| 10 | 4.21× | 3.16× | 3.50× | **7.33×** |
+
+The ratios the rules are about, with 95% intervals over notes:
+
+| Assets | net-square ÷ R2's network | net-square ÷ best classical | Notes at 2× or more |
+| --- | --- | --- | --- |
+| 3 | 1.74 (1.57–1.94) | 1.77 (1.70–1.85) | 0 of 6 |
+| 5 | 1.81 (1.68–1.96) | 2.03 (1.88–2.20) | 4 of 6 |
+| 10 | 1.74 (1.57–1.94) | 2.10 (1.83–2.37) | 4 of 6 |
+
+- **C3's test passes.** The lower end at 10 assets is 1.57, and it needed 1.3. The reason C3
+  gave, jumps across barriers, was wrong. The gain comes from curvature.
+- **The gate fails.** With 5 and 10 assets the average is just above 2×, but the lower ends are 1.88
+  and 1.83. These notes do not show that the true average is above 2×, or that it is below.
+- **No bias found.** The largest of 90 distances is 2.80 standard errors, and the limit is 3.45.
+- **The squares did what they were built for** (entry 017). They removed 69% of the
+  curved variance at 10 assets. No part is over 30% of what is left.
+
+**The rival decided the gate.** Three changes made the classical hedge stronger: log
+moves, squares, and as much data as the network has. Against `long-log`, with the same
+data but no squares, the lower ends are 2.01 at 5 assets and 2.00 at 10, and the gate
+would have passed.
+
+**R2's lead was partly a weak rival.** Entry 010 gave R2's network 1.79× the best classical
+hedge at 10 assets. Against this rival it has 1.20× (1.05–1.40), and at 3 assets none:
+1.02× (0.93–1.13). The gain still grows with assets for both networks, as C2 says.
+
+**Training time.** Each fit is for one note. The fits ran 5 at a time, so these times are longer
+than they would be alone. Medians over notes, at a 95% half-width of ±0.001:
+
+| Assets | Network fit | Long hedges' fit | Time per price: terminal, long-square, net-square | Prices to repay the network, against the terminal control |
+| --- | --- | --- | --- | --- |
+| 3 | 584 s | 987 s | 248 ms, 63 ms, 36 ms | 2,741 |
+| 5 | 824 s | 1,496 s | 524 ms, 146 ms, 68 ms | 1,819 |
+| 10 | 2,095 s | 2,993 s | 1192 ms, 360 ms, 174 ms | 1,973 |
+
+With this much data the long hedges take longer to fit than the network. So against them the
+network has nothing to repay. Against today's engine, one network per note only pays for
+a note that is priced thousands of times.
+
+**Predictions.**
+
+| Prediction | Result |
+| --- | --- |
+| `net-square` 1.5× R2's network at 10 assets (1.3 to 1.7) | 1.74×. Just above the range |
+| `long-square` under 1.25× `long-log` at 10 assets | 1.11×. Right |
+| The gate passes at 10 assets and fails at 3 | Fails at both. Half right |
+| `net-log` under 1.1× R2's network | 1.28× at 10 assets in tuning. Wrong |
+| The curved share falls below 30% | 26%. Right |
+| More paths matter for `long-square` at both sizes and for `long-log` at neither | Wrong for `long-log` at 3 assets |
+
+## Decision
+
+By the table above, C3 passes and the gate fails: the control is kept, and the programme
+stops here and is written up. R4 does not start. A new run on more notes could narrow the interval at 5 or
+10 assets, but choosing that after seeing this result would be loosening the gate.
+
 ## Sources
 
 1. Belomestny, Häfner, Nagapetyan, Urusov, Variance reduction for discretised diffusions

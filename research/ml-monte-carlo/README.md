@@ -1,8 +1,10 @@
 # ML inside Monte Carlo: research programme
 
-Status: approved 2026-12-23. R0, R1 and R2 are done. R2's learned
-hedge beat the best classical method by up to 1.8×, short of its 2× gate. R3a, learned
-curvature, passed tuning and is [being confirmed](stages/r3a-value-function.md). Results go in [log.md](log.md).
+Status: finished 2026-12-24, with the 2× gate not met. The best learned hedge
+is 2.1× faster than the best classical one with 10 assets (95% interval 1.83 to 2.37), and the
+rule needed the lower end to reach 2. It is 6.6× to 7.3× faster than the app's kind of engine.
+The [last stage](stages/r3a-value-function.md) has the full result, and [log.md](log.md) has
+every run.
 
 ## The question
 
@@ -77,6 +79,10 @@ C3's reason was checked before building anything (entry 012). On 96 dates, jumps
 16% of the variance R2's network leaves with 10 assets, and curvature is about half. The
 test in C3 stands, but R3a aims at curvature first.
 
+**Where they stand.** C1 and C2 survived their tests (entries 001, 010 and 018). C3's test
+passed (018), but for a different reason than the one it gave. C4 and C5 were not tested,
+because R4 did not start.
+
 "Confirmed" means supported by a pre-registered test on this set-up. Only the
 result above is a proof.
 
@@ -133,7 +139,7 @@ Each ends in a decision, and none starts without the one before it.
 | **R0. Ceiling** ([done](stages/r0-ceiling.md)) | Grid price and ideal hedge for testbed A. Speed-up of the ideal hedge and the exact value function at 4 to 252 dates, on 3 notes | Always go to R1. C1 decides whether testbed A gets a network at all |
 | **R1. Testbed B** ([done](stages/r1-baselines.md)) | A worst-of engine for 1 to 10 assets, checked against today's engine at 1 asset. All classical baselines | It matches, and the baselines are unbiased |
 | **R2. Does it scale?** ([done](stages/r2-learned-hedge.md)) | Learned hedge, one network per note, at 1, 2, 3, 5 and 10 assets. Tests C2 | At least 2× over the best classical method for some case with 3 or more assets |
-| **R3. Avenues** | Avenues 2 to 6, each with its own one-page plan. Tests C3 | An avenue is kept if it adds at least 1.3× |
+| **R3. Avenues** ([R3a done](stages/r3a-value-function.md)) | Avenues 2 to 6, each with its own one-page plan. Tests C3 | An avenue is kept if it adds at least 1.3× |
 | **R4. One network, many notes** | Train across contracts, markets and correlations. Tests C4, then C5 | At least 70% of the per-note gain |
 | **R5. Sealed audit** | The frozen method on unseen notes, once | Mean speed-up's lower bound is at least 2×, no bias, coverage holds, and at most 5% of notes run slower than the baseline |
 | **R6. Decide** | Write-up, and a proposal to serve it or not | – |
