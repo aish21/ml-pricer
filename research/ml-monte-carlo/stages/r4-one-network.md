@@ -1,6 +1,6 @@
 # R4 and R5: one network for many notes
 
-Plan written 2026-12-24. **Waiting for approval. Nothing here has been trained.**
+Plan written 2026-12-24 and approved the same day, before anything was trained.
 
 ## Why this stage
 

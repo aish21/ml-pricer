@@ -1,6 +1,6 @@
 # Worst-of note page design
 
-Status: proposed 2026-12-24, waiting for approval. Building starts only if the network passes
+Status: approved 2026-12-24. Building starts only if the network passes
 the sealed audit in [the research plan](../../research/ml-monte-carlo/stages/r4-one-network.md).
 
 ## Why

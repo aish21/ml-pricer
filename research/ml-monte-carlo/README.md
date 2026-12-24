@@ -6,8 +6,8 @@ rule needed the lower end to reach 2. It is 6.6× to 7.3× faster than the app's
 The [last stage](stages/r3a-value-function.md) has the full result, and [log.md](log.md) has
 every run.
 
-A new stage is proposed and waits for approval: [one network for many notes](stages/r4-one-network.md),
-so that a note can be priced without training first. No network has been trained for it.
+**R4 was reopened on 2026-12-24 with a new question and its own pass rule:** can
+[one network price notes it has never seen](stages/r4-one-network.md), with no fitting per note?
 
 ## The question
 
