@@ -183,3 +183,43 @@ entry. The plan is in [README.md](README.md).
 - **Decision:** stop, and measure pairs. The amendment in the plan was written before any
   further run.
 - **Resources:** 2 processes of 1 thread, about 5 min. No container.
+
+## 012 · 2026-12-24 · R3a, leftover variance of pairs
+
+- **Question:** what kind of variance does each R2 hedge leave in the pair's mean?
+- **Prediction:** for the network at 10 assets: curved largest, jumps second, linear under
+  a quarter. The long hedge has at least twice the network's linear variance.
+- **Command:** `run_r3a.py --share 0 --out …/012-0.json` and `--share 1 --out …/012-1.json`.
+- **Commit:** `9920d8f`. Plan: the amendment in
+  [stages/r3a-value-function.md](stages/r3a-value-function.md).
+- **Result:** at 10 assets the network leaves 20% linear, 49% curved (standard error 5),
+  16% jumps and 16% other. The long hedge leaves 52% linear and 35% curved. Jumps were
+  not second. The other predictions held.
+- **Check:** before the run, the exact grid's perfect hedge failed the linear check. The
+  test had looked up its table with the wrong price unit. With that fixed it passes, and
+  a test now compares the hedge with the engine path by path.
+- **Decision:** build a control for the curved part.
+- **Resources:** 2 processes of 1 thread, 16 min 34 s. No container.
+
+## 013 · 2026-12-24 · R3a, can a cheap form reach the curved part?
+
+- **Question:** how much of the network's curved variance could 3 squared or 6 product
+  terms remove, instead of all 55?
+- **Prediction:** products over 70% at 10 assets, and squares at least 80% of that.
+- **Command:** `run_r3a.py --forms --out …/013.json`.
+- **Commit:** `20a5692`. Plan: the second measurement in the same file.
+- **Result:** at 10 assets, squares 82% to 93% and products 92% to 100%. Squares are 84% to
+  94% of products. Both predictions held.
+- **Decision:** use the squares.
+- **Resources:** 1 process of 1 thread, 6 min 23 s. No container.
+
+## 014 · 2026-12-24 · R3a, cost of the squares (planning only)
+
+- **Question:** how much running time do the squares add?
+- **Command:** a throwaway script with random weights for the new outputs, not kept. 24 blocks
+  of 8,192 paths, methods alternating, on tuning notes 0 and 1.
+- **Result:** 1.00× and 1.01× the time of R2's network at 3 assets, 0.92× and 0.91× at 10. The
+  control's mean was 2.7 standard errors from zero in 1 of 4 cases. On new seeds with 8 times
+  the pairs, all 4 were within 1.
+- **Decision:** cost does not rule the idea out. The real method is timed in the plan's step 2.
+- **Resources:** 1 thread for the timing, 2 processes for the check. No container.

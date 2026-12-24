@@ -157,13 +157,168 @@ before writing Part 2.
 
 **Prediction:** at 10 assets the products hold over 70%, and the squares pass the 80% rule.
 
+## Findings: where the variance is
+
+Entries 012 and 013, on the 3 tuning notes. No network was trained.
+
+Average share of the variance left in the pair's mean, with standard errors in brackets:
+
+| Assets | Hedge | Linear | Curved | Jumps | Other |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Network | 7% | 47% (3) | 26% | 20% |
+| 3 | Network | 20% | 50% (4) | 19% | 10% |
+| 10 | Network | 20% (2) | **49%** (5) | 16% (3) | 16% (4) |
+| 10 | Long hedge | 52% (2) | 35% (3) | 5% (2) | 7% (4) |
+
+- **Decision:** curved is the largest part and passes the 35% bar alone, by 2.9 standard
+  errors. Part 2 builds a control for it. On each note at 10 assets it is 47% to 50%.
+- **The two hedges fail differently.** With 10 assets, half of what the long hedge leaves
+  is linear: it holds the wrong amounts. The network's holdings are mostly right.
+- **Jumps are not the main problem at 96 dates.** They were the reason given for
+  conjecture C3, so that reason is mostly wrong here.
+
+Share of the network's curved variance that each cheap form could remove at 10 assets:
+
+| Note | 3 squares | 6 products |
+| --- | --- | --- |
+| 0 | 87% | 92% |
+| 1 | 93% | 100% |
+| 2 | 82% | 98% |
+
+- **Decision:** the squares hold 84% to 94% of what the products hold, so they are used.
+- **What it is worth:** removing that share, with all else unchanged, leaves 57% to 59% of
+  the variance. That is a cut of 1.7×, if training finds the best coefficients.
+
+**Predictions.** Curved was largest, linear stayed under a quarter, the long hedge had 3
+to 10 times the network's linear variance, and the products held over 70%. One was
+wrong: jumps are not second at 10 assets. Linear is level with them or ahead.
+
 ## Part 2. The method
 
-Not written yet.
+Status: planned 2026-12-24. **Nothing is trained until this part is approved.**
+
+### The control
+
+Over the interval from `t_j` to `t_{j+1}`, let `u_i` be asset `i`'s log move minus its
+known drift. Basket `k` has weights `w_ki`, set at `t_j` from the asset's trained weight
+and its distance to the worst asset, as in R2. Its move is `m_k = Σ_i w_ki u_i`. The
+control is
+
+`M = Σ_j Σ_k [ c_k m_k + g_k (m_k² − v_k) ]`, with `v_k = E[m_k² | path to t_j]`.
+
+The network gives `c_k` and `g_k` from the state at `t_j`: 6 numbers instead of 3. `c`
+is the hedge, as before. `g` is new, and removes curvature. In option terms, `c` is a
+delta and `g` a gamma.
+
+**No bias.** Given the path to `t_j`, the `u_i` are normal with mean zero and covariance
+`C_il = σ_i σ_l ρ_il (t_{j+1} − t_j)`. The weights and the network's outputs are fixed at
+`t_j`. So `E[m_k | path] = 0`, and `v_k = Σ_i Σ_l w_ki C_il w_kl` exactly. Every term has mean
+zero, so `E[Y − M] = E[Y]` for any network. This is the proof in the README with
+one more family of mean-zero terms.
+
+With one correlation `ρ` for all pairs, as on testbed B, and `s_i = w_ki σ_i`:
+`v_k = (t_{j+1} − t_j) (ρ (Σ s_i)² + (1 − ρ) Σ s_i²)`, which costs two sums. A general
+correlation matrix costs one matrix product per basket.
+
+**How it relates to a value function.** The change of a value function over an interval has
+a linear part, a curved part and the rest. This control keeps the first two, which is a
+second-order version of avenue 2. With every order, the expansion would be a perfect
+control ([1], Theorem 2.1).
+
+**What is known.** Paper [1] fits such terms by polynomial regression, for smooth payoffs
+of the final state in up to 5 dimensions. The searches for this plan found delta-only
+controls on baskets and learned first-order controls. They found no learned second-order
+control on a barrier or autocallable note. Only extracts were seen, apart from [1], so
+this is not a claim of novelty.
+
+### Running cost
+
+An untrained prototype was timed, as in R0 (entry 014). Time relative to the terminal
+control, on 2 tuning notes:
+
+| Assets | Long hedge | R2's network | With squares |
+| --- | --- | --- | --- |
+| 3 | 1.85×, 1.86× | 1.93×, 1.96× | 1.95×, 1.98× |
+| 10 | 1.90×, 1.97× | 2.15×, 2.14× | 1.93×, 1.93× |
+
+The squares add no time, because log moves avoid one exponential per asset and date.
+That saving is open to every hedge, so the rivals get it too. The prototype's control had mean
+zero within 1 standard error on 786,432 pairs in all 4 cases.
+
+### What is compared
+
+| Name | What it is | Why |
+| --- | --- | --- |
+| `net-8-96-longer` | R2's network | What C3 is measured against |
+| `net-log` | The same on log moves, retrained | Separates the time saving from the squares |
+| `net-square` | `c` and `g`, 96 dates | The method |
+| `net-square-48` | The same on 48 dates | With curvature handled, fewer dates may do |
+| `long-log` | R2's long hedge on log moves | The best classical method, made faster |
+| `long-square` | `long-log` with squares of its 4 distance groups, fitted by regression | **The best classical method gets the same idea** |
+
+Without the last row, a win could come from the squares rather than from learning.
+All networks have 8-8 units, 3,600 steps, and R2's data and learning rates.
+
+### Steps
+
+1. **Build and check.** Tests: the control's mean is zero for random weights; `v_k`
+   matches a direct simulation; with `g = 0` the gain is that of a log-move hedge; NumPy
+   and PyTorch agree.
+2. **Tune** on the 3 tuning notes at 3 and 10 assets: 18 network fits and 12 classical.
+   Pick the network and the classical method with the best overall speed-up.
+3. **Stop early** if the chosen network is below 1.15× R2's at 10 assets. Tuning flatters
+   the winner, so a confirmation would then be a waste.
+4. **Find out where the rest is.** Run the split again on the chosen network. This decides
+   nothing. It tests the explanation: the curved part should have shrunk.
+5. **Confirm once** on 6 new notes (seed 606) at 3, 5 and 10 assets, 24 rounds, methods
+   alternating, 8,192-path blocks. References use 8 million paths each, because entry
+   010 showed that smaller ones mislead.
+
+### Pass rules
+
+Both use the lower end of a 95% bootstrap interval over the 6 notes.
+
+- **C3** survives if the chosen network is at least 1.3× R2's network at 10 assets.
+- **The programme's gate** passes if it is at least 2× the best classical method, squares
+  included, at 3, 5 or 10 assets.
+- **Bias:** every method within the Bonferroni limit of its reference.
+
+| C3 | Gate | Then |
+| --- | --- | --- |
+| Pass | Pass | R4: one network for many notes |
+| Pass | Fail | The control is kept. The programme's rule says stop and write up |
+| Fail | Pass | Report both, and go to R4 with whichever network is faster |
+| Fail | Fail | Stop, and write up the negative result |
+
+### Predictions
+
+- At 10 assets `net-square` is 1.5× R2's network (range 1.3 to 1.7). Training is expected to
+  find about three quarters of the 42% that the squares can remove. The interval's lower
+  end is close to 1.3, so C3 could go either way.
+- `long-square` gains under 1.25× on `long-log` at 10 assets, because half of its leftover
+  is linear.
+- The gate passes at 10 assets and fails at 3.
+- `net-log` is under 1.1× R2's network.
+- In step 4 the curved share falls below 30%.
+
+**What would change my mind.** If `long-square` gains as much as the network does,
+the squares are a good classical idea and ML gets no credit for them.
+
+### Cost
+
+Native runs, 2 processes of 1 thread, at most 2 GB in all, no container. From R2's fit
+times: tuning about 2.5 hours and confirmation about 4 hours, in the background. The timed scoring runs
+alone, for about 15 minutes.
+
+### Limits
+
+- One network per note. R2's 10-asset fit took 23 minutes, and only R4 can remove that.
+- The formula for `v_k` needs normal log moves between dates. That holds for GBM and for
+  volatility that depends on time. Local or stochastic volatility would need smaller steps
+  or another way to get the mean.
 
 ## Sources
 
 1. Belomestny, Häfner, Nagapetyan, Urusov, Variance reduction for discretised diffusions
-   via regression. [arXiv 1510.03141](https://arxiv.org/abs/1510.03141) †
-
-† Not yet read in full. It must be before the final write-up cites it.
+   via regression. [arXiv 1510.03141](https://arxiv.org/abs/1510.03141). Sections 1, 2 and
+   7 read. The proofs and the complexity analysis were not.

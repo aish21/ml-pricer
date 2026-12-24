@@ -1,8 +1,8 @@
 # ML inside Monte Carlo: research programme
 
 Status: approved 2026-12-23. R0, R1 and R2 are done. R2's learned
-hedge beat the best classical method by up to 1.8×, short of its 2× gate. R3 is next.
-Results go in [log.md](log.md).
+hedge beat the best classical method by up to 1.8×, short of its 2× gate. R3a has a
+[plan](stages/r3a-value-function.md) that awaits approval. Results go in [log.md](log.md).
 
 ## The question
 
@@ -72,6 +72,10 @@ are not used for the price.
 | **C3** | A learned value function beats a learned hedge when dates are few, because a hedge cannot remove the risk of jumping across a barrier between dates | It is not at least 1.3× faster than the hedge at equal time |
 | **C4** | One network trained over many notes keeps most of the gain of a network trained per note | It keeps less than 70% |
 | **C5** | The gain is larger for Greeks than for prices | Delta and Vega speed-ups are not above the price's |
+
+C3's reason was checked before building anything (entry 012). On 96 dates, jumps are about
+16% of the variance R2's network leaves with 10 assets, and curvature is about half. The
+test in C3 stands, but R3a aims at curvature first.
 
 "Confirmed" means supported by a pre-registered test on this set-up. Only the
 result above is a proof.
