@@ -223,3 +223,33 @@ entry. The plan is in [README.md](README.md).
   the pairs, all 4 were within 1.
 - **Decision:** cost does not rule the idea out. The real method is timed in the plan's step 2.
 - **Resources:** 1 thread for the timing, 2 processes for the check. No container.
+
+## 015 · 2026-12-24 · R3a, tuning
+
+- **Question:** do learned squares beat R2's network by enough to be worth confirming, and
+  which network and classical hedge are best?
+- **Prediction:** at 10 assets `net-square` 1.5× R2's network, `net-log` under 1.1×, and
+  `long-square` under 1.25× `long-log`.
+- **Command:** `run_r3.py fit tune` for each family, then `run_r3.py score tune --out …/015.json`
+  (8 rounds).
+- **Commit:** `bb2828d`. Plan: [stages/r3a-value-function.md](stages/r3a-value-function.md).
+- **Result:** speed-up over the terminal control, geometric mean of 3 notes:
+
+  | Assets | R2's network | net-log | net-square | net-square-48 | long-log | long-square |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | 3 | 3.64 | 4.16 | **6.11** | 5.82 | 2.91 | 2.14 |
+  | 10 | 4.59 | 5.86 | **9.00** | 7.27 | 3.17 | 3.19 |
+
+  At 10 assets `net-square` is 1.96× R2's network (1.60 to 2.21 by note). Of that, 1.78× is
+  variance and the rest is time. `net-log` is 1.28×, so that prediction was wrong: log moves
+  save more time than expected. `long-square` is 1.01× `long-log`, as predicted, but at 3
+  assets it is slower, and on one note it leaves 1.4× the variance.
+- **Limits of this run:** 3 notes, and the winner was picked on them, so these numbers flatter
+  it. Other programs used about 1 of 6 cores during the timing. A method's time on different
+  notes agreed within about 5%.
+- **Decision:** `net-square` passes the early stop (1.15×) and goes to the confirmation.
+  Squares should not make the rival worse, so its fit is checked first; see "After
+  tuning" in the plan.
+- **Resources:** fits, at most 5 processes of 1 thread and about 8 GB, 1 h 38 min. The last
+  4 regression fits were restarted on 4 processes to save time. Scoring, 1 thread,
+  1 min 35 s. No container.

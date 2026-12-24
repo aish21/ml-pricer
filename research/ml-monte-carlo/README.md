@@ -2,7 +2,7 @@
 
 Status: approved 2026-12-23. R0, R1 and R2 are done. R2's learned
 hedge beat the best classical method by up to 1.8×, short of its 2× gate. R3a, learned
-curvature, is [being tuned](stages/r3a-value-function.md). Results go in [log.md](log.md).
+curvature, passed tuning and is [being confirmed](stages/r3a-value-function.md). Results go in [log.md](log.md).
 
 ## The question
 

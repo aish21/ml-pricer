@@ -333,6 +333,26 @@ unchanged.
 - **Resources.** The user allowed more, to save time: 5 processes of 1 thread, about 8 GB in
   all, below normal priority. Timed runs still run alone.
 
+### After tuning
+
+Written after entry 015 and before any confirmation result. Pass rules and predictions are
+unchanged.
+
+**The network is `net-square`.** It was the fastest at both sizes.
+
+**The rival may be short of data.** The network trains on 14.7 million paths. The long
+hedges are fitted on 4.2 million, the size R2 chose, and `long-square` has twice as many numbers to
+fit. At 3 assets the squares made it slower. If that is noise from too few paths, the gate
+would reward the network for having more data.
+
+- **Check:** fit both long hedges again on half the paths, on the same notes. The variance
+  that noise adds falls in proportion to the paths, so the rise from halving them estimates
+  what noise adds now. Four times the paths would remove three quarters of it.
+- **Rule:** if that would cut either hedge's variance by 5% or more at 3 or 10 assets
+  (geometric mean of the notes), both are confirmed on 16.8 million paths, more than the network
+  gets. Otherwise they stay as they are. This can only make the gate harder.
+- **Prediction:** `long-square` crosses 5% at both sizes, and `long-log` at neither.
+
 ### Limits
 
 - One network per note. R2's 10-asset fit took 23 minutes, and only R4 can remove that.
