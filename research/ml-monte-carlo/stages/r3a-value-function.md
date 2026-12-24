@@ -121,8 +121,9 @@ independent pairs of runs per interval end. If the decision is within 2 standard
 bar, the run is repeated with more rounds.
 
 **Checks that change.** With one asset, the exact grid's perfect hedge must show a linear
-part below 3% of its leftover. A hedge with an equal large holding added everywhere must
-show no larger linear part, because it cancels in the pair. The two hedges no longer
+part below 3% of its leftover. On a note that cannot be called, adding an equal holding
+everywhere must not change the linear part, because it cancels in the pair. (Once one
+half is called it no longer cancels, so this check needs such a note.) The two hedges no longer
 have to share a floor, so that check is dropped.
 
 **Decision rule that changes.** The bar stays at 35%, at 10 assets, for the network. Parts

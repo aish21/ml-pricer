@@ -1,6 +1,7 @@
 """Stage R3a, part 1: where is the variance a hedge leaves? See stages/.
 
 Run from the repository root. Uses the hedges R2 trained and trains nothing.
+All variances are of antithetic pair means after the final-price controls.
 
     python research/ml-monte-carlo/run_r3a.py --share 0 --models <folder> --out <file>
 """
@@ -20,115 +21,134 @@ from worst_of import Hedge, WorstOfNote, simulate
 
 SEED = 505
 METHODS = ("net-8-96-longer", "long-48-96-longer")
-PASTS, FUTURES = 32, 256
-ROUNDS, BLOCKS = 8, 4  # Each block is 4,096 pairs of paths.
+PASTS, FUTURES = 8, 512
+ROUNDS, BLOCKS = 4, 8  # Each block is 2,048 pairs of runs.
+PILOT_PAIRS = 65_536
+PARTS = ("linear", "curved", "jumps", "other")
 
 
 class BranchingSource:
-    """Groups of paths with one past up to ``split`` and separate futures after.
+    """Mirrored pairs in groups with one past up to ``split`` and separate futures.
 
-    Copy ``c`` of group ``g`` is path ``g + groups * c``. It also adds up each
-    asset's return from ``split`` to ``end``.
+    Copy ``c`` of group ``g`` is pair ``g + groups * c``. ``normals`` is each
+    pair's total move from ``split`` to ``end``, as independent unit normals.
     """
 
     def __init__(
-        self, note: WorstOfNote, groups: int, copies: int, seed, split: int, end=None
+        self, note: WorstOfNote, groups: int, copies: int, seed, split: int, end=0
     ) -> None:
         self.note, self.groups, self.copies = note, groups, copies
         self.rng = classical.generator(seed)
         self.split, self.end = split, end
-        self.moved = np.zeros((note.n_assets, groups * copies))
+        self.normals = np.zeros((note.n_assets, groups * copies))
 
     def increment(self, step: int, x: np.ndarray) -> np.ndarray:
-        # Every path is always drawn, so two splits share most of their draws.
+        # Every pair is always drawn, so two splits share most of their draws.
         z = self.rng.standard_normal((self.note.n_assets, self.groups * self.copies))
         if step < self.split:
             z = np.tile(z[:, : self.groups], self.copies)
+        elif step < self.end:
+            span = self.note.times[self.end] - self.note.times[self.split]
+            self.normals += np.sqrt(self.note.dt[step] / span) * z
         move = np.sqrt(self.note.dt[step]) * (self.note.cholesky @ z)
-        if self.end is not None and self.split <= step < self.end:
-            self.moved += move
-        return move
+        return np.concatenate([move, -move], axis=1)
 
     def called_share(self, number: int, worst: np.ndarray) -> np.ndarray:
         return worst >= self.note.log_autocall[number]
 
-    def returns(self) -> np.ndarray:
-        span = self.note.times[self.end] - self.note.times[self.split]
-        vols = self.note.vols[:, None]
-        return np.expm1(vols * self.moved - vols**2 * span / 2)
+
+def pair_leftover(note: WorstOfNote, hedge: Hedge, source, controls) -> np.ndarray:
+    run = simulate(note, source, 2 * source.groups * source.copies, hedge)
+    return classical.pair_means(run.payoffs - run.gain - controls @ run.terminal)
 
 
-def return_covariance(note: WorstOfNote, start: int, end: int) -> np.ndarray:
-    span = note.times[end] - note.times[start]
-    return np.expm1(note.correlation * np.outer(note.vols, note.vols) * span)
+def fit_controls(note: WorstOfNote, hedge: Hedge, seed) -> np.ndarray:
+    """The engine's final-price coefficients, on paths used for nothing else."""
+    run = simulate(
+        note, BranchingSource(note, PILOT_PAIRS, 1, seed, 0), 2 * PILOT_PAIRS, hedge
+    )
+    left = classical.pair_means(run.payoffs - run.gain)
+    terminal = classical.pair_means(run.terminal)
+    centred = terminal - terminal.mean(axis=1, keepdims=True)
+    return np.linalg.solve(centred @ centred.T, centred @ left)
 
 
-def fitting_error(note: WorstOfNote, hedge: Hedge, seed, start: int, end: int) -> float:
-    """Variance lost on one date because the holding is not the best one."""
-    source = BranchingSource(note, PASTS, FUTURES, seed, start, end)
-    run = simulate(note, source, PASTS * FUTURES, hedge)
-    left = (run.payoffs - run.gain).reshape(2, FUTURES // 2, PASTS)
-    moves = source.returns().reshape(note.n_assets, 2, FUTURES // 2, PASTS)
+def curved_terms(z: np.ndarray) -> np.ndarray:
+    """Every product of two normals, scaled to be uncorrelated with variance 1."""
+    rows, columns = np.triu_indices(len(z))
+    products = z[rows] * z[columns]
+    squares = rows == columns
+    products[squares] = (products[squares] - 1) / np.sqrt(2)
+    return products
+
+
+def explained(left: np.ndarray, terms: np.ndarray, pasts: int) -> float:
+    """Average variance of ``left`` that ``terms`` explain, given the past.
+
+    ``terms`` are uncorrelated with variance 1. Two halves of the futures are
+    multiplied, so noise in the estimated coefficients does not add to it.
+    """
+    half = left.size // pasts // 2
+    left = left.reshape(2, half, pasts)
     left = left - left.mean(axis=1, keepdims=True)
-    first, second = np.einsum("hcg,ahcg->hag", left, moves) / (FUTURES // 2 - 1)
-    inverse = np.linalg.inv(return_covariance(note, start, end))
-    return float(np.einsum("ag,ab,bg->", first, inverse, second) / PASTS)
+    terms = terms.reshape(len(terms), 2, half, pasts)
+    first, second = np.einsum("hcg,ahcg->hag", left, terms) / (half - 1)
+    return float((first * second).sum() / pasts)
 
 
-def settled_variance(note: WorstOfNote, hedge: Hedge, seeds, split: int):
+def settled_variance(note, hedge, controls, seeds, split: int):
     """Leftover variance already decided by ``split``, and all of it."""
     known, whole = [], []
     for seed in seeds:
-        source = BranchingSource(note, run_r1.BLOCK_PATHS // 2, 2, seed, split)
-        run = simulate(note, source, run_r1.BLOCK_PATHS, hedge)
-        left = run.payoffs - run.gain
+        source = BranchingSource(note, run_r1.BLOCK_PATHS // 4, 2, seed, split)
+        left = pair_leftover(note, hedge, source, controls)
         one, two = (left - left.mean()).reshape(2, -1)
         known.append(np.mean(one * two))
         whole.append(left.var())
     return float(np.mean(known)), float(np.mean(whole))
 
 
-def split_variance(
-    note: WorstOfNote, hedge: Hedge, seed, rounds: int = ROUNDS, blocks: int = BLOCKS
-) -> dict:
-    """The leftover variance of single paths, split as in the stage's plan."""
+def one_round(note, hedge, controls, seed, blocks: int) -> dict:
+    """One independent estimate of every part of the leftover variance."""
     last = len(note.dt)
-    intervals = list(zip(hedge.steps, (*hedge.steps[1:], last)))
-    names = ("leftover", "fitting_error", "at_observations", "fitting_at_observations")
-    values = {name: [] for name in names}
-    for number in range(rounds):
-        fits = {
-            (start, end): fitting_error(
-                note, hedge, [*seed, number, 0, start], start, end
-            )
-            for start, end in intervals
-        }
-        seeds = [[*seed, number, 1, block] for block in range(blocks)]
-        settled, whole = 0.0, []
-        for start, end in intervals:
-            if end in note.observation_steps:
-                before, total = settled_variance(note, hedge, seeds, start)
-                after = total
-                if end < last:
-                    after, _ = settled_variance(note, hedge, seeds, end)
-                settled += after - before
-                whole.append(total)
-        values["leftover"].append(np.mean(whole))
-        values["fitting_error"].append(sum(fits.values()))
-        values["at_observations"].append(settled)
-        values["fitting_at_observations"].append(
-            sum(fit for (_, end), fit in fits.items() if end in note.observation_steps)
-        )
-    values["floor"] = np.subtract(values["leftover"], values["fitting_error"])
-    values["floor_at_observations"] = np.subtract(
-        values["at_observations"], values["fitting_at_observations"]
-    )
-    report = {name: float(np.mean(v)) for name, v in values.items()}
-    report["standard_errors"] = {
-        name: float(np.std(v, ddof=1) / np.sqrt(rounds)) for name, v in values.items()
+    linear, curved, smooth_at_observations = 0.0, 0.0, 0.0
+    at_observations, whole = 0.0, []
+    for start, end in zip(hedge.steps, (*hedge.steps[1:], last)):
+        source = BranchingSource(note, PASTS, FUTURES, [*seed, 0, start], start, end)
+        left = pair_leftover(note, hedge, source, controls)
+        one = explained(left, source.normals, PASTS)
+        two = explained(left, curved_terms(source.normals), PASTS)
+        linear, curved = linear + one, curved + two
+        if end in note.observation_steps:
+            smooth_at_observations += one + two
+            seeds = [[*seed, 1, block] for block in range(blocks)]
+            before, total = settled_variance(note, hedge, controls, seeds, start)
+            after = total
+            if end < last:
+                after, _ = settled_variance(note, hedge, controls, seeds, end)
+            at_observations += after - before
+            whole.append(total)
+    leftover, jumps = np.mean(whole), at_observations - smooth_at_observations
+    return {
+        "leftover": leftover,
+        "linear": linear,
+        "curved": curved,
+        "jumps": jumps,
+        "other": leftover - linear - curved - jumps,
     }
-    report["dates"] = len(hedge.steps)
-    report["observations"] = len(note.observation_steps)
+
+
+def split_variance(note, hedge, seed, rounds: int = ROUNDS, blocks: int = BLOCKS):
+    controls = fit_controls(note, hedge, [*seed, rounds])
+    runs = [
+        one_round(note, hedge, controls, [*seed, number], blocks)
+        for number in range(rounds)
+    ]
+    report = {name: float(np.mean([r[name] for r in runs])) for name in runs[0]}
+    report["standard_errors"] = {
+        name: float(np.std([r[name] for r in runs], ddof=1) / np.sqrt(rounds))
+        for name in runs[0]
+    }
     return report
 
 
@@ -140,19 +160,14 @@ def main() -> None:
     args = parser.parse_args()
     started = time.perf_counter()
     rows = []
-    # Each share takes one method, with its own draws, so the two are independent.
     name = METHODS[args.share]
     for key, note in cells_of("tune"):
         hedge = load_one(name, model_path(args.models, "tune", name, key))
         row = {"note": key[0], "assets": key[1], "method": name}
         row |= split_variance(note, hedge, [SEED, *key, args.share])
-        plain = [SEED, *key, args.share, 2]
-        pairs = classical.regression_hedge(note, 262_144, plain, hedge)
-        row["pair_factor"] = float(2 * pairs.var() / row["leftover"])
-        source = BranchingSource(note, 262_144, 1, plain, 0)
-        row["payoff_variance"] = float(simulate(note, source, 262_144).payoffs.var())
         rows.append(row)
-        print(json.dumps(row), f"{time.perf_counter() - started:.0f} s", flush=True)
+        shares = " ".join(f"{p} {row[p] / row['leftover']:.0%}" for p in PARTS)
+        print(key, name, shares, f"{time.perf_counter() - started:.0f} s", flush=True)
     report = {"rows": rows, "run_seconds": time.perf_counter() - started}
     args.out.write_text(
         json.dumps(report, indent=2) + "\n", encoding="utf-8", newline="\n"
