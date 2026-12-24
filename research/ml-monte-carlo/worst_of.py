@@ -406,7 +406,10 @@ def simulate(
                     live = np.tile(live, 2)
                     finished.append(results(~live, step))
                     index, payoffs, weight = index[live], payoffs[live], weight[live]
-                    x, worst, missed = x[:, live], worst[live], missed[live]
+                    x = x.compress(
+                        live, axis=1
+                    )  # Indexing would change the memory order.
+                    worst, missed = worst[live], missed[live]
                     knocked_in = knocked_in[live]
                     gain = gain[live] if fitted else None
         if step in trade_steps:
