@@ -169,3 +169,17 @@ entry. The plan is in [README.md](README.md).
   `fit confirm`, to stay within 2 GB. A first start was stopped after about a minute at
   3.2 GB, and nothing from it was kept. Scoring, 1 thread, 7 min 4 s. Reference check, 1 thread,
   42 s. No container.
+
+## 011 · 2026-12-24 · R3a, leftover variance (stopped, not used)
+
+- **Question:** how much of the variance R2's hedge leaves is out of a hedge's reach?
+- **Command:** `run_r3a.py --share 0` and `--share 1`, on the 3 tuning notes.
+- **Commit:** `24f1c53`. Plan: [stages/r3a-value-function.md](stages/r3a-value-function.md).
+- **Problem:** the plan measured single paths. With one asset the network's leftover was
+  0.0161, above the payoff's own 0.0032. A check on 2 tuning notes at 1 and 10 assets
+  found why: the network's leftovers on a path and its mirror image have correlations of
+  −0.75 to −0.99, so its positions cancel in the pair. R2 trained and scored it on
+  pairs, so R2's results are not affected.
+- **Decision:** stop, and measure pairs. The amendment in the plan was written before any
+  further run.
+- **Resources:** 2 processes of 1 thread, about 5 min. No container.

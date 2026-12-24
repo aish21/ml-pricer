@@ -87,6 +87,59 @@ bar is **35%**, averaged over the 3 notes, at 10 assets:
 - The long hedge has at least twice the network's fitting error at 10 assets. That would
   explain why the network's lead grows.
 
+### Amendment: measure pairs, not single paths
+
+Added 2026-12-24, after the first run was stopped (entry 011) and before any result was
+used. That run had finished 2 of 18 cases, both with one asset.
+
+**What was wrong.** The plan measured single paths. The network is trained and scored on
+antithetic pairs, and it uses that freedom: it takes large positions whose gains cancel
+between a path and its mirror image. With 10 assets the leftovers of the two halves have
+a correlation of about −0.97. On single paths the network leaves 8 to 22 times more
+variance than the pair suggests, so the split above says nothing about its speed.
+
+**The new split.** Everything is now measured on the pair's average, after the final-price
+controls. Over one interval the pair is driven by one set of normal draws `Z`. Given the
+past, any function of the path splits into uncorrelated parts:
+
+| Part | Instruments | What could remove it |
+| --- | --- | --- |
+| **Linear** | `Z_i` | A better hedge |
+| **Curved** | `Z_i Z_k` and `(Z_i² − 1)/√2` | A second-order control, whose mean is also known exactly |
+| **Jumps** | The rest, in intervals ending on an observation | A control built from the barriers on those dates |
+| **Other** | The rest, elsewhere | A full value function |
+
+This is the Hermite expansion that regression-based controls for diffusions are built
+on [1]. `Z` is the interval's total move, so what happens inside the interval falls in
+the last two parts.
+
+The estimators are the same: groups that share a past, two independent halves, and
+pairs of runs that separate at each end of an interval.
+
+**Settings that change.** 4 rounds of 8 pasts with 2 × 256 futures on every date. 65,536
+independent pairs of runs per interval end. If the decision is within 2 standard errors of its
+bar, the run is repeated with more rounds.
+
+**Checks that change.** With one asset, the exact grid's perfect hedge must show a linear
+part below 3% of its leftover. A hedge with an equal large holding added everywhere must
+show no larger linear part, because it cancels in the pair. The two hedges no longer
+have to share a floor, so that check is dropped.
+
+**Decision rule that changes.** The bar stays at 35%, at 10 assets, for the network. Parts
+are taken largest first until they reach it, and Part 2 builds controls for those parts.
+If the linear part comes first, the hedge is improved before anything is added.
+
+**Predictions that change.** For the network at 10 assets: curved is the largest part,
+jumps come second, and linear is under a quarter. The long hedge has at least twice the
+network's linear variance.
+
 ## Part 2. The method
 
 Not written yet.
+
+## Sources
+
+1. Belomestny, Häfner, Nagapetyan, Urusov, Variance reduction for discretised diffusions
+   via regression. [arXiv 1510.03141](https://arxiv.org/abs/1510.03141) †
+
+† Not yet read in full. It must be before the final write-up cites it.
