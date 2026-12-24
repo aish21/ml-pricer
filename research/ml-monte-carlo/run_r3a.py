@@ -4,11 +4,13 @@ Run from the repository root. Uses the hedges R2 trained and trains nothing.
 All variances are of antithetic pair means after the final-price controls.
 
     python research/ml-monte-carlo/run_r3a.py --share 0 --models <folder> --out <file>
+    python research/ml-monte-carlo/run_r3a.py --forms --models <folder> --out <file>
 """
 
 import argparse
 import json
 import time
+from dataclasses import dataclass
 from pathlib import Path
 
 # Imported first: it limits the maths library to one thread and sets the path.
@@ -16,10 +18,11 @@ import run_r1
 import numpy as np
 
 import classical
+from network_hedge import NetworkHedge
 from run_r2 import cells_of, load_one, model_path
 from worst_of import Hedge, WorstOfNote, simulate
 
-SEED = 505
+SEED, FORM_SEED = 505, 506
 METHODS = ("net-8-96-longer", "long-48-96-longer")
 PASTS, FUTURES = 8, 512
 ROUNDS, BLOCKS = 4, 8  # Each block is 2,048 pairs of runs.
@@ -82,17 +85,22 @@ def curved_terms(z: np.ndarray) -> np.ndarray:
     return products
 
 
-def explained(left: np.ndarray, terms: np.ndarray, pasts: int) -> float:
-    """Average variance of ``left`` that ``terms`` explain, given the past.
+def coefficients(left: np.ndarray, terms: np.ndarray, pasts: int) -> np.ndarray:
+    """How ``left`` loads on ``terms`` given each past, from two halves of the futures.
 
-    ``terms`` are uncorrelated with variance 1. Two halves of the futures are
-    multiplied, so noise in the estimated coefficients does not add to it.
+    ``terms`` are uncorrelated with variance 1. Multiplying the two halves gives
+    the variance explained, without the noise in either.
     """
     half = left.size // pasts // 2
     left = left.reshape(2, half, pasts)
     left = left - left.mean(axis=1, keepdims=True)
     terms = terms.reshape(len(terms), 2, half, pasts)
-    first, second = np.einsum("hcg,ahcg->hag", left, terms) / (half - 1)
+    return np.einsum("hcg,ahcg->hag", left, terms) / (half - 1)
+
+
+def explained(left: np.ndarray, terms: np.ndarray, pasts: int) -> float:
+    """Average variance of ``left`` that ``terms`` explain, given the past."""
+    first, second = coefficients(left, terms, pasts)
     return float((first * second).sum() / pasts)
 
 
@@ -138,6 +146,68 @@ def one_round(note, hedge, controls, seed, blocks: int) -> dict:
     }
 
 
+def basket_terms(baskets: np.ndarray, products: bool) -> np.ndarray:
+    """Orthonormal directions of the curved terms that some baskets span.
+
+    ``baskets`` is (half of the pair, basket, normal). Squares of a basket's move
+    only, or with ``products`` every product of two baskets of the same half.
+    """
+    rows, columns = np.triu_indices(baskets.shape[-1])
+    size = np.where(rows == columns, np.sqrt(2) / 2, 1.0)
+    spanned = []
+    for half in baskets:
+        for k, one in enumerate(half):
+            for two in half[k:] if products else half[k : k + 1]:
+                both = one[rows] * two[columns] + one[columns] * two[rows]
+                spanned.append(both * size)
+    left, sizes, _ = np.linalg.svd(np.array(spanned).T, full_matrices=False)
+    return left[:, sizes > 1e-9 * sizes[0]]
+
+
+@dataclass
+class WatchedHedge:
+    """Keeps the state that a hedge saw on each date."""
+
+    hedge: NetworkHedge
+    fitted: bool = True
+
+    def __post_init__(self) -> None:
+        self.steps, self.states = self.hedge.steps, []
+
+    def observe(self, *path) -> np.ndarray:
+        self.states.append(self.hedge.observe(*path))
+        return self.states[-1]
+
+    def money(self, trade: int, state: np.ndarray) -> np.ndarray:
+        return self.hedge.money(trade, state)
+
+
+def form_shares(note, hedge: NetworkHedge, seed) -> dict:
+    """The curved variance, and how much of it each form could remove."""
+    controls = fit_controls(note, hedge, [*seed, 0])
+    found = {"curved": 0.0, "squares": 0.0, "products": 0.0}
+    for trade, (start, end) in enumerate(
+        zip(hedge.steps, (*hedge.steps[1:], len(note.dt)))
+    ):
+        for number in range(ROUNDS):
+            watched = WatchedHedge(hedge)
+            source = BranchingSource(
+                note, PASTS, FUTURES, [*seed, 1, number, start], start, end
+            )
+            left = pair_leftover(note, watched, source, controls)
+            one, two = coefficients(left, curved_terms(source.normals), PASTS)
+            found["curved"] += np.sum(one * two)
+            weights = hedge.assets[trade]
+            ramps = watched.states[trade][: weights.size].reshape(*weights.shape, -1)
+            for past in range(PASTS):
+                seen = ramps[..., [past, past + PASTS * FUTURES]]
+                money = np.einsum("ki,kih,i->hki", weights, seen, note.vols)
+                for form in ("squares", "products"):
+                    span = basket_terms(money @ note.cholesky, form == "products")
+                    found[form] += (one[:, past] @ span) @ (two[:, past] @ span)
+    return {name: float(value / ROUNDS / PASTS) for name, value in found.items()}
+
+
 def split_variance(note, hedge, seed, rounds: int = ROUNDS, blocks: int = BLOCKS):
     controls = fit_controls(note, hedge, [*seed, rounds])
     runs = [
@@ -155,13 +225,22 @@ def split_variance(note, hedge, seed, rounds: int = ROUNDS, blocks: int = BLOCKS
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--models", type=Path, required=True)
-    parser.add_argument("--share", type=int, choices=[0, 1], required=True)
+    what = parser.add_mutually_exclusive_group(required=True)
+    what.add_argument("--share", type=int, choices=[0, 1])
+    what.add_argument("--forms", action="store_true")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     started = time.perf_counter()
     rows = []
-    name = METHODS[args.share]
+    name = METHODS[args.share or 0]
     for key, note in cells_of("tune"):
+        if args.forms:
+            if key[1] > 1:
+                hedge = load_one(name, model_path(args.models, "tune", name, key))
+                shares = form_shares(note, hedge, [FORM_SEED, *key])
+                rows.append({"note": key[0], "assets": key[1]} | shares)
+                print(rows[-1], f"{time.perf_counter() - started:.0f} s", flush=True)
+            continue
         hedge = load_one(name, model_path(args.models, "tune", name, key))
         row = {"note": key[0], "assets": key[1], "method": name}
         row |= split_variance(note, hedge, [SEED, *key, args.share])

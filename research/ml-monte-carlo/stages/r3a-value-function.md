@@ -134,6 +134,29 @@ If the linear part comes first, the hedge is improved before anything is added.
 jumps come second, and linear is under a quarter. The long hedge has at least twice the
 network's linear variance.
 
+### Second measurement: can a cheap form reach the curved part?
+
+Added 2026-12-24, before it was run. The first measurement was still running, and its
+finished cases had the curved part largest at 10 assets.
+
+With 10 assets there are 55 curved terms per date, too many to pay for. R2's network
+already sums the assets into 3 baskets: those very close, fairly close and loosely close
+to the worst one. Let `m_1, m_2, m_3` be the baskets' moves over an interval.
+
+- **Squares:** the 3 terms `m_k² − E[m_k²]`.
+- **Products:** all 6 terms `m_k m_l − E[m_k m_l]`.
+
+**Measured:** the share of the network's curved variance that each form could remove with
+the best coefficients, at 3 and 10 assets. The baskets use R2's trained asset weights, so a
+form trained for this job could do better. Each half of a pair has its own baskets.
+Settings as above, with 1 fresh stream (seed 506).
+
+**Rule:** at 10 assets, use the squares if they hold at least 80% of what the products
+hold. If the better form holds under 50% of the curved part, look for another form
+before writing Part 2.
+
+**Prediction:** at 10 assets the products hold over 70%, and the squares pass the 80% rule.
+
 ## Part 2. The method
 
 Not written yet.

@@ -104,6 +104,23 @@ def test_the_grid_hedge_leaves_the_variance_the_engine_measures():
     np.testing.assert_allclose(run.payoffs - run.gain, payoffs - gain, atol=1e-9)
 
 
+def test_basket_terms_span_the_squares_and_products_of_the_baskets():
+    rng = np.random.default_rng(3)
+    baskets, z = rng.standard_normal((2, 3, 8)), rng.standard_normal((8, 2_000))
+    moves = baskets @ z  # (half, basket, draw)
+    curved = run_r3a.curved_terms(z)
+    for products, count in ((False, 6), (True, 12)):
+        span = run_r3a.basket_terms(baskets, products)
+        np.testing.assert_allclose(span.T @ span, np.eye(count), atol=1e-12)
+        pairs = [(k, l) for k in range(3) for l in range(3) if products or k == l]
+        for half, (k, l) in ((h, pair) for h in range(2) for pair in pairs):
+            known = (
+                moves[half, k] * moves[half, l] - baskets[half, k] @ baskets[half, l]
+            )
+            fitted = span @ np.linalg.lstsq(curved.T @ span, known, rcond=None)[0]
+            np.testing.assert_allclose(curved.T @ fitted, known, atol=1e-9)
+
+
 def test_a_perfect_hedge_leaves_no_linear_part():
     note, perfect = grid_hedge(CASES[1], 13)
     split = run_r3a.split_variance(note, perfect, [9], rounds=4, blocks=4)
