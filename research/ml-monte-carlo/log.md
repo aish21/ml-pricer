@@ -388,3 +388,33 @@ entry. The plan is in [README.md](README.md).
 - **Decision:** passes. Step 2 trains the full version on the wide range.
 - **Resources:** training, 3 processes of 1 thread and about 0.9 GB each, 1 h 49 min. Scoring
   alone, 1 thread, 42 s. No container.
+
+## 021 · 2026-12-25 · R4, step 2: train on the wide range and choose the size
+
+- **Question:** which small network should the general network write, 8-8 (`full`) or 16-16
+  (`full-16`)?
+- **Rule, set before training:** the higher mean speed-up over the engine on 12 new wide-range
+  notes at 3, 5 and 10 stocks.
+- **Command:** `run_r4.py train wide full|full-16 --models …`, then
+  `run_r4.py score wide range --models … --rounds 24 --out …/021.json`. The older tuning notes:
+  `run_r4.py score wide tune --models … --per-note … --rounds 24 --out …/021-tune.json`.
+- **Commit:** `3e420f9`. Plan: [stages/r4-one-network.md](stages/r4-one-network.md).
+- **Result:** 8-8, narrowly. Speed-up over the engine on the 12 new notes, generator time counted:
+
+  | Stocks | 8-8 | 16-16 |
+  | --- | --- | --- |
+  | 3 | 7.71 | 7.01 |
+  | 5 | 6.56 | 6.44 |
+  | 10 | 5.65 | 5.78 |
+  | All | 6.59 | 6.39 |
+
+- **How sure:** the two are 3% apart, and 16-16 is ahead at 10 stocks. Its training loss is lower
+  (0.073 against 0.085), but it costs more time per path. 8-8 was slower than the engine on none
+  of the 36 cases; its lowest speed-up was 3.86.
+- **On the 3 older tuning notes,** the 8-8 network keeps 78% of the per-note speed-up at 3 stocks
+  and 77% at 10. At 3 stocks that is 4.82 against 6.17. Step 1's network, trained only on 3 stocks
+  and the narrow range, reached 6.85 on the same notes, so the wide training looks worse there.
+  Its weakest case is note 1 at 3 stocks, 2.55 against 5.15.
+- **Decision:** the 8-8 network is frozen. C4 is tested next, on notes not used so far in R4.
+- **Resources:** training, 2 processes of 2 threads, below-normal priority, 7 h 32 min and
+  8 h 9 min. Scoring alone, 1 thread, 10 min 50 s and 2 min 24 s. No container.
