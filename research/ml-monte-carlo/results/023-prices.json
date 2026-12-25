@@ -1,0 +1,1586 @@
+{
+  "model_sha256": "c58f8c41eaf928c8a4f660fad2a2c673bb413a035c9eaa5d5e0d0a436c212f48",
+  "run_seconds": 2639.0278099999996,
+  "rows": [
+    {
+      "note": 0,
+      "assets": 10,
+      "price": 0.6355155039230979,
+      "price_error": 5.3393063658219655e-05,
+      "network": 0.6355671022261512,
+      "network_error": 2.9949855894654132e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 1,
+      "assets": 10,
+      "price": 0.5769925492976892,
+      "price_error": 5.916379039295155e-05,
+      "network": 0.5769584914609904,
+      "network_error": 4.033489754020983e-05,
+      "covered": [
+        true,
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "note": 2,
+      "assets": 10,
+      "price": 0.6493965188091508,
+      "price_error": 8.136051487415184e-05,
+      "network": 0.6495085034160601,
+      "network_error": 4.936780929642385e-05,
+      "covered": [
+        false,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 3,
+      "assets": 10,
+      "price": 0.8002802140336297,
+      "price_error": 7.148806321479099e-05,
+      "network": 0.8003319428649251,
+      "network_error": 4.187103334613008e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 4,
+      "assets": 10,
+      "price": 0.6282011234030787,
+      "price_error": 6.635496894974361e-05,
+      "network": 0.6282410493025774,
+      "network_error": 4.590726195102842e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 5,
+      "assets": 10,
+      "price": 0.6856968588451524,
+      "price_error": 4.2196725639356085e-05,
+      "network": 0.6857737084730952,
+      "network_error": 2.4856144394686062e-05,
+      "covered": [
+        false,
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "note": 6,
+      "assets": 10,
+      "price": 0.3821842936878108,
+      "price_error": 4.5204158494421034e-05,
+      "network": 0.3821924267587356,
+      "network_error": 3.4535235646179037e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 7,
+      "assets": 10,
+      "price": 0.9212159121210085,
+      "price_error": 0.00010049365097539344,
+      "network": 0.9212989422139981,
+      "network_error": 6.565735848953093e-05,
+      "covered": [
+        false,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 8,
+      "assets": 10,
+      "price": 0.40090821199240406,
+      "price_error": 4.0125115528410283e-05,
+      "network": 0.4010026607023836,
+      "network_error": 2.7618937301334043e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 9,
+      "assets": 10,
+      "price": 0.7544075311755384,
+      "price_error": 6.156025186228068e-05,
+      "network": 0.7545681800912319,
+      "network_error": 3.050592521247552e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 10,
+      "assets": 10,
+      "price": 0.5932284201094187,
+      "price_error": 6.511158484140119e-05,
+      "network": 0.5930556851107284,
+      "network_error": 3.930715822111451e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 11,
+      "assets": 10,
+      "price": 0.6824537961496869,
+      "price_error": 6.008713362081258e-05,
+      "network": 0.6825421593117946,
+      "network_error": 3.221924135278362e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 12,
+      "assets": 10,
+      "price": 0.6190269597652186,
+      "price_error": 5.9366249115367766e-05,
+      "network": 0.6190353607651551,
+      "network_error": 3.2989525586967285e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 13,
+      "assets": 10,
+      "price": 0.40919197593690754,
+      "price_error": 6.336246264892563e-05,
+      "network": 0.40923695909386565,
+      "network_error": 4.6160547765975345e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 14,
+      "assets": 10,
+      "price": 0.6035249445649951,
+      "price_error": 6.744066408156715e-05,
+      "network": 0.6034923031354547,
+      "network_error": 3.883292184541275e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 15,
+      "assets": 10,
+      "price": 0.509313807892462,
+      "price_error": 6.543749703638754e-05,
+      "network": 0.5094468426658774,
+      "network_error": 4.6696007882968714e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 16,
+      "assets": 10,
+      "price": 0.6268962023715228,
+      "price_error": 7.395127840944472e-05,
+      "network": 0.6270686702021396,
+      "network_error": 4.858161502292797e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 17,
+      "assets": 10,
+      "price": 0.7037346314165351,
+      "price_error": 5.443334875576025e-05,
+      "network": 0.7039063816786416,
+      "network_error": 3.0161920376075925e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 18,
+      "assets": 10,
+      "price": 0.5095681269804294,
+      "price_error": 7.390483571576097e-05,
+      "network": 0.5093415304378733,
+      "network_error": 4.689507031821557e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "note": 19,
+      "assets": 10,
+      "price": 0.43909256088380116,
+      "price_error": 7.93042040880964e-05,
+      "network": 0.4390209654235029,
+      "network_error": 7.390354511895323e-05,
+      "covered": [
+        true,
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 20,
+      "assets": 10,
+      "price": 0.6271695578423869,
+      "price_error": 7.133181743234424e-05,
+      "network": 0.6272172085005335,
+      "network_error": 5.047993558688321e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 21,
+      "assets": 10,
+      "price": 0.550461897239193,
+      "price_error": 4.816813863359668e-05,
+      "network": 0.550440780967755,
+      "network_error": 2.5424301853169517e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 22,
+      "assets": 10,
+      "price": 0.6944403918056669,
+      "price_error": 5.997723679727518e-05,
+      "network": 0.6945321264319254,
+      "network_error": 3.6847786998399244e-05,
+      "covered": [
+        true,
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 23,
+      "assets": 10,
+      "price": 0.6104043133339636,
+      "price_error": 7.02657530846175e-05,
+      "network": 0.6105634077736702,
+      "network_error": 4.3838284301253285e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 24,
+      "assets": 10,
+      "price": 0.48674520574874125,
+      "price_error": 6.202940712521592e-05,
+      "network": 0.48681398684120103,
+      "network_error": 3.492248894991475e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 25,
+      "assets": 10,
+      "price": 0.767562098908726,
+      "price_error": 7.034814285709678e-05,
+      "network": 0.767659708306928,
+      "network_error": 3.896046567014912e-05,
+      "covered": []
+    },
+    {
+      "note": 26,
+      "assets": 10,
+      "price": 0.9239875691051675,
+      "price_error": 6.938104037457188e-05,
+      "network": 0.9240064049355486,
+      "network_error": 3.55347485847653e-05,
+      "covered": []
+    },
+    {
+      "note": 27,
+      "assets": 10,
+      "price": 0.6847092540116937,
+      "price_error": 6.251988882907466e-05,
+      "network": 0.6848322524755466,
+      "network_error": 3.832292923214726e-05,
+      "covered": []
+    },
+    {
+      "note": 28,
+      "assets": 10,
+      "price": 0.4994629507965004,
+      "price_error": 4.451319358816309e-05,
+      "network": 0.49942539584646045,
+      "network_error": 2.9696576850505383e-05,
+      "covered": []
+    },
+    {
+      "note": 29,
+      "assets": 10,
+      "price": 0.6030659473913104,
+      "price_error": 4.7253950019922095e-05,
+      "network": 0.6030551199442509,
+      "network_error": 2.5982744342787927e-05,
+      "covered": []
+    },
+    {
+      "note": 0,
+      "assets": 5,
+      "price": 0.6934957993397977,
+      "price_error": 5.5247227980287035e-05,
+      "network": 0.6934713966015088,
+      "network_error": 2.8924693172718182e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 1,
+      "assets": 5,
+      "price": 0.7565484669096436,
+      "price_error": 5.332176435315573e-05,
+      "network": 0.7565713502492165,
+      "network_error": 3.413295952784391e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 2,
+      "assets": 5,
+      "price": 0.8078897770179944,
+      "price_error": 8.09094347160992e-05,
+      "network": 0.8078946554302888,
+      "network_error": 4.811479803719506e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 3,
+      "assets": 5,
+      "price": 0.8474637998373401,
+      "price_error": 7.362625469102069e-05,
+      "network": 0.8474904459651038,
+      "network_error": 4.013125917791984e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 4,
+      "assets": 5,
+      "price": 0.6711007870801738,
+      "price_error": 6.811931992365693e-05,
+      "network": 0.6710796555112103,
+      "network_error": 4.457675334156079e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 5,
+      "assets": 5,
+      "price": 0.7999475231460658,
+      "price_error": 4.9631542603842194e-05,
+      "network": 0.7999802984080938,
+      "network_error": 2.086717465600091e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 6,
+      "assets": 5,
+      "price": 0.5597563429804508,
+      "price_error": 6.014815998907921e-05,
+      "network": 0.559874657849215,
+      "network_error": 4.56388537315758e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 7,
+      "assets": 5,
+      "price": 1.033348288462612,
+      "price_error": 9.978868881297653e-05,
+      "network": 1.033399457546747,
+      "network_error": 6.041130546002893e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 8,
+      "assets": 5,
+      "price": 0.5145686934556819,
+      "price_error": 5.501078288969353e-05,
+      "network": 0.5147000788896452,
+      "network_error": 3.2858887093895e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 9,
+      "assets": 5,
+      "price": 0.8098791212971393,
+      "price_error": 6.613128904579977e-05,
+      "network": 0.8099895791603472,
+      "network_error": 2.7412661883989153e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 10,
+      "assets": 5,
+      "price": 0.739425489457592,
+      "price_error": 6.234827069075087e-05,
+      "network": 0.739426815223205,
+      "network_error": 3.8088925905491565e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 11,
+      "assets": 5,
+      "price": 0.731485917127535,
+      "price_error": 5.890812417781072e-05,
+      "network": 0.7315939921976893,
+      "network_error": 3.0157813795156035e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 12,
+      "assets": 5,
+      "price": 0.7159023810657504,
+      "price_error": 5.606874096368745e-05,
+      "network": 0.7159281141386283,
+      "network_error": 2.9450144608594506e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 13,
+      "assets": 5,
+      "price": 0.5259979489663353,
+      "price_error": 7.448304128184778e-05,
+      "network": 0.5260042628241894,
+      "network_error": 5.1716687257777696e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 14,
+      "assets": 5,
+      "price": 0.767960704592833,
+      "price_error": 5.8034117071998106e-05,
+      "network": 0.7679601841709118,
+      "network_error": 3.212497447196173e-05,
+      "covered": [
+        true,
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 15,
+      "assets": 5,
+      "price": 0.6206961380103421,
+      "price_error": 7.247864476974039e-05,
+      "network": 0.6206032484225924,
+      "network_error": 5.0852762745923856e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 16,
+      "assets": 5,
+      "price": 0.7068277604173948,
+      "price_error": 7.680392441875029e-05,
+      "network": 0.706863519281949,
+      "network_error": 4.604856647481499e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 17,
+      "assets": 5,
+      "price": 0.8052449871498252,
+      "price_error": 5.9510613987461856e-05,
+      "network": 0.8053484173044688,
+      "network_error": 2.618034203333471e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 18,
+      "assets": 5,
+      "price": 0.6553319826510271,
+      "price_error": 7.31552267345538e-05,
+      "network": 0.6556035334656186,
+      "network_error": 4.5013185475997365e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 19,
+      "assets": 5,
+      "price": 0.6584303658663909,
+      "price_error": 9.082799138781474e-05,
+      "network": 0.6584567426893156,
+      "network_error": 7.724479622656646e-05,
+      "covered": [
+        true,
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 20,
+      "assets": 5,
+      "price": 0.7742617862511446,
+      "price_error": 7.66202400474019e-05,
+      "network": 0.7743268097202679,
+      "network_error": 4.661108102203294e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 21,
+      "assets": 5,
+      "price": 0.6628198613990988,
+      "price_error": 4.249083457337774e-05,
+      "network": 0.6627988807522701,
+      "network_error": 2.6265998994729564e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 22,
+      "assets": 5,
+      "price": 0.7442982196954118,
+      "price_error": 6.18180523485434e-05,
+      "network": 0.7443774143710504,
+      "network_error": 3.457512865501282e-05,
+      "covered": [
+        true,
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 23,
+      "assets": 5,
+      "price": 0.8390884100418765,
+      "price_error": 5.666966927786034e-05,
+      "network": 0.8391822948445868,
+      "network_error": 3.1539817366476285e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 24,
+      "assets": 5,
+      "price": 0.7201632068123821,
+      "price_error": 6.121272334426291e-05,
+      "network": 0.7202672788815826,
+      "network_error": 3.098010796550853e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 25,
+      "assets": 5,
+      "price": 0.8581953331965897,
+      "price_error": 6.464026859335413e-05,
+      "network": 0.8583016874418875,
+      "network_error": 3.2686790343209496e-05,
+      "covered": []
+    },
+    {
+      "note": 26,
+      "assets": 5,
+      "price": 0.973768409865626,
+      "price_error": 7.583640498808404e-05,
+      "network": 0.9738457728690588,
+      "network_error": 3.3597720912225245e-05,
+      "covered": []
+    },
+    {
+      "note": 27,
+      "assets": 5,
+      "price": 0.7666832438770476,
+      "price_error": 6.459495082938038e-05,
+      "network": 0.7667861001003283,
+      "network_error": 3.5418481334806735e-05,
+      "covered": []
+    },
+    {
+      "note": 28,
+      "assets": 5,
+      "price": 0.5897674150654773,
+      "price_error": 5.588501183116416e-05,
+      "network": 0.5898338775933599,
+      "network_error": 3.503799768444483e-05,
+      "covered": []
+    },
+    {
+      "note": 29,
+      "assets": 5,
+      "price": 0.6543055478915333,
+      "price_error": 4.6792351643635036e-05,
+      "network": 0.6543483804032305,
+      "network_error": 2.5291215681901662e-05,
+      "covered": []
+    },
+    {
+      "note": 0,
+      "assets": 3,
+      "price": 0.703269830966789,
+      "price_error": 5.7144901371617306e-05,
+      "network": 0.7031643180774061,
+      "network_error": 2.7765361280168375e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 1,
+      "assets": 3,
+      "price": 0.9141002283192308,
+      "price_error": 4.27339597774359e-05,
+      "network": 0.9142269856449015,
+      "network_error": 2.1245983578609815e-05,
+      "covered": [
+        true,
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 2,
+      "assets": 3,
+      "price": 0.8462847964571706,
+      "price_error": 7.927513292245137e-05,
+      "network": 0.846220679684903,
+      "network_error": 4.5705259416702966e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 3,
+      "assets": 3,
+      "price": 1.0090696276576963,
+      "price_error": 6.083554215501758e-05,
+      "network": 1.009055991580517,
+      "network_error": 3.143700539030318e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 4,
+      "assets": 3,
+      "price": 0.7654544768336323,
+      "price_error": 6.656386063446729e-05,
+      "network": 0.7654419604315391,
+      "network_error": 3.831269824076035e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 5,
+      "assets": 3,
+      "price": 0.80224802778847,
+      "price_error": 5.040481009261299e-05,
+      "network": 0.8022499329628887,
+      "network_error": 2.0573324867095987e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 6,
+      "assets": 3,
+      "price": 0.7354425027826885,
+      "price_error": 5.355487780057149e-05,
+      "network": 0.7354961554953787,
+      "network_error": 4.038939269858782e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 7,
+      "assets": 3,
+      "price": 1.216713436793395,
+      "price_error": 9.520326362798507e-05,
+      "network": 1.21663481274608,
+      "network_error": 5.183878707528778e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 8,
+      "assets": 3,
+      "price": 0.6709941587077182,
+      "price_error": 5.526910421995482e-05,
+      "network": 0.6710908392136247,
+      "network_error": 2.9749980239516462e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 9,
+      "assets": 3,
+      "price": 0.8224445707779879,
+      "price_error": 6.746353303104662e-05,
+      "network": 0.8224481096090631,
+      "network_error": 2.6193520086176198e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 10,
+      "assets": 3,
+      "price": 0.8708011683116467,
+      "price_error": 5.981241638353872e-05,
+      "network": 0.8709455385702743,
+      "network_error": 2.707964975141084e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 11,
+      "assets": 3,
+      "price": 0.7566707675469944,
+      "price_error": 5.813776880049214e-05,
+      "network": 0.7566279254739344,
+      "network_error": 2.7669997669432767e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 12,
+      "assets": 3,
+      "price": 0.719062760804177,
+      "price_error": 5.660775223960895e-05,
+      "network": 0.7191781364243578,
+      "network_error": 2.902222952301199e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 13,
+      "assets": 3,
+      "price": 0.6669240975253438,
+      "price_error": 7.265883587408617e-05,
+      "network": 0.6667741861306514,
+      "network_error": 4.909949774968452e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 14,
+      "assets": 3,
+      "price": 0.7724641155896639,
+      "price_error": 5.840647038789712e-05,
+      "network": 0.7726205519164241,
+      "network_error": 3.117560947361891e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 15,
+      "assets": 3,
+      "price": 0.6437215876839683,
+      "price_error": 7.360685189942516e-05,
+      "network": 0.6439207469392316,
+      "network_error": 5.005356526533662e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 16,
+      "assets": 3,
+      "price": 0.7654692081846244,
+      "price_error": 7.919346318567224e-05,
+      "network": 0.7654678278368489,
+      "network_error": 4.224091620928101e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 17,
+      "assets": 3,
+      "price": 0.9070334088164406,
+      "price_error": 4.6875734647579404e-05,
+      "network": 0.90704523692113,
+      "network_error": 1.9909345689232057e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 18,
+      "assets": 3,
+      "price": 0.7411658047340999,
+      "price_error": 7.108493507454995e-05,
+      "network": 0.7414087078564144,
+      "network_error": 4.187077886549352e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 19,
+      "assets": 3,
+      "price": 0.7963421961833131,
+      "price_error": 9.038934466764488e-05,
+      "network": 0.7965265966752727,
+      "network_error": 6.585895319454168e-05,
+      "covered": [
+        false,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 20,
+      "assets": 3,
+      "price": 0.8956246537831334,
+      "price_error": 7.289631480129086e-05,
+      "network": 0.8956397317688168,
+      "network_error": 4.082424085232326e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 21,
+      "assets": 3,
+      "price": 0.6741075843126275,
+      "price_error": 4.537473881918398e-05,
+      "network": 0.6741420819124094,
+      "network_error": 2.514179779387163e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 22,
+      "assets": 3,
+      "price": 0.8150199411514611,
+      "price_error": 6.282099794535568e-05,
+      "network": 0.8150684862600607,
+      "network_error": 3.1888194583311165e-05,
+      "covered": [
+        false,
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "note": 23,
+      "assets": 3,
+      "price": 0.8735389384718059,
+      "price_error": 5.376453966521969e-05,
+      "network": 0.8735182403722166,
+      "network_error": 2.7200699831408916e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 24,
+      "assets": 3,
+      "price": 0.7925764231568982,
+      "price_error": 5.672045523724365e-05,
+      "network": 0.792466894851055,
+      "network_error": 2.755032611621637e-05,
+      "covered": [
+        true,
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 25,
+      "assets": 3,
+      "price": 0.9850597962021496,
+      "price_error": 3.563897876454863e-05,
+      "network": 0.9849911020426406,
+      "network_error": 1.772429858813319e-05,
+      "covered": []
+    },
+    {
+      "note": 26,
+      "assets": 3,
+      "price": 0.9797871599938467,
+      "price_error": 7.870403363120162e-05,
+      "network": 0.980009342003597,
+      "network_error": 3.035829432979989e-05,
+      "covered": []
+    },
+    {
+      "note": 27,
+      "assets": 3,
+      "price": 0.8003502666262879,
+      "price_error": 6.729974346571612e-05,
+      "network": 0.8005363048741769,
+      "network_error": 3.3563278532618306e-05,
+      "covered": []
+    },
+    {
+      "note": 28,
+      "assets": 3,
+      "price": 0.8284153909068036,
+      "price_error": 4.6070689007531535e-05,
+      "network": 0.8283448518200477,
+      "network_error": 2.4354047029348912e-05,
+      "covered": []
+    },
+    {
+      "note": 29,
+      "assets": 3,
+      "price": 0.6599742437941108,
+      "price_error": 4.8532738325504436e-05,
+      "network": 0.6599869466606663,
+      "network_error": 2.5127575329754597e-05,
+      "covered": []
+    },
+    {
+      "note": 0,
+      "assets": 2,
+      "price": 0.7634945641759489,
+      "price_error": 5.889627531568836e-05,
+      "network": 0.7636437498503802,
+      "network_error": 2.557093275040375e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 1,
+      "assets": 2,
+      "price": 0.9426871597108208,
+      "price_error": 4.406378894868635e-05,
+      "network": 0.9426352408980496,
+      "network_error": 1.7082982592671172e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 2,
+      "assets": 2,
+      "price": 0.9464333726680494,
+      "price_error": 7.616645642059896e-05,
+      "network": 0.9465178350040179,
+      "network_error": 3.6251138996199745e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 3,
+      "assets": 2,
+      "price": 1.0011697499362755,
+      "price_error": 6.0101371385363244e-05,
+      "network": 1.0012187954213083,
+      "network_error": 2.8696238487833835e-05,
+      "covered": [
+        true,
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 4,
+      "assets": 2,
+      "price": 0.8224433717063391,
+      "price_error": 6.695716520101732e-05,
+      "network": 0.8224739146992938,
+      "network_error": 3.2744551005655006e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 5,
+      "assets": 2,
+      "price": 0.9682146841365737,
+      "price_error": 1.9810608966766636e-05,
+      "network": 0.9682110147880733,
+      "network_error": 1.3492041706646099e-05,
+      "covered": [
+        false,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 6,
+      "assets": 2,
+      "price": 0.7893553590942387,
+      "price_error": 6.030927281473024e-05,
+      "network": 0.7894057190015925,
+      "network_error": 3.734732063033504e-05,
+      "covered": [
+        true,
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "note": 7,
+      "assets": 2,
+      "price": 1.160620595097038,
+      "price_error": 9.963016161225524e-05,
+      "network": 1.1606192317041215,
+      "network_error": 5.4129032035875556e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 8,
+      "assets": 2,
+      "price": 0.708391270799766,
+      "price_error": 5.443257686751737e-05,
+      "network": 0.7084385256003838,
+      "network_error": 2.7409479265503716e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 9,
+      "assets": 2,
+      "price": 0.8364359999891231,
+      "price_error": 6.813992533015182e-05,
+      "network": 0.8365007393172427,
+      "network_error": 2.4820700886196787e-05,
+      "covered": [
+        false,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 10,
+      "assets": 2,
+      "price": 0.9323657231562793,
+      "price_error": 5.552195602896092e-05,
+      "network": 0.9324140041066183,
+      "network_error": 2.153579966896383e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 11,
+      "assets": 2,
+      "price": 0.7890232344170484,
+      "price_error": 5.713414414280063e-05,
+      "network": 0.7890593123109858,
+      "network_error": 2.5163375828717302e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 12,
+      "assets": 2,
+      "price": 0.7284402225313794,
+      "price_error": 5.72784925616335e-05,
+      "network": 0.7284271408479256,
+      "network_error": 2.653130560187725e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 13,
+      "assets": 2,
+      "price": 0.7371310972408832,
+      "price_error": 7.288032674297117e-05,
+      "network": 0.7371099985894289,
+      "network_error": 4.749830533860369e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 14,
+      "assets": 2,
+      "price": 0.8079997660588665,
+      "price_error": 5.6808335637383184e-05,
+      "network": 0.8080643360560273,
+      "network_error": 2.663550852901706e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 15,
+      "assets": 2,
+      "price": 0.7391426701199165,
+      "price_error": 7.151300060895407e-05,
+      "network": 0.7392593008835124,
+      "network_error": 4.4355210581649596e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 16,
+      "assets": 2,
+      "price": 0.8224985444686697,
+      "price_error": 7.963987305183768e-05,
+      "network": 0.8227275113866919,
+      "network_error": 3.624472692106311e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 17,
+      "assets": 2,
+      "price": 1.0127441529557086,
+      "price_error": 4.7599470709513745e-06,
+      "network": 1.012750667405366,
+      "network_error": 7.785674222579989e-06,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 18,
+      "assets": 2,
+      "price": 0.8498136202946489,
+      "price_error": 6.593034095473538e-05,
+      "network": 0.8498006106752405,
+      "network_error": 3.135642408159282e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 19,
+      "assets": 2,
+      "price": 0.9380485331422708,
+      "price_error": 7.409035151626699e-05,
+      "network": 0.9380705608089027,
+      "network_error": 3.796070625405004e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 20,
+      "assets": 2,
+      "price": 0.9672115201785161,
+      "price_error": 6.889740045552868e-05,
+      "network": 0.9674146227903362,
+      "network_error": 3.6473721711498616e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 21,
+      "assets": 2,
+      "price": 0.6919207605465831,
+      "price_error": 4.743005766354632e-05,
+      "network": 0.6918994061994629,
+      "network_error": 2.3796053159053003e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 22,
+      "assets": 2,
+      "price": 0.9808718908416625,
+      "price_error": 3.2151353215226935e-05,
+      "network": 0.9809291509455988,
+      "network_error": 2.60593063056589e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 23,
+      "assets": 2,
+      "price": 0.9109552906536231,
+      "price_error": 4.983598232316267e-05,
+      "network": 0.9110271245809384,
+      "network_error": 2.0919650547924318e-05,
+      "covered": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 24,
+      "assets": 2,
+      "price": 0.8045285801575108,
+      "price_error": 5.625505672055084e-05,
+      "network": 0.8044948017811592,
+      "network_error": 2.5180362313553372e-05,
+      "covered": [
+        true,
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "note": 25,
+      "assets": 2,
+      "price": 0.9841204132742223,
+      "price_error": 3.5616466778421734e-05,
+      "network": 0.9841848469893528,
+      "network_error": 1.7734456907807667e-05,
+      "covered": []
+    },
+    {
+      "note": 26,
+      "assets": 2,
+      "price": 1.0238561730725193,
+      "price_error": 7.919278937551668e-05,
+      "network": 1.023906074586558,
+      "network_error": 3.245094052531231e-05,
+      "covered": []
+    },
+    {
+      "note": 27,
+      "assets": 2,
+      "price": 0.8780553014140933,
+      "price_error": 6.622492955994797e-05,
+      "network": 0.8780444148532521,
+      "network_error": 2.5450601232480548e-05,
+      "covered": []
+    },
+    {
+      "note": 28,
+      "assets": 2,
+      "price": 0.9064065311067427,
+      "price_error": 3.838113042568218e-05,
+      "network": 0.9063991458925992,
+      "network_error": 1.7749448185206574e-05,
+      "covered": []
+    },
+    {
+      "note": 29,
+      "assets": 2,
+      "price": 0.7323194108984448,
+      "price_error": 5.008016507460216e-05,
+      "network": 0.7323370606743993,
+      "network_error": 2.2253573017966713e-05,
+      "covered": []
+    }
+  ]
+}
