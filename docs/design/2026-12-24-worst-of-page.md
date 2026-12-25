@@ -1,7 +1,8 @@
 # Worst-of note page design
 
-Status: approved 2026-12-24. Building starts only if the network passes
-the sealed audit in [the research plan](../../research/ml-monte-carlo/stages/r4-one-network.md).
+Status: approved 2026-12-24. The network passed the sealed audit in
+[the research plan](../../research/ml-monte-carlo/stages/r4-one-network.md) on 2026-12-25, so building
+can start. The page stays hidden until the audit's last rule passes as a test.
 
 ## Why
 
@@ -88,7 +89,9 @@ allowed range in the message.
 
 **Engine.** The research engine and the network's NumPy code move to `src/final/worst_of/`. The
 frozen weights are a small file in the repo, loaded once at start-up and checked against a
-stored hash. If they cannot be loaded, the page prices without ML and says so.
+stored hash. If they cannot be loaded, the page prices without ML and says so. The final-price
+coefficients are fitted on the first batch and then kept fixed, as in the current engine. Fitting
+them on every block biased the research engine by about 0.00004 (log entry 024).
 
 **Load.** Requests use the same compute slots, deadline and cancellation as today. Memory and
 time at 10 stocks are measured on the server before launch.

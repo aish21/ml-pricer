@@ -206,6 +206,11 @@ and was rehearsed on two of the notes from seed 111.
 - **Rule 5** cannot be checked yet, because the app's version is written only if rules 1 to 4
   hold. It becomes a test in the first pull request, and the page stays hidden until it passes.
 
+**Result (entries 023 and 024): rules 1 to 4 pass.** The network is 3.0× to 3.2× faster than the
+fastest rival at 3, 5 and 10 stocks, and the lowest lower end is 2.71. Error bars held the truth in
+94.75% of runs, and 2 of 120 cases were slower than the engine. The audit also exposed a small bias
+in the research engine's own prices, about 0.00004. The network does not have it. Rule 5 is still open.
+
 ## If it fails
 
 The site does not get a general ML price. The fallback is a page with a few fixed notes, each

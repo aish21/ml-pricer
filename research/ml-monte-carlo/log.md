@@ -448,3 +448,82 @@ entry. The plan is in [README.md](README.md).
   script and is not in the repository.
 - **Decision:** C4 survives, and step 3, the sealed audit, goes ahead.
 - **Resources:** scoring alone, 1 thread, 6 min 42 s. The repeat, 5 processes, 3 min. No container.
+
+## 023 · 2026-12-25 · R5: the sealed audit
+
+- **Question:** on 30 notes nobody has seen, is the one general network at least 2× faster than
+  the best alternative, with no bias and honest error bars?
+- **Prediction:** yes, by 3× to 5.5×.
+- **Command:** `run_r5.py price sealed --workers 5 --out …/023-prices.json`, then
+  `run_r5.py time sealed --out …/023-timings.json`, then `run_r5.py verdict … --out …/023.json`.
+- **Commit:** `65dddc1`. The network, script and rules were committed before the notes were opened.
+  Plan: [stages/r4-one-network.md](stages/r4-one-network.md).
+- **Result:** rules 1 to 4 pass. Rule 5 needs the app's code, which does not exist yet.
+
+  | Rule | Needed | Found |
+  | --- | --- | --- |
+  | 1. Speed over the fastest rival | lower end ≥ 2 at 3, 5 and 10 stocks, both targets | lowest lower end 2.71 |
+  | 2. No bias | largest distance ≤ 3.53 standard errors | 3.16 |
+  | 3. Honest error bars | ≥ 92% of 400 runs | 94.75% |
+  | 4. Few losers | ≤ 6 of 120 slower than the engine | 2 |
+
+  Speed over the fastest rival, and over the engine alone. Generator and fitting time are counted:
+
+  | Stocks | Rival, ±0.001 | Rival, ±0.0005 | Engine, ±0.001 | Engine, ±0.0005 |
+  | --- | --- | --- | --- | --- |
+  | 2 (reported, not in rule 1) | 2.44 (2.04 to 2.85) | 2.55 (2.16 to 2.92) | 4.11 | 5.80 |
+  | 3 | 3.18 (2.83 to 3.57) | 3.00 (2.71 to 3.30) | 5.17 | 6.48 |
+  | 5 | 3.12 (2.78 to 3.51) | 3.10 (2.84 to 3.39) | 4.92 | 6.19 |
+  | 10 | 3.19 (2.91 to 3.50) | 3.14 (2.94 to 3.35) | 4.59 | 5.63 |
+
+- **Against the prediction:** it came out at the bottom of the range.
+- **The rival** was almost always a quick hedge fitted on 8,192 paths, not the engine: in 115 of
+  120 cases at ±0.001 and 118 at ±0.0005. The plan expected the engine to be the usual rival.
+- **The two losers** are notes 5 and 17 with 2 stocks. Both are so easy that one or two blocks are
+  enough, so the network's extra time per path buys nothing. The worst case is 2.3× slower.
+- **Not every note gains 2×.** At ±0.001, 5 of the 90 cases with 3 or more stocks are between 1.7×
+  and 2× over the rival, and none is slower than it.
+- **In seconds,** 10 stocks at ±0.0005 take a median of 1.2 s with the network, 3.8 s with the best
+  rival and 7.1 s with the engine, on one thread of this desktop.
+- **The original R5 question,** the best classical hedge with unlimited fitting, on the 6
+  confirmation notes: the general network is 1.60× (1.39 to 1.77), 1.69× (1.40 to 1.96) and 1.66×
+  (1.33 to 1.98) faster at 3, 5 and 10 stocks. That would not meet the original 2× rule, and
+  R3a's miss stands. It is worked out from entries 018 and 022, each relative to its own engine
+  timing.
+- **A warning inside a pass:** the network's prices are above the engine's in 85 of 120 cases, and
+  16 are more than 1.96 standard errors apart, where 6 are expected. Rule 2 looks only at the
+  largest distance, so it does not see this. Entry 024 finds the cause.
+- **Decision:** build the page, with rule 5 as a test in its first pull request.
+- **Resources:** prices, 5 processes, below-normal priority, 44 min. Timing alone, 1 thread, 72 min.
+  No container.
+
+## 024 · 2026-12-25 · Why the network's prices sat above the engine's
+
+- **Question:** entry 023 found the network's prices higher than the engine's too often. Which of
+  the two is biased, and why? Asked after the audit. It explains the result and changes no
+  verdict.
+- **Hypothesis:** the engine. `remove_controls` fits the final-price coefficients on a block of
+  paths and then corrects the same block. That biases each block slightly, by an amount that
+  shrinks with the block's size, so averaging more blocks does not remove it.
+- **Command:** `check_control_bias.py …/023-prices.json --workers 5 --out …/024.json`. On the
+  audit's 120 cases with new paths, 128 blocks each, it compares a block's own coefficients with
+  ones fitted on all the other blocks.
+- **Commit:** `4985be3`. A first version ran as a one-off script and gave the same answer.
+- **Result:** the hypothesis holds. The mean bias is −0.000044 for the engine and +0.000001 for the
+  network, whose hedge has already removed most of what the coefficients could get wrong.
+
+  | Network against engine, 120 cases | Mean distance, in standard errors | Beyond 1.96 | Largest |
+  | --- | --- | --- | --- |
+  | The audit as it ran | 0.62 | 16 | 3.16 |
+  | The audit, with the measured bias removed | 0.00 | 11 | 3.03 |
+  | New paths, coefficients from other blocks | 0.06 | 3 | 2.80 |
+
+  About 6 beyond 1.96 are expected.
+- **What it affects:** the audit's reference price was low by about 0.00004, against error bars of
+  0.001 in rule 3. Rules 1 and 4 use only variance and time. Entries 018 and 022 used references
+  with blocks 8 times larger, so there the effect is about 8 times smaller.
+- **The app is not affected.** Its engine fits the coefficient on the first small batch and then
+  keeps it fixed, which is already documented in `docs/accuracy-budgeted-pricing.md`.
+- **Lesson for the next audit:** test the average distance as well as the largest one.
+- **Decision:** the worst-of page fixes its coefficients after the first batch, as the app does.
+- **Resources:** 5 processes, below-normal priority, 11 min. No container.
