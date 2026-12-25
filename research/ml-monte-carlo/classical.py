@@ -111,7 +111,12 @@ def blank_hedge(note: WorstOfNote, parts: int, n_bins: int, form: str) -> Binned
 
 
 def fit_hedge(
-    note: WorstOfNote, seed, parts: int, n_bins: int, form: str = "return"
+    note: WorstOfNote,
+    seed,
+    parts: int,
+    n_bins: int,
+    form: str = "return",
+    paths: int = PILOT_PATHS,
 ) -> BinnedHedge:
     """Regress the payoff on each date's asset returns, bin by bin.
 
@@ -123,8 +128,8 @@ def fit_hedge(
     """
     blank = blank_hedge(note, parts, n_bins, "log" if form == "square" else form)
     rng = generator(seed)
-    source = RandomSource(note, PILOT_PATHS, lambda d, n: rng.standard_normal((d, n)))
-    run = simulate(note, source, PILOT_PATHS, blank)
+    source = RandomSource(note, paths, lambda d, n: rng.standard_normal((d, n)))
+    run = simulate(note, source, paths, blank)
 
     residual = run.payoffs - run.payoffs.mean()
     exposure = np.zeros((len(blank.steps), blank.n_columns))
@@ -165,7 +170,7 @@ def designs_of(run: Simulation, hedge: BinnedHedge) -> list[csr_matrix]:
 
 
 def refit_hedge(
-    note: WorstOfNote, hedge: BinnedHedge, seed, chunks: int
+    note: WorstOfNote, hedge: BinnedHedge, seed, chunks: int, paths: int = PILOT_PATHS
 ) -> BinnedHedge:
     """Fit the same hedge again on far more paths, streamed in chunks.
 
@@ -173,20 +178,22 @@ def refit_hedge(
     the others. That is enough because returns on different dates are
     uncorrelated.
     """
-    return solve_hedge(hedge, *normal_equations(note, hedge, seed, chunks))
+    return solve_hedge(hedge, *normal_equations(note, hedge, seed, chunks, paths))
 
 
-def normal_equations(note: WorstOfNote, hedge: BinnedHedge, seed, chunks: int):
+def normal_equations(
+    note: WorstOfNote, hedge: BinnedHedge, seed, chunks: int, paths: int = PILOT_PATHS
+):
     """Each date's regression, with its ridge, summed over all the paths."""
     blank = replace(hedge, exposure=None)
     rng = generator(seed)
-    source = RandomSource(note, PILOT_PATHS, lambda d, n: rng.standard_normal((d, n)))
+    source = RandomSource(note, paths, lambda d, n: rng.standard_normal((d, n)))
     n_dates, n_cells = hedge.exposure.shape
     grams = np.zeros((n_dates, n_cells, n_cells))
     targets = np.zeros((n_dates, n_cells))
     noise = 0.0
     for _ in range(chunks):
-        run = simulate(note, source, PILOT_PATHS, blank)
+        run = simulate(note, source, paths, blank)
         designs = designs_of(run, blank)
         residual = run.payoffs - sum(x @ e for x, e in zip(designs, hedge.exposure))
         residual -= residual.mean()

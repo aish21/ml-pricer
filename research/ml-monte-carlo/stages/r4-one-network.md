@@ -160,6 +160,9 @@ general network keeps at least 70% of the per-note speed-up over the engine at e
 If C4 fails, that is recorded, and step 3 still runs if the share is at least 40%. A network
 that keeps half of a 7× gain can still be worth serving. C4 is about research, step 3 about use.
 
+**Result (entries 021 and 022): C4 survives.** The 8-8 network was chosen, 6.59× against 6.39×. It
+keeps 91%, 83% and 82% of the per-note speed-up at 3, 5 and 10 stocks.
+
 ### Step 3. Sealed audit (R5)
 
 30 new notes from R4's range at 2, 3, 5 and 10 stocks, 120 cases. Opened once, after the
@@ -184,6 +187,24 @@ Two stocks are reported but not in rule 1, because the gain grows with the numbe
 The programme's original R5 rule compared against the best classical method with unlimited
 fitting. That comparison is also reported, for the 6 confirmation notes, so the two
 questions are never mixed up.
+
+**How the rules are computed, fixed before the notes were opened.** `run_r5.py` does all of it,
+and was rehearsed on two of the notes from seed 111.
+
+- **The network** is `models/general.npz`, the 8-8 network of step 2.
+- **Time to a target** is the one-off time plus whole blocks of 8,192 paths, at least one. The
+  one-off time is the generator's for the network, and the fit's for a quick hedge.
+- **The quick hedge** is all eight versions of the planning measurement: 12 or 48 dates, 8,192 or
+  32,768 paths, with and without squares. The rival is the fastest of these eight and the engine
+  in each case, picked after the fact. That favours the rival.
+- **Rule 1** uses the geometric mean over the 30 notes, with a bootstrap over notes.
+- **Rule 2** compares 2.1 million paths with the network against 8.4 million of the engine. If a
+  case is over the limit, the rule fails. A repeat may explain it but does not change the verdict.
+- **Rule 3** uses the first 25 notes at all four sizes, 4 runs each. A run stops when its own
+  95% half-width reaches ±0.001, as the app does, and has at least two blocks.
+- **Rule 4** counts a case if the network is slower than the engine at either target.
+- **Rule 5** cannot be checked yet, because the app's version is written only if rules 1 to 4
+  hold. It becomes a test in the first pull request, and the page stays hidden until it passes.
 
 ## If it fails
 

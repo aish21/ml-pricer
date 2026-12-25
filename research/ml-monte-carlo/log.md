@@ -418,3 +418,33 @@ entry. The plan is in [README.md](README.md).
 - **Decision:** the 8-8 network is frozen. C4 is tested next, on notes not used so far in R4.
 - **Resources:** training, 2 processes of 2 threads, below-normal priority, 7 h 32 min and
   8 h 9 min. Scoring alone, 1 thread, 10 min 50 s and 2 min 24 s. No container.
+
+## 022 · 2026-12-25 · R4, step 2: test of C4 on notes it never saw
+
+- **Question:** does one network for many notes keep at least 70% of the speed-up over the engine
+  that networks trained on each note get, at 3, 5 and 10 stocks?
+- **Prediction:** 75%, lowest at 10 stocks.
+- **Command:** `run_r4.py score wide confirm --models … --per-note … --reference …/018-reference.json
+  --rounds 24 --out …/022.json`, on R3a's 6 confirmation notes.
+- **Commit:** `ce1a71a`. Plan: [stages/r4-one-network.md](stages/r4-one-network.md).
+- **Result:** yes at every size, so C4 survives. Generator time counted:
+
+  | Stocks | Per note | One network | Share kept | 95% interval over notes |
+  | --- | --- | --- | --- | --- |
+  | 3 | 6.67 | 6.07 | 91% | 80% to 99% |
+  | 5 | 7.25 | 6.02 | 83% | 73% to 90% |
+  | 10 | 7.10 | 5.79 | 82% | 76% to 87% |
+
+- **How sure:** the interval's lower end is above 70% at every size, but there are only six notes.
+  They come from R1's narrow range, where the per-note networks exist. Note 4 is the weakest at
+  every size: 62% to 69% kept, and 2.6 times the engine's speed.
+- **The other size:** 16-16 keeps 83%, 84% and 88%, and its mean speed-up is the same as 8-8's
+  (5.94 against 5.96). The choice in entry 021 stands, since these notes were not part of it.
+- **Bias:** passed, but only just. Of 72 cases the largest distance is 3.391 standard errors and
+  the limit 3.392: `full` on note 2 with 3 stocks. That case was run again with new random
+  numbers, 16.8 million paths for the network and 16.8 million for the engine. They differ by 0.6
+  standard errors (0.990127 against 0.990104). The 17 other cases, 2.1 million new paths each,
+  are all within 1.9 of their references. The near miss was chance. The repeat was a one-off
+  script and is not in the repository.
+- **Decision:** C4 survives, and step 3, the sealed audit, goes ahead.
+- **Resources:** scoring alone, 1 thread, 6 min 42 s. The repeat, 5 processes, 3 min. No container.

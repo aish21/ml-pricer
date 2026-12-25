@@ -8,6 +8,7 @@ every run.
 
 **R4 was reopened on 2026-12-24 with a new question and its own pass rule:** can
 [one network price notes it has never seen](stages/r4-one-network.md), with no fitting per note?
+It keeps 82% to 91% of the speed-up of networks trained per note (022). The sealed audit is next.
 
 ## The question
 
@@ -83,8 +84,8 @@ C3's reason was checked before building anything (entry 012). On 96 dates, jumps
 test in C3 stands, but R3a aims at curvature first.
 
 **Where they stand.** C1 and C2 survived their tests (entries 001, 010 and 018). C3's test
-passed (018), but for a different reason than the one it gave. C4 and C5 were not tested,
-because R4 did not start.
+passed (018), but for a different reason than the one it gave. C4 survived its test (022). C5 has
+not been tested.
 
 "Confirmed" means supported by a pre-registered test on this set-up. Only the
 result above is a proof.
