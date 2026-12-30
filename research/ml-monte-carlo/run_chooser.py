@@ -50,6 +50,7 @@ def share_for(cell: dict, method: str, guess: str, noise: float) -> float:
 
 def judge(cells: list[dict], timing: list[dict], settings: list[str]) -> dict:
     times = {(row["note"], row["assets"]): row for row in timing}
+    sizes = sorted({cell["assets"] for cell in cells})
     result = {}
     for name in settings:
         guess, rows = name + ", paths", []
@@ -89,11 +90,9 @@ def judge(cells: list[dict], timing: list[dict], settings: list[str]) -> dict:
                 interval(np.log([r[kind] for r in rows if r["assets"] == k]))
             ).tolist()
             for kind in kinds
-            for k in (5, 10)
+            for k in sizes
         }
-        good = all(
-            averages[f"less_correction, {k} stocks"][0] >= LEAST for k in (5, 10)
-        )
+        good = all(averages[f"less_correction, {k} stocks"][0] >= LEAST for k in sizes)
         result[name] = {"reaches_mark": good, **averages, "rows": rows}
     check = agree([np.array(cell["picking_distance"]) for cell in cells])
     return {"check": check, "settings": result}

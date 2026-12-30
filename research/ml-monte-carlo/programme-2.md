@@ -126,8 +126,8 @@ Each can fail. C5 is the first programme's, unchanged. The others are new.
 | --- | --- | --- | --- |
 | **C5** | ML helps Greeks more than prices | Delta and vega speed-ups are not above the price's | **Refuted** for today's network, entry 027 |
 | **C6** | Jumps are most of the noise left in a hedged Greek, and the knock-in is the largest | Jumps are under half of it, on average over the tuning notes | **Holds,** entry 027 |
-| **C7** | Removing jumps and hedging help separately, so together they nearly multiply | The combined cut is under 70% of the two cuts multiplied | Unsure |
-| **C8** | A network trained on the noise of Greeks beats one trained on the noise of prices | It is not at least 1.3× faster on Greeks | Holds |
+| **C7** | Removing jumps and hedging help separately, so together they nearly multiply | The combined cut is under 70% of the two cuts multiplied | Unsure. **Holds** (entry 033) |
+| **C8** | A network trained on the noise of Greeks beats one trained on the noise of prices | It is not at least 1.3× faster on Greeks | Holds. **Holds, narrowly** (entry 033) |
 | **C9** | With jumps removed for both sides, ML is at least 2× faster on a full risk report | The lower end of the 95% interval is under 2 at 3, 5 and 10 stocks | Unsure. This is the real test |
 | **C10** | Today's network keeps at least half of its price speed-up in a more realistic market, with no retraining | It keeps less than half | Holds for correlation, unsure for volatility |
 
@@ -159,7 +159,7 @@ Each can fail. C5 is the first programme's, unchanged. The others are new.
 
 ### G2. Does ML add anything?
 
-**Result:** [passed](stages/g2-does-ml-add.md) with version d, 1.71 times (1.57 to 1.86) with 5 stocks. With 10 stocks it is 1.43 times, under the bar. Versions b and c have not been run, so C7 and C8 are open.
+**Result:** [passed](stages/g2-does-ml-add.md) with version d, 1.71 times (1.57 to 1.86) with 5 stocks. With 10 stocks it is 1.43 times, under the bar. C7 and C8 were tested later, in G3.
 
 - **Do:** one network per note, as in the first programme, because it is the quickest honest test. Four
   versions, so that each idea is tested alone:
@@ -182,6 +182,8 @@ Each can fail. C5 is the first programme's, unchanged. The others are new.
 ### G3. One network, full risk report
 
 **Plan approved 2026-12-30:** [stages/g3-one-network.md](stages/g3-one-network.md). It changes three points below, and says why.
+
+**So far:** C7 and C8 hold. A rule without ML now picks the paths that get the correction. It makes the rival 1.26 times faster, and G2's networks 2.20 and 1.72 times faster than that stronger rival, with 5 and 10 stocks.
 
 - **Do:** train one generator for all notes, as in R4, on price and Greeks together. Measure the time
   to a full report: delta and vega for each stock, correlation and rate.

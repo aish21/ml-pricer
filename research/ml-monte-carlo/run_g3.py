@@ -32,6 +32,7 @@ import choosing
 import classical
 import greeks
 from chooser import RunnerUp, features
+from general_slopes import GeneralHedge
 from report import bumps_of
 from run_g0 import BLOCK, interval, note_of
 from run_g1 import PAIRS, ROUNDS, summary, widths
@@ -248,8 +249,22 @@ def judge_c7(cells: list[dict]) -> dict:
 # Step 2: which paths get the correction.
 
 
+def hedges_of(note, number: int, folder: Path | None, general: Path | None) -> dict:
+    """G2's own network for this note, and the one that serves every note."""
+    hedges = load(folder, note, number, [NAME]) if folder else {}
+    if general:
+        hedges["general"] = GeneralHedge.load(general).hedge_for(note)
+    return hedges
+
+
 def choice_cell(
-    number, assets, seed: int, folder: Path | None = None, choosers=None, checked=RULE
+    number,
+    assets,
+    seed: int,
+    folder: Path | None = None,
+    choosers=None,
+    checked=RULE,
+    general=None,
 ) -> dict:
     """Noise of a pair for every Greek, in units of its accuracy.
 
@@ -259,11 +274,12 @@ def choice_cell(
     """
     note, seed = note_of(number, assets), [seed, number, assets]
     units = widths([bump.kind for bump in bumps_of(assets)])[:, None]
-    hedges = load(folder, note, number, [NAME]) if folder else {}
+    hedges = hedges_of(note, number, folder, general)
     methods = capped(note, list(greeks.normals_of(note, BLOCK, [*seed, 0])))
     methods.slopes.traders = [Trader(note, hedge) for hedge in hedges.values()]
     methods.slopes.traders.append(runner := RunnerUp())
     rows, fitted, found, gaps = slice(0, 2 * assets), {}, [], []
+    earned = {name: [] for name in hedges}
     for block in range(BLOCKS + 1):
         normals = list(greeks.normals_of(note, BLOCK, [*seed, block]))
         slopes = methods.slopes.values(normals)[1] / units
@@ -274,6 +290,7 @@ def choice_cell(
         for name, trader in zip(hedges, methods.slopes.traders):
             gains[name] = np.zeros_like(held)
             gains[name][rows] = trader.gain / units[rows]
+            earned[name].append(classical.pair_means(gains[name][rows]))
         left_of = {n: classical.pair_means(held - gain) for n, gain in gains.items()}
         if block == 0:
             for name, samples in left_of.items():
@@ -305,13 +322,18 @@ def choice_cell(
         counted = choosing.on_pairs(fix[:, picked] / chance[picked], picked, BLOCK)
         gaps.append(counted - on_pairs)
         found.append(row)
-    gaps = np.concatenate(gaps, axis=1)
-    error = gaps.std(axis=1, ddof=1) / np.sqrt(gaps.shape[1])
+
+    def distance(parts: list[np.ndarray]) -> np.ndarray:
+        """The average, which should be zero, in standard errors."""
+        parts = np.concatenate(parts, axis=1)
+        return parts.mean(axis=1) * parts.shape[1] ** 0.5 / parts.std(axis=1, ddof=1)
+
     return {
         "note": number,
         "assets": assets,
         "blocks": found,
-        "picking_distance": gaps.mean(axis=1) / error,
+        "picking_distance": distance(gaps),
+        "gain_distance": {name: distance(parts) for name, parts in earned.items()},
     }
 
 
@@ -331,10 +353,10 @@ def report_work(cell: dict, method: str, seconds: float, fix: float, guess=None)
     return float(PICKED[np.argmin(work)]), float(work.min())
 
 
-def rule_time_cell(number, assets, folder: Path, choosers=None) -> dict:
+def rule_time_cell(number, assets, folder, choosers=None, general=None) -> dict:
     """Seconds for a block: the old way, with paths picked, and for picked paths alone."""
     note = note_of(number, assets)
-    hedges = load(folder, note, number, [NAME])
+    hedges = hedges_of(note, number, folder, general)
     pilot = list(greeks.normals_of(note, BLOCK, [RULE_TIME_SEED, number, ROUNDS]))
     methods = capped(note, pilot)
     units = widths([bump.kind for bump in bumps_of(assets)])[: 2 * assets, None]
@@ -382,9 +404,9 @@ def rule_time_cell(number, assets, folder: Path, choosers=None) -> dict:
     list(kept.through(normals(0)))
     actions = {
         "slopes": main([], False),
-        NAME: main([hedges[NAME]], False),
         "slopes, picking": main([], True),
-        NAME + ", picking": main([hedges[NAME]], True),
+        **{name: main([hedge], False) for name, hedge in hedges.items()},
+        **{f"{name}, picking": main([hedge], True) for name, hedge in hedges.items()},
         "correction": lambda at: methods.correction(list(normals(at))),
         **{f"fix {share}": fix(share) for share in FIX_SHARES},
         **{
@@ -392,6 +414,9 @@ def rule_time_cell(number, assets, folder: Path, choosers=None) -> dict:
             for name, one in (choosers or {}).items()
         },
     }
+    if general:
+        one = GeneralHedge.load(general)
+        actions["generator"] = lambda at: one.hedge_for(note)
     seconds, order = {name: [] for name in actions}, list(actions)
     for at in range(ROUNDS):
         shift = at % len(order)
@@ -403,22 +428,26 @@ def rule_time_cell(number, assets, folder: Path, choosers=None) -> dict:
     return {"note": number, "assets": assets, **taken}
 
 
+def reports(cell: dict, taken: dict, names) -> dict:
+    """Seconds to a full report, by the old correction and with paths picked."""
+    each, start = np.polyfit(FIX_SHARES, [taken[f"fix {s}"] for s in FIX_SHARES], 1)
+    row, scale = {"note": cell["note"], "assets": cell["assets"]}, 1.96**2 / PAIRS
+    for name in names:
+        _, old = report_work(cell, name, taken[name], taken["correction"])
+        seconds = taken[name + ", picking"] + max(start, 0)
+        share, new = report_work(cell, name, seconds, each, RULE)
+        row |= {name: old * scale, name + ", picking": new * scale}
+        row[name + " share"] = share
+    return row
+
+
 def judge_rule(cells: list[dict], timing: list[dict]) -> dict:
     """Step 2a on notes 3 to 11: the old report over the new one."""
     times = {(row["note"], row["assets"]): row for row in timing}
-    rows = []
-    for cell in cells:
-        taken = times[cell["note"], cell["assets"]]
-        each, start = np.polyfit(FIX_SHARES, [taken[f"fix {s}"] for s in FIX_SHARES], 1)
-        row = {"note": cell["note"], "assets": cell["assets"]}
-        for name in ("slopes", NAME):
-            _, old = report_work(cell, name, taken[name], taken["correction"])
-            seconds = taken[name + ", picking"] + max(start, 0)
-            share, new = report_work(cell, name, seconds, each, RULE)
-            scale = 1.96**2 / PAIRS
-            row |= {name: old * scale, name + ", picking": new * scale}
-            row[name + " share"] = share
-        rows.append(row)
+    rows = [
+        reports(cell, times[cell["note"], cell["assets"]], ("slopes", NAME))
+        for cell in cells
+    ]
 
     def ratio(over, under, assets):
         chosen = [row for row in rows if row["assets"] in assets]

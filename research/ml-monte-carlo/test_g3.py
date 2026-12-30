@@ -11,6 +11,7 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1])]
 
 import chooser  # noqa: E402
 import choosing  # noqa: E402
+import general_slopes  # noqa: E402
 import greeks  # noqa: E402
 import run_g2  # noqa: E402
 import run_g3  # noqa: E402
@@ -230,3 +231,117 @@ def test_the_share_that_reaches_a_noise_is_found_between_the_grid_points():
         0.0777, rel=5e-3
     )
     assert share_for(cell, "m", "g", 99.0) == pytest.approx(run_g3.PICKED[0])
+
+
+def test_a_chooser_that_wastes_half_as_much_is_credited_with_its_own_time():
+    from run_chooser import judge
+
+    def cell(number):
+        rule = [[0.1 / share] for share in run_g3.PICKED]
+        net = [[0.05 / share] for share in run_g3.PICKED]
+        added = {run_g3.RULE: rule, "net, paths": net}
+        block = {"whole": {run_g3.NAME: [1.0]}, "added": added}
+        return {
+            "note": number,
+            "assets": 10,
+            "blocks": [block] * 3,
+            "picking_distance": [0.1],
+        }
+
+    taken = {"24x8": 1.0, "24x8, picking": 1.0, "24x8, net": 1.05}
+    taken |= {f"fix {share}": 10 * share for share in run_g3.FIX_SHARES}
+    timing = [{"note": n, "assets": 10, **taken} for n in range(3)]
+    found = judge([cell(n) for n in range(3)], timing, ["net"])["settings"]["net"]
+    # The best share is near sqrt(0.1 * 1 / 10) = 0.1, so 1 s of corrections becomes 0.5.
+    assert found["rows"][0]["shares"][0] == pytest.approx(0.1, rel=0.1)
+    assert found["less_paths, 10 stocks"][0] == pytest.approx(2, rel=0.02)
+    assert found["less_correction, 10 stocks"][0] == pytest.approx(1 / 0.55, rel=0.02)
+    assert found["reaches_mark"]
+
+
+def wild_general(units=8, seed=3):
+    """A general hedge that is far from zero, for notes of every kind."""
+    weights = general_slopes.blank_weights(units, seed)
+    rng = np.random.default_rng(seed)
+    for name in ("shared", "own"):
+        shape = weights[f"{name}_weight_3"].shape
+        weights[f"{name}_weight_3"] = rng.normal(0, 0.02, shape).astype(np.float32)
+    return general_slopes.GeneralHedge(weights)
+
+
+def test_one_set_of_weights_hedges_any_number_of_stocks_in_any_order(tmp_path):
+    from slope_hedge import Trader
+    from test_r4 import in_order
+
+    wild_general().save(tmp_path / "general.npz")
+    general = general_slopes.GeneralHedge.load(tmp_path / "general.npz")
+    for n in (1, 2, 5, 10):
+        note, order = basket(n), np.random.default_rng(n).permutation(n)
+        moves = [
+            root * (note.cholesky @ z)
+            for root, z in zip(np.sqrt(note.dt), greeks.normals_of(note, 512, [n]))
+        ]
+        gains = []
+        for assets in (np.arange(n), order):
+            one = in_order(note, assets)
+            engine = SlopeEngine(one)
+            engine.traders = [trader := Trader(one, general.hedge_for(one))]
+            engine.values_of_moves(move[assets] for move in moves)
+            gains.append(trader.gain)
+        both = np.concatenate([order, n + order])
+        size = np.abs(gains[0]).max()
+        assert size > 1e-3
+        np.testing.assert_allclose(gains[0][both], gains[1], atol=2e-3 * size)
+
+
+def test_a_batch_of_notes_trains_on_what_pricing_earns():
+    pytest.importorskip("torch")
+    import torch
+
+    import train_g3
+    from slope_hedge import Trader
+    from worst_of import WIDE
+
+    general = wild_general()
+    weights = {name: torch.tensor(part) for name, part in general.weights.items()}
+    plan = train_g3.Plan((5,), 2, stocks=(3,), within=WIDE, notes=3, paths=512)
+    seen = 0
+    for step, (block, fixed) in enumerate(train_g3.batches(plan, 2, 0, "cpu")):
+        earned = train_g3.gains_of(weights, block, fixed, plan.notes).numpy()
+        for k in range(plan.notes):
+            number = step * plan.notes + k
+            note = train_g3.note_for(plan, number)
+            engine = SlopeEngine(note)
+            engine.traders = [trader := Trader(note, general.hedge_for(note))]
+            normals = greeks.normals_of(note, plan.paths, [*plan.seed, 3, number])
+            _, slopes = engine.values(normals)
+            size = np.abs(trader.gain).max()
+            np.testing.assert_allclose(earned[k], trader.gain, atol=2e-3 * size)
+            capped = block["slopes"][k].numpy()
+            assert (np.abs(capped) <= np.abs(slopes[:6]) + 1e-5).all()
+            seen += 1
+    assert seen == 6
+
+
+def test_a_stopped_general_training_ends_the_same(tmp_path):
+    pytest.importorskip("torch")
+    import train_g3
+
+    plan = train_g3.Plan((6,), 20, stocks=(2,), notes=2, paths=256)
+    whole, report = train_g3.train(plan, 1)
+    saved = tmp_path / "state.pt"
+    real = train_g3.torch.save
+
+    def stop_after_three(state, path):
+        real(state, path)
+        if len(state["losses"]) == 4:
+            raise KeyboardInterrupt
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(train_g3.torch, "save", stop_after_three)
+        with pytest.raises(KeyboardInterrupt):
+            train_g3.train(plan, 1, saved)
+    again, _ = train_g3.train(plan, 1, saved)
+    assert len(report["loss"]) == 20 and saved.exists()
+    for name, value in whole.weights.items():
+        np.testing.assert_allclose(value, again.weights[name], atol=1e-4)

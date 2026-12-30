@@ -1,0 +1,128 @@
+"""Stage G3, steps 3 and 4: one network for every note's risk report.
+See stages/g3-one-network.md. Run from the repository root.
+
+    python research/ml-monte-carlo/run_general.py train --general <network> --steps 30000 --workers 6 --out <file>
+    python research/ml-monte-carlo/run_general.py noise --general <network> --models <folder> --assets 5 --workers 6 --out <noise>
+    python research/ml-monte-carlo/run_general.py time --general <network> --models <folder> --assets 5 --out <time>
+    python research/ml-monte-carlo/run_general.py verdict <noise> <time> --keep 0.5 --out <file>
+
+``train`` carries on from the ``.pt`` file beside the network. ``time`` should run alone.
+"""
+
+import argparse
+import json
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+
+# Imported first: it limits the maths library to one thread and sets the path.
+import run_r1  # noqa: F401
+import numpy as np
+
+from run_g0 import interval
+from run_g2 import agree
+from run_g3 import NAME, PICKED, RULE, TEST_CASES, choice_cell, reports, rule_time_cell
+
+TRAIN_SEED, SCORE_SEED = 1050, 1051
+METHODS = "slopes", NAME, "general"
+
+
+def judge(cells: list[dict], timing: list[dict], keep: float) -> dict:
+    """Does the general network keep the share ``keep`` of what G2's networks gain
+    above 1? All sides pick the paths of the correction by the same rule."""
+    times, rows = {(row["note"], row["assets"]): row for row in timing}, []
+    for cell in cells:
+        taken = times[cell["note"], cell["assets"]]
+        row = reports(cell, taken, METHODS)
+        row["general, picking"] += taken["generator"]
+        nearest = np.abs(np.array(PICKED) - row["general share"]).argmin()
+        blocks = [
+            np.add(b["whole"]["general"], b["added"][RULE][nearest])
+            for b in cell["blocks"]
+        ]
+        row["tail"] = float((np.max(blocks, 0) / np.median(blocks, 0)).max())
+        rows.append(row)
+    speed = {}
+    for assets in sorted({row["assets"] for row in rows}):
+        for name in METHODS[1:]:
+            logs = [
+                np.log(row["slopes, picking"] / row[f"{name}, picking"])
+                for row in rows
+                if row["assets"] == assets
+            ]
+            speed[f"{name}, {assets} stocks"] = np.exp(
+                interval(np.array(logs))
+            ).tolist()
+    ours, theirs = (speed[f"{name}, 5 stocks"][0] for name in ("general", NAME))
+    kept = (ours - 1) / (theirs - 1)
+    ten = speed.get("general, 10 stocks", [np.inf])[0]
+    gains = [np.array(cell["gain_distance"]["general"]) for cell in cells]
+    picking = [np.array(cell["picking_distance"]) for cell in cells]
+    checks = {"gains": agree(gains), "picking": agree(picking)}
+    sound = all(check["passes"] for check in checks.values())
+    return {
+        "reaches_mark": bool(kept >= keep and ten > 1),
+        "kept": kept,
+        "speed": speed,
+        "checks": checks,
+        "sound": sound and max(row["tail"] for row in rows) <= 3,
+        "rows": rows,
+    }
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("mode", choices=["train", "noise", "time", "verdict"])
+    parser.add_argument("inputs", type=Path, nargs="*")
+    parser.add_argument("--general", type=Path)
+    parser.add_argument("--models", type=Path)
+    parser.add_argument("--assets", type=int, nargs="+", default=[5])
+    parser.add_argument("--wide", action="store_true")
+    parser.add_argument("--steps", type=int)
+    parser.add_argument("--rate", type=float, default=2e-3)
+    parser.add_argument("--units", type=int, default=8)
+    parser.add_argument("--notes", type=int, default=4)
+    parser.add_argument("--trial", type=int, nargs="*", default=[])
+    parser.add_argument("--keep", type=float)
+    parser.add_argument("--workers", type=int, default=1)
+    parser.add_argument("--out", type=Path, required=True)
+    args = parser.parse_args()
+    if args.mode == "train":
+        from train_g3 import Plan, train
+        from worst_of import NARROW, WIDE
+
+        plan = Plan(
+            (TRAIN_SEED, *args.trial),
+            args.steps,
+            stocks=tuple(args.assets),
+            within=WIDE if args.wide else NARROW,
+            units=args.units,
+            notes=args.notes,
+            paths=8_192 // args.notes,
+            rate=args.rate,
+        )
+        general, result = train(plan, args.workers, args.general.with_suffix(".pt"))
+        general.save(args.general)
+        print(json.dumps(result), flush=True)
+    elif args.mode == "verdict":
+        inputs = [json.loads(p.read_text(encoding="utf-8")) for p in args.inputs]
+        result = judge(*inputs, args.keep)
+        print(json.dumps({k: v for k, v in result.items() if k != "rows"}, indent=1))
+    else:
+        cases = [case for case in TEST_CASES if case[1] in args.assets]
+        given = {"folder": args.models, "general": args.general}
+        # One fresh process each, so that no case slows the next.
+        with ProcessPoolExecutor(args.workers, max_tasks_per_child=1) as pool:
+            if args.mode == "time":
+                jobs = [pool.submit(rule_time_cell, *case, **given) for case in cases]
+            else:
+                jobs = [
+                    pool.submit(choice_cell, *case, SCORE_SEED, **given)
+                    for case in cases
+                ]
+            result = [job.result() for job in jobs]
+    text = json.dumps(result, indent=1, default=np.ndarray.tolist)
+    args.out.write_text(text, encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()

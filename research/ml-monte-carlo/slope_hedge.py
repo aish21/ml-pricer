@@ -58,6 +58,26 @@ def shapes(dates: int, units: int) -> dict[str, tuple[int, ...]]:
     }
 
 
+def blank_parts(dates: int, units: int, rng) -> dict[str, np.ndarray]:
+    """All dates alike. Holdings start at zero, but not what they multiply."""
+    sizes = {
+        "common": np.sqrt(2 / (N_COMMON + 2)),
+        "gap": 1.0,
+        "vol": 1.0,
+        "bias": 1.0,
+        "second": np.sqrt(2 / units),
+        "second_bias": 0.3,
+    }
+    parts = {
+        name: np.repeat(
+            rng.normal(0, 1, shape[1:])[None] * sizes.get(name, 0.0), dates, axis=0
+        )
+        for name, shape in shapes(dates, units).items()
+    }
+    parts["stock"][:, :TERMS] = rng.normal(0, units**-0.5, (TERMS, units))
+    return {name: part.astype(np.float32) for name, part in parts.items()}
+
+
 def roots_of(note: WorstOfNote, steps: tuple[int, ...]) -> np.ndarray:
     """The root of the time from each hedge date to the next."""
     return np.sqrt(np.diff(note.times[[*steps, len(note.dt)]])).astype(np.float32)
@@ -78,6 +98,7 @@ class SlopeHedge:
 
     def __post_init__(self) -> None:
         offsets = self.parts["vol"][..., None] * self.note.vols.astype(np.float32)
+        offsets = offsets + self.parts.get("own", 0)  # Each stock's: general_slopes.
         derived = {
             "roots": roots_of(self.note, self.steps),
             "rho": np.float32(log_moves(self.note, self.steps)[1]),
@@ -173,6 +194,9 @@ class SlopeHedge:
         changes[3:5] *= common[PUT_WEIGHT]
         carried += changes[:CARRIED]
         of_vega += state["turned"] * changes[5]
+        if "own" in self.parts:
+            # With no easy knock-in yet, the stock is only a default. G2 lacks this rule.
+            changes[4] *= state["low_vol"] != 0
         low, paths = state["low_stock"].astype(int), np.arange(n_paths)
         of_delta[low, paths] += changes[4]
         of_vega[low, paths] += changes[4] * state["low_vol"]

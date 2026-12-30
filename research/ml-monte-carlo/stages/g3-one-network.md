@@ -1,6 +1,6 @@
 # G3: one network for every note's risk report
 
-Written 2026-12-30, before any training. Status: **approved the same day. Step 1 is running.** Results are added below. Changes go in a dated amendment.
+Written 2026-12-30, before any training. Status: **approved the same day. Steps 1 and 2a are done, step 2b is running.** Results are added below. Changes go in a dated amendment.
 
 ## Question
 
