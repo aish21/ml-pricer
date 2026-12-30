@@ -1,6 +1,6 @@
 # G3: one network for every note's risk report
 
-Written 2026-12-30, before any training. Status: **approved the same day. Steps 1 and 2a are done, step 2b is running.** Results are added below. Changes go in a dated amendment.
+Written 2026-12-30, before any training. Status: **approved the same day. Steps 1 and 2 are done, step 3 is running.** Results are added below. Changes go in a dated amendment.
 
 ## Question
 
@@ -279,3 +279,15 @@ One more rule: until some day in a period has come near the knock-in, no stock h
 **Trial.** At most 8 runs of at most 3 minutes, on 5 stocks and G1's range: the learning rate, 8 or 16 units, 4 or 8 notes in a step. The lowest loss over the last tenth wins, unless 16 units win by less than their extra running time costs. The trial counts towards step 3's 1.5 hours.
 
 **The new prediction for G4.** G2's own networks now reach 1.72 times with 10 stocks, and a general network will do worse. So 2.1 at 10 stocks needs a chooser that saves a great deal. I still expect G4 to stay closed.
+
+## Result of step 2b
+
+2026-12-30, entries 036 and 037. **Not kept.** The best chooser, two layers of 32, needs 1.5 times fewer corrected paths than rule 2a. But its own running time takes most of that back:
+
+| Notes 3 to 11 | 5 stocks | 10 stocks | Needed |
+| --- | ---: | ---: | ---: |
+| Fewer paths to correct | 1.47 times | 1.48 times | |
+| **Less work for the correction, its own time included** | **1.11** (0.97 to 1.27) | **1.17** (1.10 to 1.24) | 1.5 |
+| A faster report | 1.05 | 1.07 | |
+
+It adds no bias, so nothing is wrong with the idea itself. The rule without ML had already taken most of what can be known cheaply. Both sides keep rule 2a.

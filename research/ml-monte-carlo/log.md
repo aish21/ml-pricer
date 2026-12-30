@@ -701,3 +701,26 @@ entry. The plan is in [README.md](README.md).
 - **A caution:** these nine notes have now been used several times, and each has a network of its own. This is not the sealed exam.
 - **Decision:** both sides use the rule from now on. Step 2b must beat it.
 - **Resources:** 6 low-priority processes for 2 minutes, then 4 minutes of timing alone.
+
+## 036 · 2026-12-30 · G3 step 2b, three choosers of paths on the tuning notes
+
+- **Question:** which size of trained chooser needs the least work for the correction?
+- **Prediction:** one chance in three that a chooser passes step 2b (Amendment 2).
+- **Command:** `run_chooser.py train`, then `noise tune`, `time tune` and `verdict`. Files `036-*.json` and `036.json`. The noise file keeps averages over the 16 blocks.
+- **Commit:** `4bbc093` for the training, `784e475` for the verdict. Rules: Amendment 3.
+- **Set-up:** 2,000 random notes with 2 to 10 stocks, 4,096 paths of each. Scored on notes 0 to 2 with 10 stocks.
+- **Result:** on new random notes, picking by the chooser wastes 3.3 times (no hidden layer), 5.0 (two of 16) and 5.3 (two of 32) less noise than picking evenly. Against rule 2a the correction's work falls 0.91, 1.15 and 1.16 times.
+  A fitted formula is no better than the rule, so what little there is comes from the network.
+- **Decision:** two layers of 32 go to the test.
+- **Resources:** 6 low-priority processes for 13 minutes to make the examples, 34 seconds on the graphics card.
+
+## 037 · 2026-12-30 · G3 step 2b, the test on notes 3 to 11
+
+- **Question:** does the chooser cut the correction's work at least 1.5 times, its own time included, with 5 and with 10 stocks?
+- **Prediction:** probably not (one chance in three).
+- **Command:** `run_chooser.py noise test`, `time test` (alone) and `verdict`, with `--settings "two of 32"`. Files `037-*.json` and `037.json`. Commit `493109f`.
+- **Result:** **no. 1.11 times with 5 stocks (0.97 to 1.27) and 1.17 with 10 (1.10 to 1.24).** It needs 1.47 and 1.48 times fewer paths, but its own time takes most of that back. The report is 1.05 and 1.07 times faster.
+- **Checks:** no bias (largest 2.45 of a limit of 3.77, average 0.75). The largest block's noise is at most 2.4 times the median (limit 3).
+- **Reading:** the best possible choice leaves far less noise, but what decides it is not in the numbers that the slopes already give.
+- **Decision:** not kept. Both sides use rule 2a.
+- **Resources:** 6 low-priority processes for 2 minutes, then a few minutes of timing alone.

@@ -1,0 +1,21 @@
+{
+ "making_examples": 787.7958596000681,
+ "no layer": {
+  "notes": 2000,
+  "seconds": 9.309292100020684,
+  "less_noise_on_new_notes": 3.262778976221267,
+  "less_noise_on_training_notes": 3.0032755719399
+ },
+ "two of 16": {
+  "notes": 2000,
+  "seconds": 9.79014769999776,
+  "less_noise_on_new_notes": 5.030705804216714,
+  "less_noise_on_training_notes": 4.841902976028336
+ },
+ "two of 32": {
+  "notes": 2000,
+  "seconds": 14.138842199929059,
+  "less_noise_on_new_notes": 5.304104698989364,
+  "less_noise_on_training_notes": 5.17856582698159
+ }
+}
