@@ -24,6 +24,7 @@ import classical
 import greeks
 from general_hedge import Generator, hedge_steps
 from greeks import PARTS, Bump
+from worst_of import WIDE, sample_note
 
 MODEL = run_r1.HERE / "models" / "general.npz"
 NOTES, SIZES, JUDGED_SIZES = 12, (1, 3, 5, 10), (3, 5, 10)
@@ -35,8 +36,14 @@ METHODS = ("engine", "network")
 SMALLER = 4  # Check 4 divides the bump by this.
 SMOOTH_LIMIT, JUMP_LIMIT = 1.5, 2.5
 
+NEW, NEW_SEED = 100, 113
+
 
 def note_of(number: int, assets: int):
+    """The tuning notes, or from ``NEW`` on stage G3's new ones from the wide range."""
+    if number >= NEW:
+        rng = np.random.default_rng([NEW_SEED, number - NEW])
+        return sample_note(rng, within=WIDE)(assets)
     cells = dict(run_r1.notes(run_r1.TUNING_SEED, NOTES, (assets,)))
     return cells[number, assets]
 

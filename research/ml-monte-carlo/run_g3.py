@@ -257,6 +257,13 @@ def hedges_of(note, number: int, folder: Path | None, general: Path | None) -> d
     return hedges
 
 
+def distances(samples: np.ndarray) -> np.ndarray:
+    """Averages that should be zero, in standard errors. One that never moves is zero."""
+    error = samples.std(axis=1, ddof=1) / samples.shape[1] ** 0.5
+    mean = samples.mean(axis=1)
+    return np.divide(mean, error, out=np.zeros_like(mean), where=error > 0)
+
+
 def choice_cell(
     number,
     assets,
@@ -323,17 +330,15 @@ def choice_cell(
         gaps.append(counted - on_pairs)
         found.append(row)
 
-    def distance(parts: list[np.ndarray]) -> np.ndarray:
-        """The average, which should be zero, in standard errors."""
-        parts = np.concatenate(parts, axis=1)
-        return parts.mean(axis=1) * parts.shape[1] ** 0.5 / parts.std(axis=1, ddof=1)
-
     return {
         "note": number,
         "assets": assets,
         "blocks": found,
-        "picking_distance": distance(gaps),
-        "gain_distance": {name: distance(parts) for name, parts in earned.items()},
+        "picking_distance": distances(np.concatenate(gaps, axis=1)),
+        "gain_distance": {
+            name: distances(np.concatenate(parts, axis=1))
+            for name, parts in earned.items()
+        },
     }
 
 

@@ -332,3 +332,23 @@ Added 2026-12-30, before the run. No rule changes.
 - All other settings are step 3's. The network starts from new random weights, with seed (1050, 4), so it does not see step 3's notes again.
 - Notes 3 to 11 come from G1's narrower range, which the wide one covers. The network now has nine numbers of stocks and a wider range to learn, with under 6 times the time. So a lower share than step 3's 75% is likely. **The prediction stays 60%, and the mark stays 70%.**
 - How the 12 new notes are scored goes in a further amendment, before this network is scored on anything.
+
+## Amendment 6: how step 4 is scored
+
+Added 2026-12-30, while the full network trains and before it is scored on anything. No mark changes.
+
+**G3's own test** is the plan's: notes 3 to 11 with 5 and 10 stocks, G2's networks in the same run, `--keep 0.7`.
+
+**The 12 new notes** decide only whether G4 is worth opening.
+
+| | |
+| --- | --- |
+| Notes | 12 from the wide range, seed 113, each with 3, 5 and 10 stocks. In the code they are numbers 100 to 111 |
+| First, without the network | The corrected slopes average exactly what the smooth bump does. So the smooth bump is checked against a plain bump on the same paths, for every Greek, on 64 blocks. If it disagrees, the rival is wrong there, and nothing is timed until that is understood |
+| Then | Noise on 16 blocks (seed 1051), timing alone (seed 1052), rule 2a for both sides |
+| Mark | The geometric mean of the speed-up is at least 2.1 with 3, with 5 *and* with 10 stocks, and all checks pass |
+
+If an *average* in a check is beyond 1.96, G2's repeat rule holds: once more on eight times the paths, and that decides.
+
+**From a dry run on throwaway notes** (seed 1099, 5 cases): step 3's network, which knows only G1's range, makes the report 3 to 6 times *slower* on 3 of 5 notes from the wide range, still without bias. One network is only as good as the range it was trained on.
+Notes from the wide range can also take much longer for everyone, up to about 3 minutes for one report.

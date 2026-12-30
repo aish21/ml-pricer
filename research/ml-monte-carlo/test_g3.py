@@ -345,3 +345,56 @@ def test_a_stopped_general_training_ends_the_same(tmp_path):
     assert len(report["loss"]) == 20 and saved.exists()
     for name, value in whole.weights.items():
         np.testing.assert_allclose(value, again.weights[name], atol=1e-4)
+
+
+def test_the_new_notes_come_from_the_wide_range_and_share_a_contract():
+    from worst_of import WIDE, sample_note
+
+    three, ten = run_g2.note_of(100, 3), run_g2.note_of(100, 10)
+    drawn = sample_note(np.random.default_rng([113, 0]), within=WIDE)(3)
+    assert three.contract == ten.contract == drawn.contract
+    np.testing.assert_array_equal(three.vols, drawn.vols)
+    assert run_g2.note_of(101, 3).contract != three.contract
+
+
+def test_the_rival_is_checked_against_plain_bumping():
+    from run_general import rival_cell
+
+    cell = rival_cell(0, 2, blocks=2)
+    far = np.abs(cell["distance"])
+    assert far.shape == (6,) and 0 < far.max() < 4.5
+
+
+def test_a_gain_that_is_always_zero_is_no_distance_from_zero():
+    np.testing.assert_array_equal(run_g3.distances(np.zeros((2, 8))), 0)
+
+
+def test_the_last_exam_opens_only_if_every_number_of_stocks_is_fast_enough():
+    from run_general import judge_new
+
+    def cell(number, assets, rest):
+        added = {run_g3.RULE: [[0.0] for _ in run_g3.PICKED]}
+        main = {"slopes": [1.0], "general": [rest]}
+        both = {name: list(value) for name, value in main.items()}
+        block = {"main": main, "whole": both, "even": [0.0]}
+        block["added"] = added
+        return {
+            "note": number,
+            "assets": assets,
+            "blocks": [block] * 3,
+            "picking_distance": [0.1 * (-1) ** number],
+            "gain_distance": {"general": [0.1 * (-1) ** number]},
+        }
+
+    names = "slopes", "slopes, picking", "general", "general, picking", "correction"
+    taken = dict.fromkeys(names, 1.0) | {"generator": 0.0}
+    taken |= {f"fix {share}": 1e-9 * share for share in run_g3.FIX_SHARES}
+    for slowest, opens in ((0.40, True), (0.50, False)):
+        rests = {3: 0.40, 5: 0.40, 10: slowest}
+        cells = [
+            cell(n, k, r * (1 + 0.01 * n)) for k, r in rests.items() for n in (0, 1, 2)
+        ]
+        timing = [{"note": c["note"], "assets": c["assets"], **taken} for c in cells]
+        found = judge_new(cells, timing)
+        assert found["opens_g4"] is opens and found["sound"]
+        assert found["speed"]["general, 3 stocks"][0] == pytest.approx(2.5, rel=0.02)
