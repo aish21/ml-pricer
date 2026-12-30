@@ -398,3 +398,18 @@ def test_the_last_exam_opens_only_if_every_number_of_stocks_is_fast_enough():
         found = judge_new(cells, timing)
         assert found["opens_g4"] is opens and found["sound"]
         assert found["speed"]["general, 3 stocks"][0] == pytest.approx(2.5, rel=0.02)
+
+
+def test_a_repeat_averages_the_noise_of_more_paths_into_the_same_16_blocks():
+    from run_general import average
+
+    blocks = [{"whole": {"a": [1.0, 2.0]}, "even": [n]} for n in (0.0, 4.0)]
+    found = average(blocks)
+    np.testing.assert_array_equal(found["whole"]["a"], [1, 2])
+    np.testing.assert_array_equal(found["even"], [2])
+
+    once = run_g3.choice_cell(0, 2, 7)
+    twice = run_g3.choice_cell(0, 2, 7, times=2)
+    assert len(once["blocks"]) == 16 and len(twice["blocks"]) == 32
+    for key, value in once["blocks"][15]["whole"].items():
+        np.testing.assert_array_equal(value, twice["blocks"][15]["whole"][key])

@@ -272,12 +272,14 @@ def choice_cell(
     choosers=None,
     checked=RULE,
     general=None,
+    times: int = 1,
 ) -> dict:
     """Noise of a pair for every Greek, in units of its accuracy.
 
     ``even`` is today's correction, on paths of its own. ``whole`` is each method with
     every path corrected, and ``added`` what picking a share of them adds to it.
-    ``checked`` is the way of picking that is tested for bias.
+    ``checked`` is the way of picking that is tested for bias. A repeat uses ``times``
+    as many blocks.
     """
     note, seed = note_of(number, assets), [seed, number, assets]
     units = widths([bump.kind for bump in bumps_of(assets)])[:, None]
@@ -287,7 +289,7 @@ def choice_cell(
     methods.slopes.traders.append(runner := RunnerUp())
     rows, fitted, found, gaps = slice(0, 2 * assets), {}, [], []
     earned = {name: [] for name in hedges}
-    for block in range(BLOCKS + 1):
+    for block in range(times * BLOCKS + 1):
         normals = list(greeks.normals_of(note, BLOCK, [*seed, block]))
         slopes = methods.slopes.values(normals)[1] / units
         controls = classical.pair_means(methods.slopes.controls())

@@ -1,6 +1,6 @@
 # G3: one network for every note's risk report
 
-Written 2026-12-30, before any training. Status: **approved the same day. Steps 1 to 3 are done, step 4 is running.** Results are added below. Changes go in a dated amendment.
+Written 2026-12-30, before any training. Status: **approved the same day. Steps 1 to 3 are done, step 4 is being scored.** Results are added below. Changes go in a dated amendment.
 
 ## Question
 
@@ -352,3 +352,19 @@ If an *average* in a check is beyond 1.96, G2's repeat rule holds: once more on 
 
 **From a dry run on throwaway notes** (seed 1099, 5 cases): step 3's network, which knows only G1's range, makes the report 3 to 6 times *slower* on 3 of 5 notes from the wide range, still without bias. One network is only as good as the range it was trained on.
 Notes from the wide range can also take much longer for everyone, up to about 3 minutes for one report.
+
+## Amendment 7: step 4 is measured once more, on more paths
+
+Added 2026-12-31, **after** the first scoring of step 4 (entry 039) and before the repeat. This one was written knowing a result, so here is that result in full.
+
+- The marks were reached: 71.6% of G2's gain kept with 5 stocks (70% needed), and 1.40 times faster than the rival with 10.
+- **Check 5, tails, failed.** On note 10 with 10 stocks, the largest of 16 blocks has 3.14 times the median noise, and the limit is 3. All other checks pass.
+- It is not the general network's doing. In the same block G2's own network has 3.56 and the rival 2.72. With every path corrected all three are near 1.5. So it comes from picking few paths for the correction, which all sides do in the same way.
+- **A slip of mine.** The settings above promise 32 blocks for the correction, because its noise has a heavy tail. The script has used 16 in steps 2a, 2b, 3 and 4.
+
+The checks must pass before a result counts, and the repeat rule covers averages only. So G3 has not passed yet. The rule from here:
+
+1. **All 18 cases** are measured once more with new paths (seed 1053) and eight times as many. The same 16 blocks are kept, each now of 65,536 paths. The timings stay.
+2. **The repeat replaces the first run for everything:** the share kept, 10 stocks, and all checks with unchanged limits. If the share comes out under 70%, or a check fails, G3 has not passed.
+3. There is no second repeat.
+4. The 12 new notes, not scored yet, get the same rule: if a tail or an average is over its limit, one repeat on eight times the paths decides.

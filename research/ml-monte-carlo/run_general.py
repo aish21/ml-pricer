@@ -11,6 +11,8 @@ first. Then ``noise``, ``time`` and ``verdict`` as above, with ``--new`` and no 
 
     python research/ml-monte-carlo/run_general.py rival --workers 6 --out <file>
 
+``noise --repeat`` uses new paths, eight times as many (Amendment 7).
+
 ``train`` carries on from the ``.pt`` file beside the network. ``time`` should run alone.
 """
 
@@ -38,7 +40,7 @@ from run_g3 import (
     rule_time_cell,
 )
 
-TRAIN_SEED, SCORE_SEED = 1050, 1051
+TRAIN_SEED, SCORE_SEED, REPEAT_SEED, TIMES = 1050, 1051, 1053, 8
 METHODS = "slopes", NAME, "general"
 NEW_CASES = [(NEW + n, k) for k in (10, 5, 3) for n in range(12)]
 RIVAL_RULES, RIVAL_BLOCKS, LEAST_TO_OPEN = ("smooth", "plain"), 64, 2.1
@@ -58,6 +60,23 @@ def rival_cell(number: int, assets: int, blocks: int = RIVAL_BLOCKS) -> dict:
         "assets": assets,
         "distance": distances(np.concatenate(gaps, axis=1)),
     }
+
+
+def average(blocks: list):
+    """The average block, with every number averaged where it stands."""
+    if isinstance(blocks[0], dict):
+        return {key: average([block[key] for block in blocks]) for key in blocks[0]}
+    return np.mean(blocks, axis=0)
+
+
+def noise_cell(number: int, assets: int, repeat: bool, **given) -> dict:
+    """A repeat's blocks are averaged in eights, so that there are 16 again."""
+    if not repeat:
+        return choice_cell(number, assets, SCORE_SEED, **given)
+    cell = choice_cell(number, assets, REPEAT_SEED, times=TIMES, **given)
+    blocks = cell["blocks"]
+    starts = range(0, len(blocks), TIMES)
+    return cell | {"blocks": [average(blocks[at : at + TIMES]) for at in starts]}
 
 
 def compare(cells: list[dict], timing: list[dict], methods) -> dict:
@@ -123,6 +142,7 @@ def main() -> None:
     parser.add_argument("--models", type=Path)
     parser.add_argument("--assets", type=int, nargs="+", default=[5])
     parser.add_argument("--new", action="store_true")
+    parser.add_argument("--repeat", action="store_true")
     parser.add_argument("--wide", action="store_true")
     parser.add_argument("--steps", type=int)
     parser.add_argument("--rate", type=float, default=2e-3)
@@ -168,7 +188,7 @@ def main() -> None:
                 jobs = [pool.submit(rule_time_cell, *case, **given) for case in cases]
             else:
                 jobs = [
-                    pool.submit(choice_cell, *case, SCORE_SEED, **given)
+                    pool.submit(noise_cell, *case, args.repeat, **given)
                     for case in cases
                 ]
             result = [job.result() for job in jobs]

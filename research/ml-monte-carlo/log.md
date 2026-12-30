@@ -740,3 +740,17 @@ entry. The plan is in [README.md](README.md).
 - **A caution:** notes 3 to 11 have now been used several times. The general network was not trained on them, but G2's design and rule 2a were both judged on them before.
 - **Decision:** go on to step 4. The longer diagnosis run is not needed.
 - **Resources:** the graphics card and 6 low-priority processes for 61 minutes, after 24 minutes of trials. Scoring took 3 minutes. No container.
+
+## 039 · 2026-12-31 · G3 step 4, the full network, first scoring
+
+- **Question:** does one network for 2 to 10 stocks and the wide range of notes keep at least 70% of G2's gain above 1 with 5 stocks, and beat the rival on average with 10?
+- **Prediction:** it keeps 60%, so a miss.
+- **Command:** `run_general.py train --wide --assets 2 3 4 5 6 7 8 9 10 --trial 4 --steps 220000 --rate 7e-4`, then `noise`, `time` (alone) and `verdict --keep 0.7`, with 5 and 10 stocks. Files `039-*.json` and `039.json`. The noise file keeps averages over the 16 blocks.
+- **Commit:** `7461255` for the training, `4006ba6` for the scoring. Rules: Amendments 4 to 6.
+- **Set-up:** 880,000 random notes, 1.8 billion paths. Scored on notes 3 to 11, beside G2's own networks for them.
+- **Result:** the marks are reached. With 5 stocks it is 1.86 times faster than the rival (1.74 to 1.99), and G2's networks are 2.20 times (1.99 to 2.43). So it keeps **71.6%**. With 10 stocks it is 1.40 times faster (1.34 to 1.47), and G2's are 1.73 times (1.55 to 1.93).
+- **Checks: one fails.** On note 10 with 10 stocks the largest block's noise is 3.14 times the median (limit 3). In the same block G2's network has 3.56 and the rival 2.72, so it comes from picking paths, not from the general network.
+  The others pass: the gains average zero (largest 2.84 of a limit of 3.74, average -1.49), and picking adds no bias (largest 3.41 of 3.77, average -0.85).
+- **A slip found:** the plan promises 32 blocks for the correction and the script has used 16 since step 2a.
+- **Decision:** no verdict yet. Amendment 7 repeats all 18 cases once on eight times the paths, and that decides.
+- **Resources:** the graphics card and 6 low-priority processes for 5.2 hours, of 6 allowed. Scoring took 7 minutes. No container.
