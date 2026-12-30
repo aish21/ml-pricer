@@ -1,7 +1,7 @@
 """Checks on the split of the leftover variance. Run with pytest from the root."""
 
 import sys
-from dataclasses import dataclass, replace
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -12,49 +12,11 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1])]
 
 import classical  # noqa: E402
 import run_r3a  # noqa: E402
-from phoenix_grid import (
-    TABLE_STEP,
-    HedgeTable,
-    PhoenixGrid,
-    hedge_schedule,
-)  # noqa: E402
+from phoenix_grid import GridHedge, PhoenixGrid, hedge_schedule  # noqa: E402
 from test_r1 import CASES, basket_of, golden_contract_and_market  # noqa: E402
 from hedged_kernel import simulate_hedged  # noqa: E402
 from worst_of import RandomSource, sample_note, simulate  # noqa: E402
 from src.final.fast_engine import build_path_plan  # noqa: E402
-
-
-@dataclass(frozen=True)
-class GridHedge:
-    """The exact grid's hedge. Its table is in prices, the simulator in performance."""
-
-    note: object
-    table: HedgeTable
-    fitted: bool = True
-
-    @property
-    def steps(self):
-        return self.table.steps
-
-    def observe(self, x, worst, knocked_in, missed):
-        states, points = self.table.values.shape[1:]
-        log_price = x[0] + np.log(self.note.contract.reference_level)
-        cell = (
-            ((log_price - self.table.low) / TABLE_STEP)
-            .astype(np.int64)
-            .clip(0, points - 1)
-        )
-        missed = np.minimum(missed, states // 2 - 1)
-        return np.stack(
-            [cell + points * (missed + states // 2 * knocked_in), log_price]
-        )
-
-    def money(self, trade, state):
-        units = self.table.values[trade].ravel().take(state[0].astype(np.int64))
-        carry = self.note.rate - self.note.dividends[0]
-        return (units * np.exp(state[1] - carry * self.note.times[self.steps[trade]]))[
-            None
-        ]
 
 
 def grid_hedge(case, parts):

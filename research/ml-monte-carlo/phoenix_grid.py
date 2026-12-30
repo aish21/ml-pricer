@@ -28,6 +28,39 @@ class HedgeTable:
     values: np.ndarray  # (date, 2 * coupon states, log price)
 
 
+@dataclass(frozen=True)
+class GridHedge:
+    """The table as a hedge for the worst-of simulator, which works in performance."""
+
+    note: object
+    table: HedgeTable
+    fitted: bool = True
+
+    @property
+    def steps(self):
+        return self.table.steps
+
+    def observe(self, x, worst, knocked_in, missed):
+        states, points = self.table.values.shape[1:]
+        log_price = x[0] + np.log(self.note.contract.reference_level)
+        cell = (
+            ((log_price - self.table.low) / TABLE_STEP)
+            .astype(np.int64)
+            .clip(0, points - 1)
+        )
+        missed = np.minimum(missed, states // 2 - 1)
+        return np.stack(
+            [cell + points * (missed + states // 2 * knocked_in), log_price]
+        )
+
+    def money(self, trade, state):
+        units = self.table.values[trade].ravel().take(state[0].astype(np.int64))
+        carry = self.note.rate - self.note.dividends[0]
+        return (units * np.exp(state[1] - carry * self.note.times[self.steps[trade]]))[
+            None
+        ]
+
+
 class PhoenixGrid:
     """Gauss-Legendre panels in log price, broken at every barrier."""
 

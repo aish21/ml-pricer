@@ -123,17 +123,27 @@ def sample_note(
     return with_assets
 
 
-class PathSource(Protocol):
-    """Correlated Brownian increments, one grid step at a time."""
+class PathSource:
+    """Correlated Brownian increments, one grid step at a time, and the decisions
+    that the barriers make about each path."""
 
-    def increment(self, step: int, x: np.ndarray) -> np.ndarray: ...
+    note: WorstOfNote
+
+    def increment(self, step: int, x: np.ndarray) -> np.ndarray:
+        raise NotImplementedError
 
     def called_share(self, number: int, worst: np.ndarray) -> np.ndarray:
         """The share of each path called at an observation: 0 or 1 if simulated."""
-        ...
+        return worst >= self.note.log_autocall[number]
+
+    def coupon_due(self, number: int, worst: np.ndarray) -> np.ndarray:
+        return worst >= self.note.log_coupon
+
+    def knocks_in(self, step: int, worst: np.ndarray) -> np.ndarray:
+        return worst <= self.note.log_knock_in
 
 
-class RandomSource:
+class RandomSource(PathSource):
     """Independent draws for every step, as the engine does."""
 
     def __init__(self, note: WorstOfNote, n_paths: int, draw: Draw) -> None:
@@ -145,9 +155,6 @@ class RandomSource:
         if self.note.n_assets > 1:
             z = self.note.cholesky @ z
         return self.root_dt[step] * z
-
-    def called_share(self, number: int, worst: np.ndarray) -> np.ndarray:
-        return worst >= self.note.log_autocall[number]
 
 
 class BridgedSource(RandomSource):
@@ -385,7 +392,7 @@ def simulate(
     x = np.repeat(np.log(note.performance)[:, None], n_paths, axis=1)
     start = x[:, :1].copy()
     worst = x.min(axis=0)
-    knocked_in = contract.prior_knock_in_breached | (worst <= note.log_knock_in)
+    knocked_in = contract.prior_knock_in_breached | source.knocks_in(0, worst)
     weight = np.ones(n_paths)
     missed = np.full(n_paths, contract.unpaid_coupon_count, dtype=np.int64)
     payoffs = np.zeros(n_paths)
@@ -397,7 +404,7 @@ def simulate(
             move = source.increment(step - 1, x)
             x += drift * note.dt[step - 1] + vols * move
             worst = x[0].copy() if len(x) == 1 else x.min(axis=0)
-            knocked_in |= worst <= note.log_knock_in
+            knocked_in |= source.knocks_in(step, worst)
         number = number_at.get(step)
         if number is not None:
             discount = note.discounts[number]
@@ -405,7 +412,7 @@ def simulate(
             called = weight * source.called_share(number, worst)
             payoffs += called * discount * (1 + coupon)
             weight = weight - called
-            due = worst >= note.log_coupon
+            due = source.coupon_due(number, worst)
             payoffs += weight * due * discount * coupon
             if contract.memory_coupon:
                 missed = np.where(due, 0, missed + 1)

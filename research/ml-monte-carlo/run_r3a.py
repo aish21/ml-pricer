@@ -21,7 +21,7 @@ import classical
 import run_r2
 import run_r3
 from network_hedge import NetworkHedge
-from worst_of import Hedge, WorstOfNote, simulate
+from worst_of import Hedge, PathSource, WorstOfNote, simulate
 
 SEED, FORM_SEED = 505, 506
 METHODS = ("net-8-96-longer", "long-48-96-longer", run_r3.CHOSEN)
@@ -31,7 +31,7 @@ PILOT_PAIRS = 65_536
 PARTS = ("linear", "curved", "jumps", "other")
 
 
-class BranchingSource:
+class BranchingSource(PathSource):
     """Mirrored pairs in groups with one past up to ``split`` and separate futures.
 
     Copy ``c`` of group ``g`` is pair ``g + groups * c``. ``normals`` is each
@@ -56,9 +56,6 @@ class BranchingSource:
             self.normals += np.sqrt(self.note.dt[step] / span) * z
         move = np.sqrt(self.note.dt[step]) * (self.note.cholesky @ z)
         return np.concatenate([move, -move], axis=1)
-
-    def called_share(self, number: int, worst: np.ndarray) -> np.ndarray:
-        return worst >= self.note.log_autocall[number]
 
 
 def pair_leftover(note: WorstOfNote, hedge: Hedge, source, controls) -> np.ndarray:
