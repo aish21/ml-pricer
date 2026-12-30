@@ -1,7 +1,8 @@
 # Programme 2: ML for risk numbers, then for realistic markets
 
 Status: **approved 2026-12-30.** [G0](stages/g0-greek-noise.md) is done: **C5 is refuted and
-C6 holds.** G1 is next. Results are in [log.md](log.md), from entry 026. The [first programme](README.md) is finished.
+C6 holds.** [G1](stages/g1-best-without-ml.md) is done: the best method without ML makes a full risk report 13 times
+faster than separate pricings, and is the rival for G2, which is next. Results are in [log.md](log.md), from entry 026. The [first programme](README.md) is finished.
 
 ## In short
 
@@ -152,6 +153,9 @@ Each can fail. C5 is the first programme's, unchanged. The others are new.
 - **Also:** one simulation that returns all the Greeks, against one pair of pricings for each.
 - **Continue if:** every method agrees with a long independent run. The fastest one becomes the
   rival, and is fixed before G2.
+- **Result:** [done](stages/g1-best-without-ml.md). The rival turns every barrier into a probability, finds all slopes in one backward
+  pass, and corrects for the size of the bump. It is 13 times faster than separate pricings, and 20 times with 10 stocks. A regression hedge added
+  almost nothing with 10 stocks.
 
 ### G2. Does ML add anything?
 
@@ -268,6 +272,7 @@ Every one of these ends with a result that can be explained and used.
 ## Decisions made
 
 - 2026-12-30: the direction, risk numbers first and then realistic markets, and the start of G0.
+- 2026-12-30: the start of G1.
 
 ## Sources
 

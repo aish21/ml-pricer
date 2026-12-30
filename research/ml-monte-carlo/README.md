@@ -14,7 +14,8 @@ alternative with 3, 5 and 10 stocks, and passed all five of its rules (023, 025)
 classical hedge with unlimited fitting time the lead is 1.6× to 1.7×, so the result above stands.
 
 **What comes next** is [programme 2](programme-2.md): risk numbers, then realistic markets. Its first stage,
-[G0](stages/g0-greek-noise.md), is done.
+[G0](stages/g0-greek-noise.md), found where the noise is. The second, [G1](stages/g1-best-without-ml.md), built the fastest risk report
+without ML, 13 times faster than separate pricings. Whether a network can beat it is the next question.
 
 ## The question
 

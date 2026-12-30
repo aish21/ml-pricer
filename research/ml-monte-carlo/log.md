@@ -589,3 +589,21 @@ entry. The plan is in [README.md](README.md).
 - **Decision:** go on to G1, which must remove both the autocall and the knock-in jumps. G2 keeps its design,
   with a prediction added: today's network on top of jump removal will not beat jump removal alone.
 - **Resources:** 5 low-priority processes for the split, then 1 thread for 3 minutes, twice. No container, no training.
+
+## 028 · 2026-12-30 · G1, the fastest risk report without ML
+
+- **Question:** how fast can delta and vega for every stock, the correlation Greek and the rate Greek be made without ML?
+  The fastest method becomes the rival for G2.
+- **Prediction:** removing the jumps wins, and the stop rule does not fire. Nine predictions are scored in the stage page. Four were wrong.
+- **Command:** `run_g1.py variance`, `reference`, `scale`, `time`, `verdict`. Then, for Amendment 3, `again`, `capped`, and `verdict` with each. Files `028-*.json`, `028.json`.
+- **Commit:** `1593010` for the main run, `9c5c3a1` for Amendment 3. Plan: [stages/g1-best-without-ml.md](stages/g1-best-without-ml.md).
+- **Set-up:** 12 notes (seed 101) on 1, 3, 5 and 10 stocks, 65,536 pairs, a separate reference of 2,097,152 paths for each case. One thread
+  and a fresh process for each timing.
+- **Result:** all five checks pass. The rival is `slopes`: barriers turned into probabilities, every slope found by one backward pass, and a small
+  correction so that the answer is still the bumped Greek. With the cap it is **13.1 times faster than separate pricings** (9.3 to 18.5), and 20
+  times with 10 stocks. A 10-stock report still takes 58 times as long as one price from today's network.
+- **Not expected:** 10 paths in 98,304 made 39% to 73% of the correction's noise. Capping extreme slopes, with the correction making up for it, is still
+  exact and is 1.30 times faster with 10 stocks. This was found after the main verdict, so it was tested on new paths and both verdicts are kept.
+- **Also:** a simple regression hedge on top gained almost nothing with 10 stocks (8 settings, tuning notes). Sobol points help with 3 stocks and not with 10.
+- **Decision:** the rival is fixed. G2 may start once its own plan is approved.
+- **Resources:** 5 low-priority processes for 35 minutes in all, 1 thread for 10 minutes. No container, no training.

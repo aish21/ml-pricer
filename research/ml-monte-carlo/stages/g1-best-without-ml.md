@@ -233,3 +233,93 @@ methods, the reference and the timings are those of the main run. A cap takes we
 **Rule.** The capped versions replace the others if they pass check 3 and are not slower. The rule for the rival is then applied again.
 
 **Prediction.** With 10 stocks the cap makes the report 1.2 to 1.5 times faster. Sobol still does not win by 20%.
+
+## Results
+
+Run 2026-12-30. Entry 028 in the [log](../log.md). Files `028-*.json`, first verdict in `028.json`, final one in `028-verdict-capped.json`.
+
+**The rival is `slopes`, with the cap of Amendment 3.** Over 36 cases it makes a full risk report 13 times faster than separate
+pricings (95% interval 9.3 to 18.5), and 20 times faster with 10 stocks (14 to 29). **The stop rule does not fire:** a report on 10
+stocks takes 58 times as long as one price from today's network (40 to 83). G2 goes ahead.
+
+```mermaid
+flowchart LR
+  A["Many paths<br/>unbumped market only"] --> B["Barriers as chances<br/>no jumps left"] --> C["Chain rule backwards<br/>every slope at once"] --> D["Cap extreme<br/>slopes"] --> F(("Full<br/>report"))
+  E["1 path for every 10<br/>all bumped markets"] --> G["Bump minus<br/>capped slope"] --> F
+```
+
+### Checks
+
+| Check | Result | |
+| --- | --- | --- |
+| 1. Exact grid, 1 stock | Every method within 4 standard errors on all stored contracts | pass |
+| 2. `plain` equals separate pricings | To 1e-12, path by path | pass |
+| 3. No bias, 588 numbers for each method | Largest gap 3.73 (limit 4.30). Average gaps −0.11 to 1.63 (limit 2.58). With the cap: 2.87 and −0.26 | pass |
+| 4. No jumps left in `smooth`, 36 cases | A bump 4 times smaller raises variance at most 1.18 times (delta) and 1.33 times (vega) | pass |
+| 5. Slopes match a tiny bump | On single paths, on 9 notes | pass |
+
+### Time to a full report
+
+Seconds on one thread, geometric mean over 12 notes. "Capped" is measured on the new paths of Amendment 3.
+
+| Method | 3 stocks | 5 stocks | 10 stocks | All | Rival is faster by |
+| --- | ---: | ---: | ---: | ---: | --- |
+| `pairs` | 109 | 220 | 680 | 254 | 13.1 (9.3 to 18.5) |
+| `plain` | 47 | 72 | 122 | 74 | 3.8 (2.8 to 5.3) |
+| `survive` | 63 | 106 | 168 | 104 | 5.4 (4.3 to 6.7) |
+| `smooth` | 19.8 | 34.9 | 62.8 | 35.1 | 1.81 (1.68 to 1.96) |
+| `slopes`, main run | 13.1 | 21.6 | 46.6 | 23.6 | |
+| `slopes-sobol`, main run | 11.7 | 23.9 | 54.0 | 24.7 | |
+| **`slopes`, capped** | **11.5** | **18.8** | **33.5** | **19.4** | |
+| `slopes-sobol`, capped | 10.3 | 20.4 | 41.1 | 20.5 | 1.06 (1.00 to 1.12) |
+
+The seconds depend on the accuracy that was chosen (±0.00002 for one bump). The ratios do not. The same note can be 10 times harder than another:
+the rival's 10-stock reports take 7 to 71 seconds.
+
+### Where the gain comes from
+
+How many times less noise than `plain`, on average over notes, and the time of one block compared with `plain`:
+
+| | Delta: 3, 5, 10 stocks | Vega: 3, 5, 10 stocks | Time: 3, 5, 10 stocks |
+| --- | --- | --- | --- |
+| `survive` | 2.5, 1.9, 1.7 | 1.2, 1.0, 0.9 | 2.0, 1.9, 1.8 |
+| `smooth` | 10.9, 9.6, 7.5 | 6.2, 4.4, 2.9 | 3.7, 3.5, 3.1 |
+| `slopes`, no cap, slopes part only | 10.2, 8.8, 6.8 | 5.6, 3.9, 2.5 | 1.2, 0.9, 0.7 |
+
+- **Vega decides the report** in 32 of 36 cases. It is also where removing jumps helps least, and less with more stocks.
+- **Removing only the autocall jump is not worth it.** `survive` is slower than `plain` overall. The knock-in has to go too, as G0 said.
+- **`slopes` gets all 2n + 2 numbers from one unbumped market.** With the paths for the correction added, it takes 1.6, 1.3 and 1.1 times as long as
+  `plain`, where `smooth` takes 3 to 4 times.
+- **The cap** makes the 10-stock report 1.30 times faster (1.20 to 1.41), and all sizes 1.22 times (1.16 to 1.28).
+- **Sobol points** win with 3 stocks (1.11 times) and lose with 10 (0.81 times), where they take 1.7 times as long and
+  remove little. Overall they are within 20%, so the simpler method is chosen.
+
+### Predictions
+
+| Prediction | What happened | |
+| --- | --- | --- |
+| `plain` at least 8 times faster than `pairs` with 10 stocks | 5.6 times | wrong |
+| `smooth` cuts delta 5 to 15 times, vega 4 to 10 times | Delta 7.5 to 10.9. Vega 6.2 and 4.4, but 2.9 with 10 stocks | right, except vega with 10 |
+| `survive` cuts delta less than 2.5 times | 2.5, 1.9, 1.7 | about right |
+| `smooth` takes under twice as long as `plain` | 3.1 to 3.7 times | wrong |
+| The hedge adds 1.2 to 2 times | About 1.07 after its cost, on 5 tuning cases | wrong |
+| Sobol helps more with few dates | Yes with 3 and 5 stocks, no difference with 10 | partly right |
+| The stop rule does not fire | It does not | right |
+| `slopes` 2 to 4 times faster than `smooth` with 10 stocks | 1.35 in the main run, 1.87 with the cap | wrong |
+| The cap adds 1.2 to 1.5 times with 10 stocks, and Sobol does not win by 20% | 1.30, and it does not | right |
+
+The wrong ones have one cause: I guessed times from counts of operations instead of measuring them.
+
+### Limits
+
+- The rival was chosen and measured on the same 12 notes. The cap was added after the first result, though it was tested on new paths. G2 measures the
+  rival again beside the network.
+- All of this is for one market model with constant volatilities and one common correlation.
+- Fitting the coefficients and setting the caps takes one extra block, and is not counted.
+
+### What this means for G2
+
+1. The bar is 1.5 times faster than this rival with 5 or 10 stocks. With 10 stocks that is a report in about 22 seconds, not 33.5.
+2. The target is **vega with many stocks.** A simple hedge removed about 1.2 times there at best, so most of the noise is still available.
+3. Backward slopes give every path's Greeks at little cost. They can also be the *training labels* for a network, which the plan for G2 did not have.
+4. Any network must run on a pass that takes 0.2 seconds for 8,192 paths and 10 stocks. Today's network makes a price take about as long as that whole pass.
