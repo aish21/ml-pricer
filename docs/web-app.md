@@ -1,7 +1,7 @@
 # Web app
 
-A single-page React and TypeScript app in `web/`. It opens already priced on a
-saved SPY market, then calls the FastAPI `/api/v2` API directly from the
+A single-page React and TypeScript app in `web/`. Both pricing pages open already
+priced on a saved market, then call the FastAPI `/api/v2` API directly from the
 browser. Design: [web frontend spec](design/2026-12-22-web-frontend.md).
 
 ## Layout
@@ -12,8 +12,8 @@ web/
   src/domain/      pure logic: note inputs and validation, contract building,
                    underliers, Greek standard moves, number formatting
   src/components/  one folder per component (tsx, module.css, test)
-  src/pages/       PricerPage and HowItWorksPage
-  src/fixtures/    the saved SPY market the app opens on
+  src/pages/       PricerPage, WorstOfPage and HowItWorksPage
+  src/fixtures/    the saved SPY market, and 16 stocks with their correlations
   e2e/             Playwright specs, including accessibility and 390 px checks
   nginx/           default.conf.template for the production container
   openapi.json     API schema exported from the backend, checked in
@@ -32,6 +32,14 @@ the request body exactly as sent. How the service meets the target is in
 Statistics and the detail tabs come from separate reference-engine runs on the
 same market and contract, keyed to the run on screen: diagnostics use
 `min(paths used, 5,000)` paths and the Risk tab `min(paths used, 10,000)`.
+
+## The several-stocks page
+
+`/worst-of` sends `POST /api/v2/worst-of/price` with a 2-second deadline and `use_ml`. Only the way
+the switch shows is run. The other keeps its answer if it already ran for exactly the
+same terms, so the page compares two runs of one note and claims no speed-up before both exist.
+"Use live market data" calls `POST /api/v2/worst-of/market` for volatilities, dividends, the rate and
+the average past-year correlation.
 
 ## Run locally
 

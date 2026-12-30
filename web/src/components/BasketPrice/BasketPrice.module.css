@@ -1,0 +1,120 @@
+.switch {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+
+.switch input {
+  position: relative;
+  width: 2.25rem;
+  height: 1.25rem;
+  margin: 0;
+  border: 1px solid var(--color-text-muted);
+  border-radius: 1rem;
+  background: var(--color-surface);
+  appearance: none;
+  cursor: pointer;
+  transition: background 120ms ease-out;
+}
+
+.switch input::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: calc(1.25rem - 6px);
+  height: calc(1.25rem - 6px);
+  border-radius: 50%;
+  background: var(--color-text-muted);
+  transition: transform 120ms ease-out;
+}
+
+.switch input:checked {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+}
+
+.switch input:checked::before {
+  transform: translateX(1rem);
+  background: var(--color-surface);
+}
+
+@media (forced-colors: active) {
+  .switch input {
+    appearance: auto;
+  }
+}
+
+.saving {
+  max-width: 60ch;
+  margin: var(--space-5) 0 0;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+  font-size: 0.9375rem;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  margin-top: var(--space-3);
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.table th,
+.table td {
+  padding: var(--space-2) 0 var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  font-weight: 400;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.table th:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+.table thead th {
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+}
+
+.table tbody th {
+  font-weight: 600;
+}
+
+.verdict {
+  max-width: 65ch;
+  margin: var(--space-4) 0 0;
+  font-size: 0.9375rem;
+}
+
+.why {
+  max-width: 65ch;
+  margin: var(--space-4) 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+/* All five columns fit a phone, so the times are never cut off. */
+@media (max-width: 480px) {
+  .table {
+    font-size: 0.8125rem;
+  }
+
+  .table th,
+  .table td {
+    padding-left: var(--space-1);
+  }
+
+  .table thead th {
+    font-size: 0.75rem;
+  }
+}

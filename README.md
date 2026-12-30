@@ -1,17 +1,18 @@
 # ML Pricer
 
-Monte Carlo pricing for path-dependent structured notes, and a study of whether
-machine learning can match it.
+Monte Carlo pricing for path-dependent structured notes, and a study of where
+machine learning helps.
 
 [![CI](https://github.com/aish21/ml-pricer/actions/workflows/ci.yml/badge.svg)](https://github.com/aish21/ml-pricer/actions/workflows/ci.yml)
 [![Production smoke](https://github.com/aish21/ml-pricer/actions/workflows/production-smoke.yml/badge.svg)](https://github.com/aish21/ml-pricer/actions/workflows/production-smoke.yml)
 
 ML Pricer prices Phoenix autocallables with a deterministic Monte Carlo engine, served through a FastAPI backend and a
 React web app. Alongside the engine runs a research programme that asks
-one question:
+two questions:
 
-**Can a machine-learning model price these notes as accurately as Monte Carlo,
-and is it worth using?**
+- **Can a machine-learning model replace Monte Carlo for these notes?** Not usefully.
+- **Can it make Monte Carlo faster without biasing the price?** Yes, about 3× on notes
+  on several stocks, and [the app uses it](https://aish-ml-pricer-frontend.up.railway.app/worst-of).
 
 - [Open the web app](https://aish-ml-pricer-frontend.up.railway.app)
 - [Check the API](https://aish-ml-pricer-backend.up.railway.app/health/ready)
@@ -23,6 +24,12 @@ of executable market quotes.
 
 ## At a glance
 
+- **ML that speeds up the simulation and cannot bias it.** On notes on the worst of 3 to 10
+  stocks, one small network hedges along every simulated path. In a sealed audit
+  on 30 unseen notes it reached the same error about 3× faster than the fastest
+  alternative, and about 5× faster than the plain engine. The page has a switch
+  that turns ML off, so the claim can be checked on any basket.
+  ([Write-up](docs/ml-inside-monte-carlo.md))
 - **Prices to a stated accuracy.** A request says how accurate the price must
   be and how long it may take. A streaming Monte Carlo engine adds paths until
   the target is met, then reports the accuracy it achieved. In production the
@@ -38,16 +45,16 @@ of executable market quotes.
   ([Write-up](docs/serving-under-load.md))
 - **Error bars that are tested.** A 10,000,000-path reference price fell inside
   the reported 95% interval in 388 of 400 runs.
-- **A straight answer to the research question.** A LightGBM surrogate passes
+- **A straight answer on replacing Monte Carlo.** A LightGBM surrogate passes
   a sealed audit at 0.6% average error, but that accuracy is worth only
-  500–1,000 Monte Carlo paths. So Monte Carlo serves every price
+  500–1,000 Monte Carlo paths. So every price is still simulated
   ([why](#engineering-decisions)).
 - **Shipped like a product.** A FastAPI backend and a React + TypeScript app
-  deployed on Railway. CI runs 257 Python tests, the web app's unit tests,
+  deployed on Railway. CI runs 300 Python tests, the web app's unit tests,
   Playwright end-to-end tests and clean container builds before every merge.
   A production smoke check runs every six hours.
 
-## The answer
+## Can ML replace Monte Carlo?
 
 **Partly.** A gradient-boosted tree model (LightGBM) trained on Monte Carlo
 prices passes its accuracy gates on a sealed audit, with an average error of
@@ -167,9 +174,10 @@ The calls that shaped the code, each backed by a measurement:
   `target_met` is true only for a target stop.
 - **Gate speed as a ratio, not a time.** CI times both engines on the same
   runner. A slow or busy runner slows both alike, so the gate does not flake.
-- **One product, one API.** Unused products and endpoints were removed. The
-  research code lives at the `research-v1` tag, so `master` holds only what is
-  deployed.
+- **Two notes, and only what is deployed.** `master` holds the one-stock Phoenix
+  and its worst-of version. Unused products and endpoints were removed. The
+  research code lives at the `research-v1` tag and on the `research/ml-monte-carlo`
+  branch.
 - **React instead of Streamlit.** Streamlit's layout limits showed in the app:
   truncated metric cards and overlapping chart labels. A small React app served
   by nginx fixed those and is tested end to end.
@@ -177,12 +185,15 @@ The calls that shaped the code, each backed by a measurement:
 
 ## The contract
 
-The app prices one contract, [`phoenix-single-v3`](docs/phoenix-contract.md):
+The one-stock page prices [`phoenix-single-v3`](docs/phoenix-contract.md):
 a single-underlier Phoenix autocallable with conditional coupons, optional
 coupon memory, step-down autocall barriers and knock-in redemption. It carries
 the note's state at valuation, so the same contract prices a new issue (struck
 at today's spot) and a seasoned note (with its own reference level, remaining
 dates, knock-in history and missed coupons).
+
+The several-stocks page applies the same rules to the worst of 2 to 10 stocks, for new
+one-year notes only.
 
 Every price comes from deterministic Monte Carlo with a reported standard
 error and 95% confidence interval. A request states either a path count or a
@@ -221,14 +232,17 @@ flowchart TD
     Client["API client"] --> API
     API["FastAPI: validation, rate and concurrency limits"] --> Req["Phoenix contract + frozen market"]
     Req -->|accuracy target + deadline| Fast["Fast engine: streams paths in batches, stops at the target or the deadline"]
+    API --> Basket["Worst-of note + basket"]
+    Basket --> Worst["Worst-of engine: same stopping rule, with the ML hedge on or off"]
     Req -->|path count| Ref["Reference engine: full path matrix"]
     Ref --> Risk["Diagnostics, scenarios, Greeks"]
     Ref -.->|off by default| Shadow["ML shadow estimate"]
     Shadow -.-> Audit["Audit + telemetry"]
 ```
 
-The ML estimate is observational. It runs only beside reference-engine prices
-and does not change the served price.
+The shadow estimate is observational. It runs only beside reference-engine prices
+and does not change the served price. The ML hedge does take part in worst-of prices: it
+changes how many paths they need, not what they converge to.
 
 ## Run locally with Docker
 
@@ -274,6 +288,7 @@ python -m black --check app src unittests benchmarks
 python -m ruff check app src unittests benchmarks
 python -m pytest -q
 python benchmarks/fast_engine.py --check 1.8
+python benchmarks/worst_of.py --check 2
 ```
 
 Start the services without Docker:

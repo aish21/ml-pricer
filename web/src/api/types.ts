@@ -16,3 +16,7 @@ export type DiagnosticsRequest = Schemas["PhoenixDiagnosticsRequest"];
 export type RiskRequest = Schemas["PhoenixRiskRequest"];
 export type ResearchMarketRequest = Schemas["ResearchTermStructureBuildRequest"];
 export type UnderlierType = ResearchMarketRequest["market"]["underlier_type"];
+
+export type WorstOfRequest = Schemas["WorstOfPricingRequest"];
+export type WorstOfResult = Schemas["WorstOfResult"];
+export type BasketMarket = Schemas["BasketMarket"];

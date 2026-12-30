@@ -102,6 +102,133 @@
         "title": "BaseValuation",
         "type": "object"
       },
+      "BasketMarket": {
+        "additionalProperties": true,
+        "properties": {
+          "as_of": {
+            "title": "As Of",
+            "type": "string"
+          },
+          "correlation": {
+            "title": "Correlation",
+            "type": "number"
+          },
+          "risk_free_rate": {
+            "title": "Risk Free Rate",
+            "type": "number"
+          },
+          "stocks": {
+            "items": {
+              "$ref": "#/components/schemas/BasketStock"
+            },
+            "title": "Stocks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "stocks",
+          "correlation",
+          "risk_free_rate",
+          "as_of"
+        ],
+        "title": "BasketMarket",
+        "type": "object"
+      },
+      "BasketMarketEnvelope": {
+        "additionalProperties": true,
+        "properties": {
+          "market": {
+            "$ref": "#/components/schemas/BasketMarket"
+          },
+          "status": {
+            "const": "success",
+            "title": "Status"
+          }
+        },
+        "required": [
+          "status",
+          "market"
+        ],
+        "title": "BasketMarketEnvelope",
+        "type": "object"
+      },
+      "BasketMarketRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "symbols": {
+            "items": {
+              "maxLength": 16,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9.\\-]+$",
+              "type": "string"
+            },
+            "maxItems": 10,
+            "minItems": 2,
+            "title": "Symbols",
+            "type": "array"
+          }
+        },
+        "required": [
+          "symbols"
+        ],
+        "title": "BasketMarketRequest",
+        "type": "object"
+      },
+      "BasketStock": {
+        "additionalProperties": true,
+        "properties": {
+          "dividend_yield": {
+            "title": "Dividend Yield",
+            "type": "number"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          },
+          "volatility": {
+            "title": "Volatility",
+            "type": "number"
+          }
+        },
+        "required": [
+          "symbol",
+          "volatility",
+          "dividend_yield"
+        ],
+        "title": "BasketStock",
+        "type": "object"
+      },
+      "BasketStockRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "dividend_yield": {
+            "maximum": 0.05,
+            "minimum": 0.0,
+            "title": "Dividend Yield",
+            "type": "number"
+          },
+          "symbol": {
+            "maxLength": 16,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9.\\-]+$",
+            "title": "Symbol",
+            "type": "string"
+          },
+          "volatility": {
+            "maximum": 0.8,
+            "minimum": 0.1,
+            "title": "Volatility",
+            "type": "number"
+          }
+        },
+        "required": [
+          "symbol",
+          "volatility",
+          "dividend_yield"
+        ],
+        "title": "BasketStockRequest",
+        "type": "object"
+      },
       "CashflowComponent": {
         "additionalProperties": true,
         "properties": {
@@ -738,6 +865,44 @@
           "max_time_years"
         ],
         "title": "MarketEcho",
+        "type": "object"
+      },
+      "MlUse": {
+        "additionalProperties": true,
+        "properties": {
+          "plain_paths": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plain Paths"
+          },
+          "unavailable_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unavailable Reason"
+          },
+          "used": {
+            "title": "Used",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "used",
+          "plain_paths",
+          "unavailable_reason"
+        ],
+        "title": "MlUse",
         "type": "object"
       },
       "PhoenixContractRequest": {
@@ -1400,6 +1565,197 @@
         ],
         "title": "ValidationError",
         "type": "object"
+      },
+      "WorstOfEnvelope": {
+        "additionalProperties": true,
+        "properties": {
+          "result": {
+            "$ref": "#/components/schemas/WorstOfResult"
+          },
+          "status": {
+            "const": "success",
+            "title": "Status"
+          }
+        },
+        "required": [
+          "status",
+          "result"
+        ],
+        "title": "WorstOfEnvelope",
+        "type": "object"
+      },
+      "WorstOfNoteRequest": {
+        "additionalProperties": false,
+        "description": "A new one-year note. Levels are fractions of each stock's starting price.",
+        "properties": {
+          "autocall_barrier_frac": {
+            "maximum": 1.1,
+            "minimum": 0.9,
+            "title": "Autocall Barrier Frac",
+            "type": "number"
+          },
+          "coupon_barrier_frac": {
+            "maximum": 1.0,
+            "minimum": 0.5,
+            "title": "Coupon Barrier Frac",
+            "type": "number"
+          },
+          "coupon_rate": {
+            "maximum": 0.05,
+            "minimum": 0.005,
+            "title": "Coupon Rate",
+            "type": "number"
+          },
+          "knock_in_frac": {
+            "maximum": 0.8,
+            "minimum": 0.4,
+            "title": "Knock In Frac",
+            "type": "number"
+          },
+          "memory_coupon": {
+            "default": true,
+            "title": "Memory Coupon",
+            "type": "boolean"
+          },
+          "observations": {
+            "enum": [
+              2,
+              4,
+              6,
+              12
+            ],
+            "title": "Observations",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "observations",
+          "autocall_barrier_frac",
+          "coupon_barrier_frac",
+          "coupon_rate",
+          "knock_in_frac"
+        ],
+        "title": "WorstOfNoteRequest",
+        "type": "object"
+      },
+      "WorstOfPricingRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "accuracy": {
+            "$ref": "#/components/schemas/AccuracyRequest"
+          },
+          "correlation": {
+            "maximum": 0.9,
+            "minimum": 0.0,
+            "title": "Correlation",
+            "type": "number"
+          },
+          "note": {
+            "$ref": "#/components/schemas/WorstOfNoteRequest"
+          },
+          "risk_free_rate": {
+            "maximum": 0.06,
+            "minimum": 0.0,
+            "title": "Risk Free Rate",
+            "type": "number"
+          },
+          "seed": {
+            "default": 42,
+            "maximum": 4294967295.0,
+            "minimum": 0.0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "stocks": {
+            "items": {
+              "$ref": "#/components/schemas/BasketStockRequest"
+            },
+            "maxItems": 10,
+            "minItems": 2,
+            "title": "Stocks",
+            "type": "array"
+          },
+          "use_ml": {
+            "default": true,
+            "title": "Use Ml",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "note",
+          "stocks",
+          "correlation",
+          "risk_free_rate",
+          "accuracy"
+        ],
+        "title": "WorstOfPricingRequest",
+        "type": "object"
+      },
+      "WorstOfResult": {
+        "additionalProperties": true,
+        "properties": {
+          "accuracy": {
+            "$ref": "#/components/schemas/AccuracyResult"
+          },
+          "confidence_interval": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Confidence Interval",
+            "type": "array"
+          },
+          "latency_ms": {
+            "title": "Latency Ms",
+            "type": "integer"
+          },
+          "ml": {
+            "$ref": "#/components/schemas/MlUse"
+          },
+          "n_paths": {
+            "title": "N Paths",
+            "type": "integer"
+          },
+          "price": {
+            "title": "Price",
+            "type": "number"
+          },
+          "pricing_method": {
+            "enum": [
+              "monte_carlo_ml_hedge",
+              "monte_carlo_adaptive"
+            ],
+            "title": "Pricing Method",
+            "type": "string"
+          },
+          "seed": {
+            "title": "Seed",
+            "type": "integer"
+          },
+          "standard_error": {
+            "title": "Standard Error",
+            "type": "number"
+          }
+        },
+        "required": [
+          "pricing_method",
+          "price",
+          "standard_error",
+          "confidence_interval",
+          "n_paths",
+          "seed",
+          "latency_ms",
+          "ml",
+          "accuracy"
+        ],
+        "title": "WorstOfResult",
+        "type": "object"
       }
     }
   },
@@ -1773,6 +2129,88 @@
         "summary": "Shadow Status",
         "tags": [
           "api-v2"
+        ]
+      }
+    },
+    "/api/v2/worst-of/market": {
+      "post": {
+        "operationId": "market_api_v2_worst_of_market_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BasketMarketRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BasketMarketEnvelope"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Market",
+        "tags": [
+          "worst-of"
+        ]
+      }
+    },
+    "/api/v2/worst-of/price": {
+      "post": {
+        "operationId": "price_api_v2_worst_of_price_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorstOfPricingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorstOfEnvelope"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Price",
+        "tags": [
+          "worst-of"
         ]
       }
     }

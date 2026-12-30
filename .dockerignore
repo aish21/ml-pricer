@@ -37,6 +37,7 @@ src/visualization/
 **/*.h5
 **/*.keras
 **/*.npz
+!src/final/worst_of/hedge_network.npz
 **/tuner_dir/
 **/catboost_info/
 

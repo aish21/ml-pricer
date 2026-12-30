@@ -92,6 +92,7 @@ Thumbs.db
 
 # Ignore large binary files
 *.npz
+!src/final/worst_of/hedge_network.npz
 *.keras
 
 # Web app

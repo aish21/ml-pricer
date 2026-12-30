@@ -52,6 +52,19 @@ test("has no serious accessibility violations on How it works", async ({ page })
   expect(await seriousViolations(page)).toEqual([]);
 });
 
+test("the several-stocks page opens priced with ML, and the switch prices without it", async ({
+  page,
+  api,
+}) => {
+  await page.goto("/worst-of");
+  await priced(page);
+  expect(await seriousViolations(page)).toEqual([]);
+
+  await page.getByRole("switch", { name: "ML assistance" }).click();
+  await expect(page.getByText(/The prices differ by/)).toBeVisible();
+  expect(api.calls).toEqual(["worst-of/price", "worst-of/price"]);
+});
+
 test.describe("at phone width", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
@@ -76,6 +89,22 @@ test.describe("at phone width", () => {
     expect(price && tabs && form).toBeTruthy();
     expect(price!.y + price!.height).toBeLessThanOrEqual(tabs!.y);
     expect(price!.y + price!.height).toBeLessThanOrEqual(form!.y);
+  });
+
+  test("the several-stocks page has no horizontal scroll with 10 stocks", async ({ page }) => {
+    await page.goto("/worst-of");
+    await page.getByLabel("Basket", { exact: true }).selectOption("10 large companies");
+    await priced(page);
+    expect(await hasNoHorizontalScroll(page)).toBe(true);
+
+    // The comparison may scroll inside its card, but no column should need it to.
+    await page.getByRole("switch", { name: "ML assistance" }).click();
+    await expect(page.getByText(/The prices differ by/)).toBeVisible();
+    const cut = await page.getByRole("table").first().evaluate((table) => {
+      const box = table.parentElement!;
+      return box.scrollWidth - box.clientWidth;
+    });
+    expect(cut).toBeLessThanOrEqual(0);
   });
 
   test("How it works has no horizontal scroll", async ({ page }) => {

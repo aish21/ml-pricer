@@ -174,6 +174,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/worst-of/market": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Market */
+        post: operations["market_api_v2_worst_of_market_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/worst-of/price": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Price */
+        post: operations["price_api_v2_worst_of_price_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -222,6 +256,55 @@ export interface components {
             price: number;
         } & {
             [key: string]: unknown;
+        };
+        /** BasketMarket */
+        BasketMarket: {
+            /** As Of */
+            as_of: string;
+            /** Correlation */
+            correlation: number;
+            /** Risk Free Rate */
+            risk_free_rate: number;
+            /** Stocks */
+            stocks: components["schemas"]["BasketStock"][];
+        } & {
+            [key: string]: unknown;
+        };
+        /** BasketMarketEnvelope */
+        BasketMarketEnvelope: {
+            market: components["schemas"]["BasketMarket"];
+            /**
+             * Status
+             * @constant
+             */
+            status: "success";
+        } & {
+            [key: string]: unknown;
+        };
+        /** BasketMarketRequest */
+        BasketMarketRequest: {
+            /** Symbols */
+            symbols: string[];
+        };
+        /** BasketStock */
+        BasketStock: {
+            /** Dividend Yield */
+            dividend_yield: number;
+            /** Symbol */
+            symbol: string;
+            /** Volatility */
+            volatility: number;
+        } & {
+            [key: string]: unknown;
+        };
+        /** BasketStockRequest */
+        BasketStockRequest: {
+            /** Dividend Yield */
+            dividend_yield: number;
+            /** Symbol */
+            symbol: string;
+            /** Volatility */
+            volatility: number;
         };
         /** CashflowComponent */
         CashflowComponent: {
@@ -453,6 +536,17 @@ export interface components {
             underlier_type: "equity" | "etf" | "index";
             /** Valuation Time */
             valuation_time: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** MlUse */
+        MlUse: {
+            /** Plain Paths */
+            plain_paths: number | null;
+            /** Unavailable Reason */
+            unavailable_reason: string | null;
+            /** Used */
+            used: boolean;
         } & {
             [key: string]: unknown;
         };
@@ -734,6 +828,89 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /** WorstOfEnvelope */
+        WorstOfEnvelope: {
+            result: components["schemas"]["WorstOfResult"];
+            /**
+             * Status
+             * @constant
+             */
+            status: "success";
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * WorstOfNoteRequest
+         * @description A new one-year note. Levels are fractions of each stock's starting price.
+         */
+        WorstOfNoteRequest: {
+            /** Autocall Barrier Frac */
+            autocall_barrier_frac: number;
+            /** Coupon Barrier Frac */
+            coupon_barrier_frac: number;
+            /** Coupon Rate */
+            coupon_rate: number;
+            /** Knock In Frac */
+            knock_in_frac: number;
+            /**
+             * Memory Coupon
+             * @default true
+             */
+            memory_coupon: boolean;
+            /**
+             * Observations
+             * @enum {integer}
+             */
+            observations: 2 | 4 | 6 | 12;
+        };
+        /** WorstOfPricingRequest */
+        WorstOfPricingRequest: {
+            accuracy: components["schemas"]["AccuracyRequest"];
+            /** Correlation */
+            correlation: number;
+            note: components["schemas"]["WorstOfNoteRequest"];
+            /** Risk Free Rate */
+            risk_free_rate: number;
+            /**
+             * Seed
+             * @default 42
+             */
+            seed: number;
+            /** Stocks */
+            stocks: components["schemas"]["BasketStockRequest"][];
+            /**
+             * Use Ml
+             * @default true
+             */
+            use_ml: boolean;
+        };
+        /** WorstOfResult */
+        WorstOfResult: {
+            accuracy: components["schemas"]["AccuracyResult"];
+            /** Confidence Interval */
+            confidence_interval: [
+                number,
+                number
+            ];
+            /** Latency Ms */
+            latency_ms: number;
+            ml: components["schemas"]["MlUse"];
+            /** N Paths */
+            n_paths: number;
+            /** Price */
+            price: number;
+            /**
+             * Pricing Method
+             * @enum {string}
+             */
+            pricing_method: "monte_carlo_ml_hedge" | "monte_carlo_adaptive";
+            /** Seed */
+            seed: number;
+            /** Standard Error */
+            standard_error: number;
+        } & {
+            [key: string]: unknown;
         };
     };
     responses: never;
@@ -1038,6 +1215,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    market_api_v2_worst_of_market_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BasketMarketRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BasketMarketEnvelope"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    price_api_v2_worst_of_price_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorstOfPricingRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorstOfEnvelope"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

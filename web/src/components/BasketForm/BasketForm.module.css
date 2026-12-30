@@ -1,0 +1,81 @@
+.stocks {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+
+.stocks th,
+.stocks td {
+  padding: 2px 0 2px var(--space-2);
+  font-weight: 400;
+  text-align: right;
+}
+
+.stocks th:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+.stocks thead th {
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+}
+
+.stocks tbody th {
+  font-weight: 600;
+}
+
+.problem {
+  display: block;
+  font-weight: 400;
+}
+
+/* These fields carry their unit in the column heading, so need no room for one. */
+input.number {
+  width: 4.75rem;
+  padding-right: var(--space-2);
+}
+
+.remove {
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 1.125rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.remove:hover:not(:disabled) {
+  background: var(--color-page);
+  color: var(--color-text);
+}
+
+.remove:disabled {
+  visibility: hidden;
+}
+
+.live {
+  margin-top: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-accent);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.live:hover:not(:disabled) {
+  border-color: var(--color-accent);
+}
+
+.live:disabled {
+  color: var(--color-text-muted);
+  cursor: default;
+}

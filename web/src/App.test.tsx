@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { App } from "./App";
 import { createQueryClient } from "./api/queryClient";
 import { mockPricingApi } from "./test/pricing";
+import { mockWorstOfApi } from "./test/worstOf";
 
 /** Waits for the first price on the root route, so no update lands after the test. */
 async function renderAt(path: string) {
@@ -60,6 +61,16 @@ describe("App shell", () => {
     await renderAt("/");
     await userEvent.click(screen.getByRole("link", { name: "How it works" }));
     expect(screen.getByRole("heading", { level: 1, name: "How it works" })).toBeInTheDocument();
+  });
+
+  it("opens the several-stocks page from the header", async () => {
+    mockWorstOfApi();
+    await renderAt("/");
+    await userEvent.click(screen.getByRole("link", { name: "Several stocks" }));
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Price a note on several stocks" }),
+    ).toBeInTheDocument();
+    expect(await screen.findByText("24,576 paths · 194 ms")).toBeInTheDocument();
   });
 
   it("renders the how-it-works page at its route", async () => {

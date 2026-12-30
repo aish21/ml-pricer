@@ -1,7 +1,8 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import type { PricedRun } from "../pages/usePricerState";
 import { apiPost } from "./client";
 import type {
+  BasketMarket,
   ContractInput,
   Diagnostics,
   DiagnosticsRequest,
@@ -13,6 +14,8 @@ import type {
   RiskRequest,
   RiskResult,
   UnderlierType,
+  WorstOfRequest,
+  WorstOfResult,
 } from "./types";
 
 const SEED = 42;
@@ -152,5 +155,33 @@ export function useResearchMarket(symbol: string | null, type: UnderlierType) {
       ).market_term_structure,
     staleTime: Infinity,
     enabled: request !== null,
+  });
+}
+
+export const WORST_OF_PRICE = "worst-of-price";
+
+/** While disabled it still returns this request's answer if there is one. */
+export function useWorstOfPrice(request: WorstOfRequest, enabled: boolean) {
+  return useQuery({
+    queryKey: [WORST_OF_PRICE, request],
+    queryFn: async ({ signal }) =>
+      (await apiPost<{ result: WorstOfResult }>("/api/v2/worst-of/price", request, signal)).result,
+    staleTime: Infinity,
+    enabled,
+  });
+}
+
+/** Live volatilities, dividends, rate and average correlation, fetched when asked for. */
+export function useBasketMarket(onBuilt: (market: BasketMarket) => void) {
+  return useMutation({
+    mutationFn: async (symbols: string[]) =>
+      (
+        await apiPost<{ market: BasketMarket }>(
+          "/api/v2/worst-of/market",
+          { symbols },
+          new AbortController().signal,
+        )
+      ).market,
+    onSuccess: onBuilt,
   });
 }

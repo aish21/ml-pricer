@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   diagnosticsRequest,
   priceRequest,
@@ -11,10 +11,9 @@ import type { MarketEcho, PriceRequest, PriceResult } from "../api/types";
 import { INITIAL_VALUES, parseNote, type NoteFormValues } from "../components/NoteForm/formValues";
 import type { Freshness } from "../components/PriceCard/PriceCard";
 import { SAVED_MARKET } from "../fixtures/savedMarket";
-import { buildContract, toMarketInput, validateNote, type NoteInputs } from "../domain/note";
+import { buildContract, toMarketInput, validateNote } from "../domain/note";
 import type { Underlier } from "../domain/underliers";
-
-const DEBOUNCE_MS = 300;
+import { useSettled } from "./useSettled";
 
 /** A successful price and the exact request that produced it. */
 export interface PricedRun {
@@ -26,20 +25,6 @@ interface MarketInUse {
   echo: MarketEcho;
   /** True for the bundled saved market, false for one built live. */
   saved: boolean;
-}
-
-/**
- * The latest valid note, once it has stayed unchanged for `delay` ms. The
- * setter is for changes that must not wait for the debounce.
- */
-function useSettledNote(note: NoteInputs, valid: boolean, delay: number) {
-  const [settled, setSettled] = useState(note);
-  useEffect(() => {
-    if (!valid) return;
-    const timer = setTimeout(() => setSettled(note), delay);
-    return () => clearTimeout(timer);
-  }, [note, valid, delay]);
-  return [settled, setSettled] as const;
 }
 
 /**
@@ -56,7 +41,7 @@ export function usePricerState() {
   const note = useMemo(() => parseNote(values), [values]);
   const errors = useMemo(() => validateNote(note), [note]);
   const valid = Object.keys(errors).length === 0;
-  const [settled, setSettled] = useSettledNote(note, valid, DEBOUNCE_MS);
+  const [settled, setSettled] = useSettled(note, valid);
 
   // A finished build replaces the market in use; a failed one leaves it.
   // Both are adjusted during render, so no frame shows the stale pairing.

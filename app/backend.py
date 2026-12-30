@@ -13,6 +13,7 @@ from src.final.market import (
 )
 from src.final.phoenix_contract import PHOENIX_SINGLE_V3_CONTRACT_VERSION
 from app.api.v2 import router as api_router
+from app.api.worst_of import router as worst_of_router
 from app.middleware import (
     configure_logging,
     observe_request,
@@ -33,6 +34,7 @@ from app.services.expanded_shadow_monitoring import (
 )
 from app.services.expanded_shadow_service import get_expanded_shadow_status
 from app.services.shadow_runtime import telemetry_writer
+from app.services.worst_of_service import hedge_network
 
 configure_logging()
 logger = logging.getLogger(__name__)
@@ -41,6 +43,7 @@ logger = logging.getLogger(__name__)
 def create_app() -> FastAPI:
     app = FastAPI(title="ML Pricer API", version="0.7.0")
     app.include_router(api_router)
+    app.include_router(worst_of_router)
 
     # Middleware registered later wraps earlier middleware, so observation runs
     # first and every protection decision is logged with the request id.
@@ -101,6 +104,10 @@ def create_app() -> FastAPI:
             "market_snapshot_store": snapshot_store,
             "expanded_surrogate_shadow": get_expanded_shadow_status(),
             "expanded_surrogate_monitoring": get_expanded_shadow_monitoring_status(),
+            # Without it the page still prices, so it does not fail readiness.
+            "worst_of_hedge_network": (
+                "available" if hedge_network() else "unavailable"
+            ),
             "operations_monitoring": {
                 "version": OPERATIONS_MONITORING_VERSION,
                 "uptime_seconds": operations["uptime_seconds"],

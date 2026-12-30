@@ -6,7 +6,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
     PIP_NO_CACHE_DIR=1 \
+    OPENBLAS_NUM_THREADS=1 \
     CORS_ALLOWED_ORIGINS=https://aish-ml-pricer-frontend.up.railway.app
+
+# OPENBLAS_NUM_THREADS: each price runs on one thread, and MAX_CONCURRENT_COMPUTE
+# prices run at once. More threads for their small matrices would only compete.
 
 WORKDIR /srv/app
 

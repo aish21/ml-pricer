@@ -167,3 +167,45 @@ class ResearchMarketEnvelope(_Response):
     status: Literal["success"]
     market_term_structure: MarketEcho
     market_calibration: dict
+
+
+class MlUse(_Response):
+    used: bool
+    # How many paths the plain engine would need for the error this price reached.
+    plain_paths: int | None
+    unavailable_reason: str | None
+
+
+class WorstOfResult(_Response):
+    pricing_method: Literal["monte_carlo_ml_hedge", "monte_carlo_adaptive"]
+    price: float
+    standard_error: float
+    confidence_interval: tuple[float, float]
+    n_paths: int
+    seed: int
+    latency_ms: int
+    ml: MlUse
+    accuracy: AccuracyResult
+
+
+class WorstOfEnvelope(_Response):
+    status: Literal["success"]
+    result: WorstOfResult
+
+
+class BasketStock(_Response):
+    symbol: str
+    volatility: float
+    dividend_yield: float
+
+
+class BasketMarket(_Response):
+    stocks: list[BasketStock]
+    correlation: float
+    risk_free_rate: float
+    as_of: str
+
+
+class BasketMarketEnvelope(_Response):
+    status: Literal["success"]
+    market: BasketMarket

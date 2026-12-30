@@ -1,6 +1,6 @@
 # Research log
 
-Every study below asked some version of one question: can a machine-learning
+Every study below, except the last, asked some version of one question: can a machine-learning
 model price a Phoenix note as accurately as Monte Carlo? The code, reports and
 full write-ups are kept at the
 [`research-v1`](https://github.com/aish21/ml-pricer/tree/research-v1) tag, so
@@ -44,3 +44,11 @@ reverse convertible, which the app no longer serves.
 The app runs the Experiment v2 Phoenix model in shadow; see
 [Shadow surrogate](shadow-surrogate.md). The Phase 3 models
 were trained for the cost study and are not deployed.
+
+## ML inside the simulation
+
+A different question: can ML make Monte Carlo cheaper, instead of replacing it?
+
+| Study | What it tested | Outcome |
+|---|---|---|
+| [ML inside Monte Carlo](ml-inside-monte-carlo.md) | A network that hedges along each path, on notes on the worst of 2 to 10 stocks | One network for all notes passed a sealed audit: about 3× faster than the fastest rival on a new note with 3 to 10 stocks, with no bias. It serves the several-stocks page. Networks trained per note missed an earlier 2× target against a classical hedge with unlimited fitting time. |

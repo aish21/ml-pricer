@@ -1,13 +1,22 @@
-import { Link } from "react-router";
+import { useEffect } from "react";
+import { Link, useLocation } from "react-router";
 import { BarrierLadder } from "../components/BarrierLadder/BarrierLadder";
 import styles from "./HowItWorksPage.module.css";
 
 const STUDY =
   "https://github.com/aish21/ml-pricer/blob/research-v1/docs/surrogate-vs-monte-carlo-v1.md";
 const RESEARCH_LOG = "https://github.com/aish21/ml-pricer/blob/master/docs/research-log.md";
+const ML_INSIDE =
+  "https://github.com/aish21/ml-pricer/blob/master/docs/ml-inside-monte-carlo.md";
 const CHART = `${import.meta.env.BASE_URL}surrogate-vs-monte-carlo.svg`;
 
 export function HowItWorksPage() {
+  // The router changes the address without the browser's own jump to a section.
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
+  }, [hash]);
+
   return (
     <article className={styles.page}>
       <div>
@@ -21,7 +30,8 @@ export function HowItWorksPage() {
         <h2 id="note-heading">The note</h2>
         <p>
           A Phoenix autocallable is a note on one stock or fund. Its levels are percentages of the
-          reference level, the underlier&rsquo;s starting price. On each observation date:
+          reference level, the underlier&rsquo;s starting price. A note on several stocks follows
+          the one that has done worst. On each observation date:
         </p>
         <ul>
           <li>
@@ -51,13 +61,13 @@ export function HowItWorksPage() {
           rates, dividend yields and volatility by maturity. It applies the note&rsquo;s rules to
           each path and averages the discounted cashflows into the price. The spread across
           paths gives a standard error and 95% confidence interval. It adds paths until the chosen
-          accuracy is reached, within one second. A fixed seed makes a run that meets its target
+          accuracy is reached, within one second, or two for several stocks. A fixed seed makes a run that meets its target
           repeatable.
         </p>
       </section>
 
       <section className={styles.section} aria-labelledby="ml-heading">
-        <h2 id="ml-heading">Can ML do it faster?</h2>
+        <h2 id="ml-heading">Can ML replace it?</h2>
         <p>
           The research trained a gradient-boosted tree model (LightGBM) on Monte Carlo prices.
         </p>
@@ -93,6 +103,26 @@ export function HowItWorksPage() {
           or the{" "}
           <a href={RESEARCH_LOG} target="_blank" rel="noreferrer">
             research log
+          </a>
+          .
+        </p>
+      </section>
+
+      <section id="ml-inside" className={styles.section} aria-labelledby="ml-inside-heading">
+        <h2 id="ml-inside-heading">Can ML speed it up?</h2>
+        <p>
+          Yes, for notes on several stocks. Along each simulated path a small network trades the
+          stocks, and its gains are subtracted from the payoff. In the model a trade earns nothing on
+          average, so the price stays unbiased however poor the network is. A good one cancels most
+          of the randomness, so far fewer paths are needed.
+        </p>
+        <p>
+          One network, trained once, prices any note in its range. In a sealed test on 30 notes it
+          had never seen, it was about 3&times; faster than the best alternative for 3, 5 and 10
+          stocks, and about 5&times; faster than the plain engine at &plusmn;0.001.{" "}
+          <Link to="/worst-of">Try it on your own basket</Link> or{" "}
+          <a href={ML_INSIDE} target="_blank" rel="noreferrer">
+            read the write-up
           </a>
           .
         </p>
