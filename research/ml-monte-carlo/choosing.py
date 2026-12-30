@@ -17,6 +17,20 @@ FLOOR = 0.25  # Part of every path's chance that does not depend on the guess.
 BUMP = SIZES["delta"]
 
 
+class Kept:
+    """Hands on each step's normals and keeps a copy, for the paths picked later. The
+    memory is used again for every block, because asking for new memory is slow."""
+
+    def __init__(self, note, n_paths: int) -> None:
+        shape = len(note.dt), note.n_assets, n_paths
+        self.normals = np.zeros(shape, dtype=np.float32)
+
+    def through(self, normals):
+        for own, z in zip(self.normals, normals):
+            own[:] = z
+            yield z
+
+
 def chances(size: np.ndarray, share: float) -> np.ndarray:
     """In proportion to ``size`` above a floor. About ``share`` of all paths."""
     chance = share * (size / size.mean() + FLOOR) / (1 + FLOOR)

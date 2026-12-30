@@ -9,10 +9,17 @@ Run from the repository root. Step 1 needs PyTorch and G2's networks.
 Step 2a, on the tuning notes:
 
     python research/ml-monte-carlo/run_g3.py rules --workers 6 --out <file>
+
+And on notes 3 to 11. ``rule-time`` should run alone:
+
+    python research/ml-monte-carlo/run_g3.py rule-noise --models <folder> --workers 6 --out <noise>
+    python research/ml-monte-carlo/run_g3.py rule-time --models <folder> --out <time>
+    python research/ml-monte-carlo/run_g3.py rule-verdict <noise> <time> --out <file>
 """
 
 import argparse
 import json
+import time
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import replace
 from pathlib import Path
@@ -26,12 +33,13 @@ import classical
 import greeks
 from report import bumps_of
 from run_g0 import BLOCK, interval, note_of
-from run_g1 import summary, widths
+from run_g1 import PAIRS, ROUNDS, summary, widths
 from run_g2 import (
     BLOCKS,
     CEILING_BLOCKS,
     STATES,
     TRAIN_SEED,
+    agree,
     best_split,
     capped,
     explained_by,
@@ -46,6 +54,9 @@ SETTING, NAME = (24, 8), "24x8"
 JUMPS_SEED, PRICE_SEED, RULE_SEED = 1040, 1042, 1043
 PICKED = np.geomspace(0.01, 1, 41)  # Shares of paths that get the correction.
 JUMPS_CASES = [(n, 10) for n in range(3)] + [(n, 5) for n in range(3, 6)]
+RULE, CHECK_SHARE, FIX_SHARES = "both, paths", 0.06, (0.03, 0.06, 0.12)
+RULE_TEST_SEED, RULE_TIME_SEED = 1044, 1052
+TEST_CASES = [(n, k) for k in (10, 5) for n in range(3, 12)]
 RULE_CASES = [(n, k) for k in (10, 5) for n in range(3)]
 PRICE_CASES = [(n, k) for k in (10, 5) for n in range(3, 6)]
 C7_RATIO, C8_RATIO = 0.7, 1.3
@@ -247,7 +258,7 @@ def choice_cell(number, assets, seed: int, folder: Path | None = None) -> dict:
     hedges = load(folder, note, number, [NAME]) if folder else {}
     methods = capped(note, list(greeks.normals_of(note, BLOCK, [*seed, 0])))
     methods.slopes.traders = [Trader(note, hedge) for hedge in hedges.values()]
-    rows, fitted, found = slice(0, 2 * assets), {}, []
+    rows, fitted, found, gaps = slice(0, 2 * assets), {}, [], []
     for block in range(BLOCKS + 1):
         normals = list(greeks.normals_of(note, BLOCK, [*seed, block]))
         slopes = methods.slopes.values(normals)[1] / units
@@ -280,8 +291,22 @@ def choice_cell(number, assets, seed: int, folder: Path | None = None) -> dict:
                 choosing.added_noise_by_pairs(fix, choosing.chances(pairs, s))
                 for s in PICKED
             ]
+        chance = choosing.chances(
+            choosing.guesses(methods.slopes, slopes[rows], 1.0)[RULE.split(",")[0]],
+            CHECK_SHARE,
+        )
+        picked = choosing.pick(chance, [*seed, block, 1])
+        counted = choosing.on_pairs(fix[:, picked] / chance[picked], picked, BLOCK)
+        gaps.append(counted - on_pairs)
         found.append(row)
-    return {"note": number, "assets": assets, "blocks": found}
+    gaps = np.concatenate(gaps, axis=1)
+    error = gaps.std(axis=1, ddof=1) / np.sqrt(gaps.shape[1])
+    return {
+        "note": number,
+        "assets": assets,
+        "blocks": found,
+        "picking_distance": gaps.mean(axis=1) / error,
+    }
 
 
 def noise_of(cell: dict, part: str, name: str | None = None) -> np.ndarray:
@@ -298,6 +323,110 @@ def report_work(cell: dict, method: str, seconds: float, fix: float, guess=None)
     noise = noise_of(cell, "whole", method) + noise_of(cell, "added", guess)
     work = noise.max(axis=1) * (seconds + PICKED * fix)
     return float(PICKED[np.argmin(work)]), float(work.min())
+
+
+def rule_time_cell(number, assets, folder: Path) -> dict:
+    """Seconds for a block: the old way, with paths picked, and for picked paths alone."""
+    note = note_of(number, assets)
+    hedges = load(folder, note, number, [NAME])
+    pilot = list(greeks.normals_of(note, BLOCK, [RULE_TIME_SEED, number, ROUNDS]))
+    methods = capped(note, pilot)
+    units = widths([bump.kind for bump in bumps_of(assets)])[: 2 * assets, None]
+    gained = slice(1, 1 + 2 * assets)
+
+    def normals(number_of_round):
+        return greeks.normals_of(note, BLOCK, [RULE_TIME_SEED, number, number_of_round])
+
+    def main(chosen, picking):
+        def run(at):
+            methods.slopes.traders = [Trader(note, hedge) for hedge in chosen]
+            drawn = kept.through(normals(at)) if picking else normals(at)
+            price, slopes = methods.slopes.values(drawn)
+            values = np.concatenate([price[None], slopes])
+            held = np.clip(values, -methods.limits, methods.limits)
+            for trader in methods.slopes.traders:
+                held[gained] -= trader.gain
+            controls = classical.pair_means(methods.slopes.controls())
+            (
+                classical.pair_means(held)
+                - np.ones((len(held), len(controls))) @ controls
+            )
+            if picking:
+                guess = choosing.guesses(methods.slopes, slopes[: 2 * assets], units)
+                choosing.pick(choosing.chances(guess[RULE.split(",")[0]], 0.05), [at])
+
+        return run
+
+    def fix(share):
+        def run(at):
+            picked = choosing.pick(np.full(BLOCK, share), [at])
+            chance = np.full(BLOCK, share)
+            choosing.correction(methods, kept.normals, zeros, chance, picked)
+
+        return run
+
+    zeros = np.zeros((3 + 2 * assets - (assets == 1), BLOCK))
+    kept = choosing.Kept(note, BLOCK)
+    list(kept.through(normals(0)))
+    actions = {
+        "slopes": main([], False),
+        NAME: main([hedges[NAME]], False),
+        "slopes, picking": main([], True),
+        NAME + ", picking": main([hedges[NAME]], True),
+        "correction": lambda at: methods.correction(list(normals(at))),
+        **{f"fix {share}": fix(share) for share in FIX_SHARES},
+    }
+    seconds, order = {name: [] for name in actions}, list(actions)
+    for at in range(ROUNDS):
+        shift = at % len(order)
+        for name in order[shift:] + order[:shift]:
+            started = time.perf_counter()
+            actions[name](at)
+            seconds[name].append(time.perf_counter() - started)
+    taken = {name: float(np.median(values)) for name, values in seconds.items()}
+    return {"note": number, "assets": assets, **taken}
+
+
+def judge_rule(cells: list[dict], timing: list[dict]) -> dict:
+    """Step 2a on notes 3 to 11: the old report over the new one."""
+    times = {(row["note"], row["assets"]): row for row in timing}
+    rows = []
+    for cell in cells:
+        taken = times[cell["note"], cell["assets"]]
+        each, start = np.polyfit(FIX_SHARES, [taken[f"fix {s}"] for s in FIX_SHARES], 1)
+        row = {"note": cell["note"], "assets": cell["assets"]}
+        for name in ("slopes", NAME):
+            _, old = report_work(cell, name, taken[name], taken["correction"])
+            seconds = taken[name + ", picking"] + max(start, 0)
+            share, new = report_work(cell, name, seconds, each, RULE)
+            scale = 1.96**2 / PAIRS
+            row |= {name: old * scale, name + ", picking": new * scale}
+            row[name + " share"] = share
+        rows.append(row)
+
+    def ratio(over, under, assets):
+        chosen = [row for row in rows if row["assets"] in assets]
+        logs = np.log([row[over] / row[under] for row in chosen])
+        return np.exp(interval(logs)).tolist()
+
+    after = NAME + ", picking"
+    speed = {
+        f"{label}, {assets} stocks": ratio(over, under, assets)
+        for assets in ((5,), (10,), (5, 10))
+        for label, over, under in (
+            ("rival gains", "slopes", "slopes, picking"),
+            ("network over new rival", "slopes, picking", after),
+            ("network over old rival", "slopes", after),
+        )
+    }
+    chosen = "rival gains, (5, 10) stocks"
+    check = agree([np.array(cell["picking_distance"]) for cell in cells])
+    return {
+        "adopted": bool(speed[chosen][0] >= 1.1 and check["passes"]),
+        "speed": speed,
+        "check": check,
+        "rows": rows,
+    }
 
 
 def judge_settings(cells: list[dict]) -> dict:
@@ -345,7 +474,19 @@ def train_price(folder: Path, blocks: int, workers: int) -> list[dict]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("mode", choices=["jumps", "train-price", "price", "rules"])
+    parser.add_argument(
+        "mode",
+        choices=[
+            "jumps",
+            "train-price",
+            "price",
+            "rules",
+            "rule-noise",
+            "rule-time",
+            "rule-verdict",
+        ],
+    )
+    parser.add_argument("inputs", type=Path, nargs="*")
     parser.add_argument("--models", type=Path)
     parser.add_argument("--blocks", type=int, default=4_400)
     parser.add_argument("--workers", type=int, default=1)
@@ -359,6 +500,23 @@ def main() -> None:
             cells = [job.result() for job in jobs]
         result = judge_settings(cells)
         print(json.dumps(result, indent=1))
+    elif args.mode in ("rule-noise", "rule-time"):
+        # One fresh process each, so that no case slows the next.
+        with ProcessPoolExecutor(args.workers, max_tasks_per_child=1) as pool:
+            if args.mode == "rule-time":
+                jobs = [
+                    pool.submit(rule_time_cell, *c, args.models) for c in TEST_CASES
+                ]
+            else:
+                jobs = [
+                    pool.submit(choice_cell, *c, RULE_TEST_SEED, args.models)
+                    for c in TEST_CASES
+                ]
+            result = [job.result() for job in jobs]
+    elif args.mode == "rule-verdict":
+        inputs = [json.loads(p.read_text(encoding="utf-8")) for p in args.inputs]
+        result = judge_rule(*inputs)
+        print(json.dumps({k: v for k, v in result.items() if k != "rows"}, indent=1))
     else:
         cases, action, verdict = {
             "jumps": (JUMPS_CASES, jumps_cell, judge_c7),
@@ -369,7 +527,8 @@ def main() -> None:
             cells = [job.result() for job in jobs]
         result = {"verdict": verdict(cells), "cells": cells}
         print(json.dumps(result["verdict"], indent=1))
-    args.out.write_text(json.dumps(result, indent=1), encoding="utf-8")
+    text = json.dumps(result, indent=1, default=np.ndarray.tolist)
+    args.out.write_text(text, encoding="utf-8")
 
 
 if __name__ == "__main__":

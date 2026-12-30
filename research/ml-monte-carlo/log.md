@@ -660,3 +660,28 @@ entry. The plan is in [README.md](README.md).
 - **Not expected:** how much the correction holds the network back. G2 did not look at it.
 - **Decision:** the plan of [G3](stages/g3-one-network.md) improves the correction for both sides first, and opens the final exam only if it can be passed.
 - **Resources:** 5 low-priority processes for under a minute. No training, no container.
+
+## 033 · 2026-12-30 · G3 step 1, why G2 worked
+
+- **Question:** C7, do removing jumps and hedging help separately? C8, is it better to train on Greeks than on prices?
+- **Prediction:** C7 holds, 60%. C8 holds.
+- **Command:** `run_g3.py jumps`, `train-price` and `price`. Files `033-*.json`.
+- **Commit:** `14afc5a`. Rules: [stages/g3-one-network.md](stages/g3-one-network.md), step 1 and Amendment 1.
+- **Set-up:** C7 on notes 0 to 2 with 10 stocks and 3 to 5 with 5. C8 on notes 3 to 5 with both, 6 new networks on G2's paths.
+- **Result, C7 holds.** With the jumps left in, even perfect holdings cut the noisiest vega's noise only 1.7 to 2.9 times. Without jumps G2's real networks cut it 1.6 to 4.2 times. The ratio is 1.50 (0.99 to 2.29), and
+  0.7 was needed. One case is just under 1. The ceiling's shares are uncertain by about a tenth.
+- **Result, C8 holds, narrowly.** A network trained on the price makes the report take 1.35 times as long (1.18 to 1.54), and 1.3 was needed. It was given G2's running time, though it needs more. With one 10-stock note it is worse than no network.
+- **Decision:** G3 trains on Greeks only.
+- **Resources:** the graphics card and 6 low-priority processes, 25 of 30 minutes of training, and 9 minutes of scoring. No container.
+
+## 034 · 2026-12-30 · G3 step 2a, six ways to pick paths for the correction
+
+- **Question:** which rule without ML picks them best?
+- **Prediction:** a rule makes the rival's report 1.15 times faster.
+- **Command:** `run_g3.py rules`. File `034-rules.json`. Commit `4454420`, Amendment 2.
+- **Set-up:** notes 0 to 2 with 5 and 10 stocks, 16 blocks. Timings are averages of earlier entries, so this only chooses a setting.
+- **Result:** picking single paths by the average of the two guesses is best: 1.45 times faster (1.19 to 1.71). By the slopes alone it is 1.43, by the gaps alone 1.23. Picking mirrored pairs together is always worse. A part of the gain comes from sharing
+  paths with the slopes.
+- **Not expected:** a gain this large.
+- **Decision:** that rule goes to the test on notes 3 to 11.
+- **Resources:** 6 low-priority processes for under a minute.

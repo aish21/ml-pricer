@@ -123,6 +123,22 @@ def test_a_chosen_correction_agrees_with_an_even_one(n_assets):
     assert np.abs(far).max() < 4
 
 
+def test_kept_normals_give_the_same_correction():
+    note = basket(3)
+    methods = run_g2.capped(note, list(greeks.normals_of(note, 2_048, [1])))
+    normals, kept = (
+        list(greeks.normals_of(note, 2_048, [2])),
+        choosing.Kept(note, 2_048),
+    )
+    slopes = methods.capped_slopes(kept.through(normals))
+    chance, picked = np.full(2_048, 0.1), np.arange(0, 2_048, 9)
+    one, other = (
+        choosing.correction(methods, source, slopes, chance, picked)
+        for source in (normals, kept.normals)
+    )
+    np.testing.assert_allclose(one, other, atol=2e-3)
+
+
 def test_the_noise_of_choosing_is_worked_out_right():
     rng = np.random.default_rng(4)
     size = rng.exponential(size=4_096)
