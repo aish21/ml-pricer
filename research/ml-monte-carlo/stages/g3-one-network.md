@@ -1,6 +1,6 @@
 # G3: one network for every note's risk report
 
-Written 2026-12-30, before any training. Status: **approved the same day. Steps 1 to 3 are done, step 4 reached its speed marks but two checks failed, so G3 has not passed.** Results are added below. Changes go in a dated amendment.
+Written 2026-12-30, before any training. Status: **approved the same day. Steps 1 to 3 are done, step 4 reached its speed marks but two checks failed, so G3 has not passed. On 12 notes from the wide range the network is not faster than the rival with 10 stocks, so G4 stays closed.** Results are added below. Changes go in a dated amendment.
 
 ## Question
 
@@ -404,3 +404,51 @@ Added 2026-12-31, before the network is scored on any of them. The rival check o
 - Nothing else changes. The mark is 2.1 times with 3, 5 and 10 stocks, and Amendment 7's one repeat applies if an average or a tail is over its limit.
 - G3 has not passed, so these notes cannot open G4 by themselves. They are scored because they show how the network does on the wide range, which the site would need. They are not the sealed notes.
 - **Prediction:** about 1.6 times with 5 stocks and 1.3 with 10, below the mark.
+
+## Result on the 12 new notes
+
+2026-12-31, entries 041 and 042. **G4 stays closed.** The mark was 2.1 times at every size. My prediction, 1.6 with 5 stocks and 1.3 with 10, was too high as well.
+
+| 12 notes from the wide range, the repeat | 3 stocks | 5 stocks | 10 stocks |
+| --- | ---: | ---: | ---: |
+| Report, rival and one network | 11.9 and 7.3 s | 31.4 and 23.5 s | 48.4 and 56.4 s |
+| **Speed-up** | **1.66** (1.35 to 2.05) | **1.23** (0.97 to 1.55) | **0.83** (0.68 to 1.00) |
+| Notes that are faster | 11 of 12 | 8 of 12 | 3 of 12 |
+
+**Checks.** The first run failed on tails (8.2, limit 3) and on picking (4.75, limit 3.89). The repeat failed on tails (3.75) and on the largest gain (3.93, limit 3.85). So this run is not sound by its own rules either.
+The two picking misses did not come back (-4.75 became 0.34, 4.01 became -0.69). The gain was tested on 16 times the repeat's paths: 0.23 standard errors from zero, and the largest of that note's 20 gains is 1.81. No bias found.
+
+### Why: the network does not hedge the number that decides
+
+A report is finished when its *worst* number is good enough. The network was trained on deltas and vegas. G2 left the correlation Greek out because it was far from the limit on its notes, and G3 kept that choice.
+
+| Which Greek decides the length of the hedged report | Delta or vega | Correlation |
+| --- | ---: | ---: |
+| Notes 3 to 11, 5 and 10 stocks | 18 of 18 | 0 |
+| New notes, 3 stocks | 10 of 12 | 2 |
+| New notes, 5 stocks | 6 of 12 | 6 |
+| **New notes, 10 stocks** | 2 of 12 | **10** |
+
+The hedge itself still works out there. In every case it cuts the noise of the middle delta 1.5 times or more, and of the middle vega 1.3 times or more, typically 2.4 and 2.1. But it cuts the noise of the correlation Greek 1.0 times and makes a block take about 1.6 times as long.
+So a report that waits for correlation only gets slower.
+
+**What could be won.** Arithmetic on the repeat's files, made after seeing the result. These are guides, not results.
+
+| | 3 stocks | 5 stocks | 10 stocks |
+| --- | ---: | ---: | ---: |
+| As measured | 1.66 | 1.23 | 0.83 |
+| Use the network only where it helps, if that were known for free | 1.72 | 1.33 | 1.08 |
+| Correlation cut as much as the middle vega | 1.74 | 1.48 | 1.17 |
+| Correlation left out of the report | 1.93 | 1.55 | 1.26 |
+
+Even the best of these is far from 2.1 with 10 stocks. **So the correlation Greek explains the loss, but fixing it would not open G4.**
+
+## What G3 found
+
+1. **One network can serve every note.** It keeps 71% of what a network for each note gains, on notes like those of G1 and G2. New notes need 0.8 milliseconds instead of minutes of training. Measured twice.
+2. **It is not a formal pass.** One check of each kind was just over its limit in the deciding run. No miss that was followed up showed a bias.
+3. **It does not carry over to the wide range as it is.** The number that is worst there was never in the training.
+4. **C9 is not supported.** A learned method that is 2 times faster at 3, 5 and 10 stocks was not found, and the arithmetic above says this design cannot be it.
+5. **The better rule without ML is a gain for everyone.** Rule 2a makes the rival 1.26 times faster.
+
+**Lesson.** Notes 3 to 11 come from a narrower range than the site needs, and they hid the problem from G0 to G3. The wide notes should have been looked at when the targets of the training were chosen.

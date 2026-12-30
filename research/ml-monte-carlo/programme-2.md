@@ -2,7 +2,7 @@
 
 Status: **approved 2026-12-30.** [G0](stages/g0-greek-noise.md) is done: **C5 is refuted and
 C6 holds.** [G1](stages/g1-best-without-ml.md) is done: the best method without ML makes a full risk report 13 times
-faster than separate pricings. [G2](stages/g2-does-ml-add.md) **passes:** a network makes that report 1.71 times faster with 5 stocks, and 1.43 with 10. Results are in [log.md](log.md), from entry 026. The [first programme](README.md) is finished.
+faster than separate pricings. [G2](stages/g2-does-ml-add.md) **passes:** a network makes that report 1.71 times faster with 5 stocks, and 1.43 with 10. [G3](stages/g3-one-network.md) **does not pass:** one network for all notes keeps 71% of that gain on similar notes, but not on a wider range. Results are in [log.md](log.md), from entry 026. The [first programme](README.md) is finished.
 
 ## In short
 
@@ -183,7 +183,9 @@ Each can fail. C5 is the first programme's, unchanged. The others are new.
 
 **Plan approved 2026-12-30:** [stages/g3-one-network.md](stages/g3-one-network.md). It changes three points below, and says why.
 
-**So far:** C7 and C8 hold. A rule without ML now picks the paths that get the correction. It makes the rival 1.26 times faster, and G2's networks 2.20 and 1.72 times faster than that stronger rival, with 5 and 10 stocks. A trained chooser of paths did not beat that rule by enough. One network for every 5-stock note is 1.90 times faster than the stronger rival, which keeps 75% of the gain. The full network, for 2 to 10 stocks, is in training.
+**So far:** C7 and C8 hold. A rule without ML now picks the paths that get the correction. It makes the rival 1.26 times faster, and G2's networks 2.20 and 1.72 times faster than that stronger rival, with 5 and 10 stocks. A trained chooser of paths did not beat that rule by enough. One network for every 5-stock note is 1.90 times faster than the stronger rival, which keeps 75% of the gain. 
+
+**Result:** [not passed](stages/g3-one-network.md). The full network, for 2 to 10 stocks, reached its speed marks: 1.86 times with 5 stocks, which is 71% of G2's gain, and 1.40 times with 10. But two bias checks were just over their limits in the deciding run. No bias was found when they were followed up. On 12 new notes from the wide range it is 1.66, 1.23 and 0.83 times as fast as the rival with 3, 5 and 10 stocks. There the correlation Greek often decides, and the network does not hedge it.
 
 - **Do:** train one generator for all notes, as in R4, on price and Greeks together. Measure the time
   to a full report: delta and vega for each stock, correlation and rate.
@@ -191,6 +193,8 @@ Each can fail. C5 is the first programme's, unchanged. The others are new.
   more than 10% slower than today's network. Otherwise the two networks stay separate.
 
 ### G4. Sealed exam
+
+**Not opened.** G3 did not reach 2.1 times on its new notes, so C9 is not supported and the 30 notes stay sealed.
 
 30 new notes at 2, 3, 5 and 10 stocks, opened once. All must hold:
 
@@ -280,7 +284,7 @@ Every one of these ends with a result that can be explained and used.
 - 2026-12-30: the direction, risk numbers first and then realistic markets, and the start of G0.
 - 2026-12-30: the start of G1.
 - 2026-12-30: the start of G2, trained on the graphics card. It passed the same day.
-- 2026-12-30: the start of G3, with three changes to its plan.
+- 2026-12-30: the start of G3, with three changes to its plan. On 2026-12-31 it ended without a pass, and G4 stays closed by G3's rule.
 
 ## Sources
 

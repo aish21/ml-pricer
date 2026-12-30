@@ -766,3 +766,24 @@ entry. The plan is in [README.md](README.md).
 - **Also:** the smooth bump agrees with a plain bump on the 12 new notes for every Greek (largest 3.66 of 3.89, average 0.15, 64 blocks). File `041-rival.json`.
 - **Decision:** the verdict stays. The check is corrected for later runs (Amendment 8), and the 12 new notes are scored with it.
 - **Resources:** 6 low-priority processes for 21 minutes, and 4 for a few minutes. No container.
+
+## 041 · 2026-12-31 · G3 step 4, the 12 new notes from the wide range
+
+- **Question:** is the method at least 2.1 times faster than the rival with 3, 5 and 10 stocks, so that G4 is worth opening?
+- **Prediction:** no. About 1.6 times with 5 stocks and 1.3 with 10.
+- **Command:** `run_general.py noise --new`, `time --new` (alone) and `verdict --new`. Files `041-*.json` and `041.json`. Commit `0e7c555`. Rules: Amendments 6 to 8.
+- **Result: no, and worse than predicted.** 1.66 times with 3 stocks (1.35 to 2.04), 1.21 with 5 (0.96 to 1.53) and **0.83 with 10** (0.69 to 1.00).
+- **Checks:** two fail. The largest block's noise is 8.2 times the median (limit 3), and the largest distance in picking is 4.75 (limit 3.89), with the exact error. By Amendment 7 the tail asks for one repeat.
+- **Also:** entry 040's paths were run again with the exact error of picking. Its largest distance is 3.02 there (limit 3.77), not 3.82. The gains' average is unchanged at 2.03, so that verdict would be the same.
+- **Resources:** 6 low-priority processes for 3 minutes, then 6 minutes of timing alone. 13 minutes for the second look at entry 040.
+
+## 042 · 2026-12-31 · G3 step 4, the repeat on the new notes, and why
+
+- **Command:** `run_general.py noise --new --repeat`, then `verdict --new` with entry 041's timings. Files `042-noise.json` and `042.json`. Same commit.
+- **Result: G4 stays closed.** 1.66 times with 3 stocks (1.35 to 2.05), 1.23 with 5 (0.97 to 1.55) and 0.83 with 10 (0.68 to 1.00).
+- **Checks:** tails 3.75 (limit 3) and the largest gain 3.93 (limit 3.85) fail. Picking passes (2.78 of 3.89).
+- **Followed up:** that gain is 0.23 standard errors from zero on 2,048 new blocks (seed 1099), and the largest of the note's 20 gains is 1.81. A second note gives 1.85 on 1,024 blocks. No bias found.
+- **Reading:** the correlation Greek decides the length of 10 of the 12 hedged reports with 10 stocks, and of none on notes 3 to 11. The network does not hedge it. Its other cuts remain, but a block takes about 1.6 times as long.
+  Arithmetic says that hedging correlation as well as vega would give about 1.17 times with 10 stocks, so it would not open G4.
+- **Decision:** C9 is not supported. The sealed notes stay sealed. The network is kept as `models/general-slopes.npz`.
+- **Resources:** 6 low-priority processes for 17 minutes, then 4 minutes for the follow-up.

@@ -16,7 +16,8 @@ classical hedge with unlimited fitting time the lead is 1.6× to 1.7×, so the r
 **What comes next** is [programme 2](programme-2.md): risk numbers, then realistic markets. Its first stage,
 [G0](stages/g0-greek-noise.md), found where the noise is. The second, [G1](stages/g1-best-without-ml.md), built the fastest risk report
 without ML, 13 times faster than separate pricings. In the third, [G2](stages/g2-does-ml-add.md), a network made that report
-1.71 times faster with 5 stocks and 1.43 times with 10.
+1.71 times faster with 5 stocks and 1.43 times with 10. The fourth, [G3](stages/g3-one-network.md), trained one network for every note. It keeps 71% of that gain
+on similar notes, but it is not faster on a wider range with 10 stocks, so the last exam stays closed.
 
 ## The question
 
