@@ -1,6 +1,6 @@
 # G2: does a network add anything once the jumps are gone?
 
-Written 2026-12-30, before any training. Status: **approved the same day, with Amendment 1. Amendment 2 records the trial.** Results are added below. Changes go in a dated amendment.
+Written 2026-12-30, before any training. Status: **approved the same day, with Amendment 1. Step 1 passed at 1.41 times. Step 2 is next.** Results are added below. Changes go in a dated amendment.
 
 ## Question
 
@@ -202,3 +202,34 @@ With 1,200 blocks the last version cut the worst Greek's noise 2.6 times (12 dat
 - **Training, frozen now:** Adam, learning rate 0.01 falling to zero, 8,192 paths a step, 2,200 steps in step 1.
 
 **New prediction for step 1:** about 1.5 times, with 24 dates and 8 units the best. The first prediction (1.35) still stands for scoring.
+
+## Result of step 1
+
+2026-12-30, entry 030. **Step 1 passes: 24 dates with 8 units makes the 10-stock report 1.41 times faster.** The rule needed 1.25.
+
+| Setting | Note 0 | Note 1 | Note 2 | Average |
+| --- | ---: | ---: | ---: | ---: |
+| 12 dates, 8 units | 1.47 | 1.15 | 1.37 | 1.32 |
+| 12 dates, 16 units | 1.43 | 1.14 | 1.39 | 1.31 |
+| **24 dates, 8 units** | **1.61** | **1.27** | **1.38** | **1.41** |
+| 24 dates, 16 units | 1.53 | 1.23 | 1.44 | 1.39 |
+
+- Three notes say little about the average: the 95% interval of the best setting is 1.05 to 1.91. That is what step 2 is for.
+- For the best setting the worst Greek's noise falls 3.2, 2.4 and 2.0 times. A pass costs 1.6 times as much. The correction is unchanged and takes a part of the gain back.
+- **Share of perfect:** on single paths the network explains 64%, 42% and 62% of the vega noise that perfect holdings would (24 dates, 8 units). The ceiling itself is uncertain by about a tenth.
+  No network is above it by more than 0.5 standard errors.
+- Training took 18 minutes for the 12 networks, 18 million paths for each note.
+
+**One check failed, and was repeated.** For 12 dates and 8 units the average gain was 3.99 standard errors from zero, with a limit of 1.96. That error comes from the spread of only three
+notes, where 4.30 would be the right limit. On eight times more new paths (seed 1035), with the error taken from the paths, the four averages are −0.27, −0.89, −0.49 and −0.80. No single gain
+is beyond the limit in either run. The chosen setting passed all checks both times.
+
+## Amendment 3: fixed for step 2
+
+Added 2026-12-30, after step 1 and before step 2's training.
+
+1. The setting is **24 dates, 8 units**. Training is 4,400 steps, 36 million paths, which fits the 70 minutes.
+2. If an *average* in check 3 or 4 is beyond 1.96, it is repeated once on eight times more new paths, with the error taken from the paths. That repeat decides.
+3. The code, inputs and serving are frozen as they are in the commit of this amendment.
+
+**Prediction:** about 1.4 times with 10 stocks and 1.3 with 5. So **I expect step 2 to miss its bar of 1.5.** I put a pass at one in five.

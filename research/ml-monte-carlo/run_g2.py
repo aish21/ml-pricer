@@ -5,7 +5,7 @@ Run from the repository root. ``train`` needs PyTorch. ``time`` should run alone
     python research/ml-monte-carlo/run_g2.py train 1 --models <folder> --workers 6 --out <train>
     python research/ml-monte-carlo/run_g2.py variance 1 --models <folder> --workers 6 --out <variance>
     python research/ml-monte-carlo/run_g2.py time 1 --models <folder> --out <time>
-    python research/ml-monte-carlo/run_g2.py ceiling 1 --workers 6 --out <ceiling>
+    python research/ml-monte-carlo/run_g2.py ceiling 1 --models <folder> --workers 6 --out <ceiling>
     python research/ml-monte-carlo/run_g2.py verdict 1 <variance> <time> --out <file>
 """
 
@@ -207,18 +207,18 @@ def explained_by(moves: np.ndarray, samples: np.ndarray) -> np.ndarray:
     return (best**2 - noise).sum(axis=1).mean(axis=1)
 
 
-def ceiling_cell(number: int, assets: int, dates: int) -> dict:
-    """What perfect holdings would leave of each Greek's noise, for a pair of paths.
+def ceiling_cell(number: int, assets: int, dates: int, folder, names) -> dict:
+    """The share of each Greek's noise that perfect holdings explain, and that each
+    hedge explains, on single paths.
 
     From every hedge date, many paths are started again from the same few states.
     """
     note, seed = note_of(number, assets), [CEILING_SEED, number, assets]
     pilot = list(greeks.normals_of(note, BLOCK, [*seed, 0]))
-    limits = capped(note, pilot).limits[1 : 1 + 2 * assets]
-    steps = steps_of(note, dates)
+    methods, greeks_of = capped(note, pilot), slice(1, 1 + 2 * assets)
+    limits, steps = methods.limits[greeks_of], steps_of(note, dates)
     paths, inner = Paths(note, steps, limits), BLOCK // STATES
-    total = paths.block([*seed, 1], BLOCK)["slopes"].var(axis=1, ddof=1)
-    explained = np.zeros(2 * assets)
+    perfect = np.zeros((CEILING_BLOCKS, 2 * assets))
     for trade, step in enumerate(steps):
         for block in range(CEILING_BLOCKS):
             rng = np.random.default_rng([*seed, 2, trade, block])
@@ -228,10 +228,27 @@ def ceiling_cell(number: int, assets: int, dates: int) -> dict:
             slopes = np.clip(slopes[: 2 * assets], -limits, limits)
             move = np.linalg.solve(note.cholesky, paths.trader.records[trade]["move"])
             shape = (-1, STATES, inner)
-            found = explained_by(move.reshape(shape), slopes.reshape(shape))
-            explained += found / CEILING_BLOCKS
-    left = ((total - explained) / 2).tolist()
-    return {"note": number, "assets": assets, "dates": dates, "left": left}
+            perfect[block] += explained_by(move.reshape(shape), slopes.reshape(shape))
+    hedges = load(folder, note, number, names)
+    methods.slopes.traders = [Trader(note, hedge) for hedge in hedges.values()]
+    total, found = [], {name: [] for name in names}
+    for block in range(CEILING_BLOCKS):
+        rng = np.random.default_rng([*seed, 1, block])
+        slopes = methods.capped_slopes(rng.normal(size=(len(note.dt), assets, BLOCK)))
+        slopes = slopes[greeks_of]
+        total.append(slopes.var(axis=1))
+        for name, trader in zip(names, methods.slopes.traders):
+            left = (slopes - trader.gain).var(axis=1)
+            found[name].append(total[-1] - left)
+    total = np.mean(total, axis=0)
+    shares = {
+        name: {
+            "share": (np.mean(rows, axis=0) / total).tolist(),
+            "error": (np.std(rows, axis=0, ddof=1) / total / len(rows) ** 0.5).tolist(),
+        }
+        for name, rows in {"perfect": perfect, **found}.items()
+    }
+    return {"note": number, "assets": assets, "dates": dates, **shares}
 
 
 def passes(logs: np.ndarray) -> bool:
@@ -353,13 +370,16 @@ def main() -> None:
         result = verdict(*inputs, names)
         print(json.dumps({k: v for k, v in result.items() if k != "rows"}, indent=1))
     elif args.mode == "ceiling":
-        jobs = [
-            (*case, dates)
-            for case in cases
-            for dates in sorted({s[0] for s in args.settings})
-        ]
+        grouped = {}
+        for setting in args.settings:
+            grouped.setdefault(setting[0], []).append(name_of(setting))
         with ProcessPoolExecutor(args.workers) as pool:
-            result = list(pool.map(ceiling_cell, *zip(*jobs)))
+            jobs = [
+                pool.submit(ceiling_cell, *case, dates, args.models, chosen)
+                for case in cases
+                for dates, chosen in grouped.items()
+            ]
+            result = [job.result() for job in jobs]
     else:
         action = variance_cell if args.mode == "variance" else time_cell
         # One fresh process each, so that no case slows the next.

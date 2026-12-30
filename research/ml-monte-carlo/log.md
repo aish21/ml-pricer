@@ -620,3 +620,17 @@ entry. The plan is in [README.md](README.md).
 - **Reading:** a report 1.5 times faster needs a network that gets about 80% to 90% of the way to perfect.
 - **Decision:** plan G2 with 12 or 24 hedge dates, squares and products, and one version first ([plan](stages/g2-does-ml-add.md)). Nothing is trained before the plan is approved.
 - **Resources:** 5 low-priority processes for a few minutes. No container, no training.
+
+## 030 · 2026-12-30 · G2 step 1, a trained hedge on the fastest risk report
+
+- **Question:** does a small network that hedges every delta and vega make G1's rival at least 1.25 times faster on three tuning notes?
+- **Prediction:** yes, about 1.35 times (plan) or 1.5 (after the trial), with 24 dates and 8 units the best.
+- **Command:** `run_g2.py train 1 --blocks 2200 --workers 6`, then `variance`, `time`, `ceiling` and `verdict`. Files `030-*.json` and `030.json`.
+- **Commit:** `a9d93ac` for the training and its rules. Plan: [stages/g2-does-ml-add.md](stages/g2-does-ml-add.md), Amendments 1 and 2.
+- **Set-up:** notes 0 to 2 with 10 stocks, 12 networks, 18 million paths for each note. Scored on 16 blocks of 8,192 new paths. Timing on 1 thread, alone, network in NumPy.
+- **Result:** **step 1 passes at 1.41 times** (1.61, 1.27, 1.38) with 24 dates and 8 units. The other settings give 1.31 to 1.39. The 95% interval over three notes is wide: 1.05 to 1.91.
+- **Checks:** no bias against entry 028's reference, no heavy tails. One average gain, for a setting that was not chosen, was beyond its limit. On eight times more new paths all averages are within 0.9
+  standard errors (`030-gain-again.json`, a one-off script).
+- **Not expected:** the network explains 42% to 64% of what perfect holdings would, where 75% was predicted.
+- **Decision:** go to step 2 with 24 dates and 8 units, on notes 3 to 11.
+- **Resources:** the graphics card and 6 low-priority processes for 18 minutes, about 40 short trial runs before that, then a few minutes of scoring. No container.
