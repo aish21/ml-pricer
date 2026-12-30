@@ -12,6 +12,12 @@ export function Header() {
           <span className={styles.subtitle}>Monte Carlo pricing for Phoenix autocallables</span>
         </div>
         <nav className={styles.nav} aria-label="Primary">
+          <NavLink to="/" end className={styles.link}>
+            One stock
+          </NavLink>
+          <NavLink to="/worst-of" className={styles.link}>
+            Several stocks
+          </NavLink>
           <NavLink to="/how-it-works" className={styles.link}>
             How it works
           </NavLink>

@@ -45,6 +45,10 @@ jobs:
         run: python -m pytest -q
       - name: Fast engine speed gate
         run: python benchmarks/fast_engine.py --check 1.8
+      - name: Worst-of ML speed gate
+        run: python benchmarks/worst_of.py --check 2
+        env:
+          OPENBLAS_NUM_THREADS: "1"
       - name: Build package
         run: python -m build
 
@@ -58,7 +62,7 @@ jobs:
       - name: Build production images
         run: docker compose build
       - name: Verify backend market-data runtime
-        run: docker compose run --rm --no-deps backend python -c "import importlib.util, scipy, yfinance; import app.services.research_market_data, app.services.risk_service, app.jobs.expanded_shadow_campaign; from app.services.expanded_shadow_service import get_expanded_shadow_status; assert importlib.util.find_spec('joblib') is None; assert importlib.util.find_spec('lightgbm') is None; assert all(item['artifact_available'] for item in get_expanded_shadow_status()['products'].values())"
+        run: docker compose run --rm --no-deps backend python -c "import importlib.util, scipy, yfinance; import app.services.research_market_data, app.services.risk_service, app.jobs.expanded_shadow_campaign; from app.services.expanded_shadow_service import get_expanded_shadow_status; from src.final.worst_of.network import load_hedge_network; load_hedge_network(); assert importlib.util.find_spec('joblib') is None; assert importlib.util.find_spec('lightgbm') is None; assert all(item['artifact_available'] for item in get_expanded_shadow_status()['products'].values())"
       - name: Make the data volume writable by the backend user
         run: mkdir -p data && chmod a+rwx data
       - name: Start the stack

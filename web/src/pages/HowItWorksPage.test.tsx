@@ -1,25 +1,47 @@
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { HowItWorksPage } from "./HowItWorksPage";
 
-function renderPage() {
+function renderPage(path = "/how-it-works") {
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[path]}>
       <HowItWorksPage />
     </MemoryRouter>,
   );
 }
 
 describe("HowItWorksPage", () => {
-  it("has the three sections, in order", () => {
+  it("has the four sections, in order", () => {
     renderPage();
     expect(screen.getByRole("heading", { level: 1, name: "How it works" })).toBeInTheDocument();
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
       "The note",
       "Monte Carlo",
-      "Can ML do it faster?",
+      "Can ML replace it?",
+      "Can ML speed it up?",
     ]);
+  });
+
+  it("scrolls to the section named in the link", () => {
+    const scrolled = vi.fn();
+    Element.prototype.scrollIntoView = function () {
+      scrolled(this.id);
+    };
+    renderPage("/how-it-works#ml-inside");
+    expect(scrolled).toHaveBeenCalledExactlyOnceWith("ml-inside");
+  });
+
+  it("links the several-stocks page and its write-up", () => {
+    renderPage();
+    expect(screen.getByRole("link", { name: "Try it on your own basket" })).toHaveAttribute(
+      "href",
+      "/worst-of",
+    );
+    expect(screen.getByRole("link", { name: "read the write-up" })).toHaveAttribute(
+      "href",
+      "https://github.com/aish21/ml-pricer/blob/master/docs/ml-inside-monte-carlo.md",
+    );
   });
 
   it("draws the barrier ladder as a labelled picture", () => {
@@ -102,7 +124,7 @@ describe("HowItWorksPage", () => {
     expect(screen.getByRole("link", { name: "Back to the pricer" })).toHaveAttribute("href", "/");
   });
 
-  it("stays under 400 words, with headroom", () => {
+  it("stays under 520 words", () => {
     const { container } = renderPage();
     // Every text node on the page (headings, lists, captions, link and diagram text),
     // joined by spaces so adjacent elements' words stay apart.
@@ -113,6 +135,6 @@ describe("HowItWorksPage", () => {
       .join(" ")
       .split(/\s+/)
       .filter((word) => /\w/.test(word));
-    expect(words.length).toBeLessThan(380);
+    expect(words.length).toBeLessThan(520);
   });
 });

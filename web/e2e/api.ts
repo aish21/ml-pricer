@@ -9,6 +9,7 @@ const BODIES: Record<string, string> = {
   price: fixture("price"),
   diagnostics: fixture("diagnostics"),
   risk: fixture("risk"),
+  "worst-of/price": fixture("worst-of-price"),
 };
 
 export interface ApiMock {
@@ -22,7 +23,10 @@ async function mockApi(page: Page): Promise<ApiMock> {
   const calls: string[] = [];
   const failing = new Map<string, number>();
   await page.route("**/api/v2/**", async (route) => {
-    const endpoint = new URL(route.request().url()).pathname.split("/").pop() ?? "";
+    const endpoint = new URL(route.request().url()).pathname.replace(
+      /.*\/api\/v2\/(phoenix\/|market-data\/)?/,
+      "",
+    );
     calls.push(endpoint);
     const status = failing.get(endpoint);
     if (status) {

@@ -379,7 +379,7 @@ def test_dividend_settings_reject_unbounded_cache():
 
 def test_dividend_provider_rejects_invalid_cash_distributions():
     history = pd.DataFrame(
-        {"Dividends": [-1.0]},
+        {"Close": [100.0], "Dividends": [-1.0]},
         index=pd.to_datetime(["2026-07-01T20:00:00Z"]),
     )
     provider = YFinanceDividendProvider(
@@ -395,7 +395,7 @@ def test_dividend_provider_rejects_invalid_cash_distributions():
 
 def test_dividend_provider_rejects_partial_trailing_history():
     history = pd.DataFrame(
-        {"Dividends": [0.0, 0.0]},
+        {"Close": [100.0, 101.0], "Dividends": [0.0, 0.0]},
         index=pd.to_datetime(["2026-06-01T20:00:00Z", "2026-07-14T20:00:00Z"]),
     )
     provider = YFinanceDividendProvider(

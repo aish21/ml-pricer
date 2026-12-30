@@ -38,6 +38,9 @@ where = ["."]
 include = ["app*", "src*"]
 exclude = ["unittests*"]
 
+[tool.setuptools.package-data]
+"src.final.worst_of" = ["hedge_network.npz"]
+
 [tool.pytest.ini_options]
 testpaths = ["unittests"]
 addopts = "-ra"

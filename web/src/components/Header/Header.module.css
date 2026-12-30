@@ -37,7 +37,8 @@
 
 .nav {
   display: flex;
-  gap: var(--space-6);
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-6);
 }
 
 /* NavLink sets aria-current on the page in view; show it in text colour, without an underline. */

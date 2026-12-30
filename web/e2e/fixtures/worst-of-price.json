@@ -1,0 +1,32 @@
+{
+  "status": "success",
+  "result": {
+    "pricing_method": "monte_carlo_ml_hedge",
+    "price": 0.8866205897904583,
+    "standard_error": 0.00021304257644660436,
+    "confidence_interval": [
+      0.886203026340623,
+      0.8870381532402937
+    ],
+    "n_paths": 24576,
+    "seed": 42,
+    "latency_ms": 192,
+    "ml": {
+      "used": true,
+      "plain_paths": 416894,
+      "unavailable_reason": null
+    },
+    "accuracy": {
+      "target_half_width": 0.0005,
+      "achieved_half_width": 0.0004175634498353445,
+      "target_met": true,
+      "stopped_by": "target",
+      "n_paths": 24576,
+      "batches": 3,
+      "deadline_ms": 2000,
+      "queued_ms": 2,
+      "elapsed_ms": 192,
+      "engine_version": "worst-of-mc-v1"
+    }
+  }
+}

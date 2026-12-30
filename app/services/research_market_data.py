@@ -439,6 +439,7 @@ class _DividendCashObservation:
     period_end: date
     cash_distributions: float
     observations: int
+    closes: pd.Series
 
 
 class YFinanceDividendProvider:
@@ -460,15 +461,26 @@ class YFinanceDividendProvider:
     def get_yield(
         self, symbol: str, spot: float, valuation_time: datetime
     ) -> DividendYieldObservation:
+        observation, cache_hit = self._get_history(symbol, valuation_time)
+        return self._to_yield(observation, spot, cache_hit=cache_hit)
+
+    def get_closes(self, symbol: str, valuation_time: datetime) -> pd.Series:
+        """The past year's daily closes, indexed by UTC time."""
+        return self._get_history(symbol, valuation_time)[0].closes
+
+    def _get_history(
+        self, symbol: str, valuation_time: datetime
+    ) -> tuple[_DividendCashObservation, bool]:
+        """One year of history, and whether it came from the cache."""
         normalized_time = _normalize_aware_time(valuation_time, "valuation_time")
         key = (symbol.upper(), normalized_time.date())
         now = self._monotonic_clock()
         hit, cached = self._cache.get(key, now)
         if hit:
-            return self._to_yield(cached, spot, cache_hit=True)
-        cash_observation = self._request_history(symbol, normalized_time)
-        self._cache.put(key, cash_observation, now + self.settings.cache_ttl_seconds)
-        return self._to_yield(cash_observation, spot, cache_hit=False)
+            return cached, True
+        observation = self._request_history(symbol, normalized_time)
+        self._cache.put(key, observation, now + self.settings.cache_ttl_seconds)
+        return observation, False
 
     def _request_history(
         self, symbol: str, valuation_time: datetime
@@ -503,12 +515,13 @@ class YFinanceDividendProvider:
         history: Any, valuation_time: datetime
     ) -> _DividendCashObservation:
         try:
-            if history.empty or "Dividends" not in history:
+            if history.empty or not {"Dividends", "Close"} <= set(history):
                 raise ResearchMarketInvalidResponseError(
                     "Yahoo Finance omitted dividend history"
                 )
             timestamps = pd.to_datetime(history.index, utc=True)
             dividends = pd.to_numeric(history["Dividends"], errors="coerce")
+            closes = pd.to_numeric(history["Close"], errors="coerce")
         except ResearchMarketDataError:
             raise
         except (AttributeError, KeyError, TypeError, ValueError) as exc:
@@ -540,6 +553,8 @@ class YFinanceDividendProvider:
             period_end=period_end,
             cash_distributions=float(positive.sum()),
             observations=int(positive.count()),
+            # Dates, not times: exchanges close at different hours.
+            closes=closes.where(closes > 0).set_axis(timestamps.normalize()),
         )
 
     @staticmethod

@@ -1,7 +1,9 @@
-import { useId, type ReactNode } from "react";
+import { useId } from "react";
 import type { Frequency, NoteInputs } from "../../domain/note";
 import { formatHalfWidth } from "../../domain/format";
 import { UNDERLIERS, type Underlier } from "../../domain/underliers";
+import { Checkbox, NumberField, Row } from "../Field/Field";
+import fieldStyles from "../Field/Field.module.css";
 import { openSeasoned, type NoteFormValues } from "./formValues";
 import styles from "./NoteForm.module.css";
 
@@ -61,12 +63,12 @@ export function NoteForm({
   return (
     <form className={styles.form} noValidate onSubmit={(e) => e.preventDefault()}>
       <div className={styles.stacked}>
-        <label htmlFor={`${id}-underlier`} className={styles.label}>
+        <label htmlFor={`${id}-underlier`} className={fieldStyles.label}>
           Underlier
         </label>
         <select
           id={`${id}-underlier`}
-          className={styles.control}
+          className={fieldStyles.control}
           value={underlier}
           aria-describedby={underlierError ? underlierErrorId : undefined}
           onChange={(e) => {
@@ -85,7 +87,7 @@ export function NoteForm({
           ))}
         </select>
         {underlierError && (
-          <p id={underlierErrorId} className={styles.error} role="alert">
+          <p id={underlierErrorId} className={fieldStyles.error} role="alert">
             {underlierError}
           </p>
         )}
@@ -95,7 +97,7 @@ export function NoteForm({
         <Row label="Maturity" htmlFor={`${id}-maturity`}>
           <select
             id={`${id}-maturity`}
-            className={styles.control}
+            className={fieldStyles.control}
             value={values.maturityYears}
             onChange={(e) =>
               set({ maturityYears: Number(e.target.value) as NoteInputs["maturityYears"] })
@@ -111,7 +113,7 @@ export function NoteForm({
         <Row label="Observations" htmlFor={`${id}-frequency`}>
           <select
             id={`${id}-frequency`}
-            className={styles.control}
+            className={fieldStyles.control}
             value={values.frequency}
             onChange={(e) => set({ frequency: e.target.value as Frequency })}
           >
@@ -141,7 +143,7 @@ export function NoteForm({
         <Row label="Accuracy" htmlFor={`${id}-accuracy`}>
           <select
             id={`${id}-accuracy`}
-            className={styles.control}
+            className={fieldStyles.control}
             value={values.accuracy}
             onChange={(e) =>
               set({ accuracy: Number(e.target.value) as NoteInputs["accuracy"] })
@@ -203,98 +205,3 @@ export function NoteForm({
 type TextKey = {
   [K in keyof NoteFormValues]: NoteFormValues[K] extends string ? K : never;
 }[keyof NoteFormValues];
-
-function Row({
-  label,
-  detail,
-  unit,
-  htmlFor,
-  children,
-}: {
-  label: string;
-  detail?: string;
-  /** Shown beside the control; repeated here for screen readers. */
-  unit?: string;
-  htmlFor: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className={styles.row}>
-      <label htmlFor={htmlFor} className={styles.label}>
-        {label}
-        {detail && <span className={styles.detail}> {detail}</span>}
-        {unit && <span className={styles.srOnly}> ({unit})</span>}
-      </label>
-      {children}
-    </div>
-  );
-}
-
-function NumberField({
-  id,
-  label,
-  detail,
-  unit,
-  value,
-  error,
-  inputMode = "decimal",
-  onChange,
-}: {
-  id: string;
-  label: string;
-  detail?: string;
-  unit?: string;
-  value: string;
-  error: string | undefined;
-  inputMode?: "decimal" | "numeric";
-  onChange: (value: string) => void;
-}) {
-  const errorId = `${id}-error`;
-  return (
-    <div className={styles.field}>
-      <Row label={label} detail={detail} unit={unit} htmlFor={id}>
-        <span className={styles.inputWrap}>
-          <input
-            id={id}
-            className={styles.control}
-            type="text"
-            inputMode={inputMode}
-            autoComplete="off"
-            spellCheck={false}
-            value={value}
-            aria-invalid={error ? true : undefined}
-            aria-describedby={error ? errorId : undefined}
-            onChange={(e) => onChange(e.target.value)}
-          />
-          {unit && (
-            <span className={styles.unit} aria-hidden="true">
-              {unit}
-            </span>
-          )}
-        </span>
-      </Row>
-      {error && (
-        <p id={errorId} className={styles.error}>
-          {error}
-        </p>
-      )}
-    </div>
-  );
-}
-
-function Checkbox({
-  label,
-  checked,
-  onChange,
-}: {
-  label: string;
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-}) {
-  return (
-    <label className={styles.checkbox}>
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-      {label}
-    </label>
-  );
-}
