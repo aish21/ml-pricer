@@ -139,3 +139,34 @@ again beside the network.
 4. `smooth` takes less than twice as long as `plain`.
 5. The hedge helps a little on top, 1.2 to 2 times after its cost. Sobol helps more with few observation dates.
 6. The stop rule does not fire.
+
+## Amendment 1: slopes worked out backwards
+
+Added 2026-12-30, before the main run. It follows a first look at variance and time on tuning notes 0 and 1, which the plan allows.
+
+**What was seen.** `smooth` cuts the variance of delta 5 to 25 times and of vega 3.5 to 15 times. But it takes 2 to 6 times as long as
+`plain`, not under 2 as predicted. Each of up to 45 bumped markets needs its own normal probabilities at every
+observation date. Skipping repeated work saved up to a quarter, with payoffs unchanged to 1e-13.
+
+**A method the plan missed.** With no jumps left, each path's value has a slope in every input. All the
+slopes can be found from *one* simulation of the unbumped market by applying the chain rule from maturity back to today. This is the
+*adjoint* method, or backpropagation in ML. The idea of path-wise Greeks for these notes is Yu's [2]. Leaving it out would make
+the rival weaker than it should be.
+
+**Keeping the same target.** A slope is the limit of a tiny bump, and our Greeks are defined by a bump of 1% or 1 point. The
+two differ slightly. So the estimate has two parts:
+
+`average slope, on many paths  +  average of (smooth bump − slope), on a few other paths`
+
+The second part is small and has little noise, so it needs few paths. The sum estimates exactly the bumped Greek.
+
+| New name | What it is |
+| --- | --- |
+| `slopes` | `smooth`, with slopes backwards plus the correction |
+
+`slopes-hedge` and `slopes-sobol` replace `smooth-hedge` and `smooth-sobol` if `slopes` beats `smooth` on notes 0 to 2.
+
+- **Paths for each part** are split to minimise the time, using variances and times from notes 0 to 2, with one split for each number
+  of stocks.
+- **Check 5, added.** On single paths, the slopes match a bump of one millionth, except on paths that sit on a kink.
+- **Prediction.** `slopes` makes a 10-stock report 2 to 4 times faster than `smooth`.
