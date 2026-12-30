@@ -158,10 +158,12 @@ export function useResearchMarket(symbol: string | null, type: UnderlierType) {
   });
 }
 
+export const WORST_OF_PRICE = "worst-of-price";
+
 /** While disabled it still returns this request's answer if there is one. */
 export function useWorstOfPrice(request: WorstOfRequest, enabled: boolean) {
   return useQuery({
-    queryKey: ["worst-of-price", request],
+    queryKey: [WORST_OF_PRICE, request],
     queryFn: async ({ signal }) =>
       (await apiPost<{ result: WorstOfResult }>("/api/v2/worst-of/price", request, signal)).result,
     staleTime: Infinity,

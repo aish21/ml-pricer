@@ -1,5 +1,6 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { useBasketMarket, useWorstOfPrice } from "../api/queries";
+import { useBasketMarket, useWorstOfPrice, WORST_OF_PRICE } from "../api/queries";
 import type { WorstOfResult } from "../api/types";
 import type { Freshness } from "../components/PriceCard/PriceCard";
 import {
@@ -14,6 +15,7 @@ import { useSettled } from "./useSettled";
 
 /** The worst-of screen's state. As on the one-stock page, only valid inputs are priced. */
 export function useWorstOfState() {
+  const queryClient = useQueryClient();
   const [values, setValues] = useState<BasketValues>(DEFAULT_BASKET);
   const [useMl, setUseMl] = useState(true);
   const [shown, setShown] = useState<WorstOfResult | null>(null);
@@ -25,8 +27,8 @@ export function useWorstOfState() {
 
   // The same note both ways. Only the chosen way runs; the other keeps its answer if it
   // already ran for exactly these terms, which is what makes the two comparable.
-  const withMl = useWorstOfPrice(worstOfRequest(settled, true), useMl);
-  const withoutMl = useWorstOfPrice(worstOfRequest(settled, false), !useMl);
+  const withMl = useWorstOfPrice(worstOfRequest(settled, true), valid && useMl);
+  const withoutMl = useWorstOfPrice(worstOfRequest(settled, false), valid && !useMl);
   const active = useMl ? withMl : withoutMl;
   if (active.data && active.data !== shown) setShown(active.data);
 
@@ -48,7 +50,11 @@ export function useWorstOfState() {
     setValues,
     errors,
     useMl,
-    setUseMl,
+    setUseMl(next: boolean) {
+      // Turning a query off does not stop it, and two runs at once would slow each other.
+      void queryClient.cancelQueries({ queryKey: [WORST_OF_PRICE] });
+      setUseMl(next);
+    },
     shown,
     freshness,
     withMl: withMl.data ?? null,

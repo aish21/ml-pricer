@@ -5,7 +5,7 @@ import { formatCount, formatHalfWidth, formatMs, formatPrice } from "../../domai
 import cardStyles from "../PriceCard/PriceCard.module.css";
 import type { Freshness } from "../PriceCard/PriceCard";
 import styles from "./BasketPrice.module.css";
-import { comparePrices, compareSpeed } from "./comparison";
+import { comparePrices, compareSpeed, pathSaving } from "./comparison";
 
 interface BasketPriceProps {
   /** The last successful price; null before the first one arrives. */
@@ -31,7 +31,14 @@ export function BasketPrice({
   onRetry,
 }: BasketPriceProps) {
   const headingId = useId();
-  const plainPaths = result?.ml.plain_paths;
+  const plainPaths = result?.ml.plain_paths ?? null;
+  // Out of date without an error means a term is invalid, so there is no note to compare.
+  const invalid = freshness === "outOfDate" && !error;
+  const row = (ml: boolean) => ({
+    run: ml ? withMl : withoutMl,
+    running: ml === useMl && freshness === "updating",
+    onRun: ml === useMl ? onRetry : () => onUseMlChange(ml),
+  });
 
   return (
     <>
@@ -80,10 +87,17 @@ export function BasketPrice({
           )}
         </p>
         {result && !result.accuracy.target_met && (
-          <p className={cardStyles.shortfall}>
-            Target ±{formatHalfWidth(result.accuracy.target_half_width)} not reached in{" "}
-            {result.accuracy.deadline_ms / 1000} s; this is the best estimate.
-          </p>
+          <div className={cardStyles.errorRow}>
+            <p className={cardStyles.shortfall}>
+              Target ±{formatHalfWidth(result.accuracy.target_half_width)} not reached in{" "}
+              {result.accuracy.deadline_ms / 1000} s; this is the best estimate.
+            </p>
+            {freshness === "current" && (
+              <button type="button" className={cardStyles.retry} onClick={onRetry}>
+                Run again
+              </button>
+            )}
+          </div>
         )}
         {result?.ml.unavailable_reason && (
           <p className={cardStyles.shortfall}>
@@ -100,13 +114,8 @@ export function BasketPrice({
             </button>
           </div>
         )}
-        {result && plainPaths && (
-          <p className={styles.saving}>
-            The same error bar would take about{" "}
-            <strong>{formatCount(Number(plainPaths.toPrecision(2)))} paths</strong> without ML,{" "}
-            {Math.round(plainPaths / result.n_paths)}× as many. A path with ML takes longer, so
-            compare the times below.
-          </p>
+        {result && plainPaths !== null && (
+          <p className={styles.saving}>{pathSaving(plainPaths, result.n_paths)}</p>
         )}
       </section>
 
@@ -114,24 +123,31 @@ export function BasketPrice({
         <h2 id={`${headingId}-both`} className={cardStyles.heading}>
           The same note, both ways
         </h2>
-        <div className={styles.scroll}>
-          <table className={styles.table}>
-            <thead>
-              <tr>
-                <th scope="col">Method</th>
-                <th scope="col">Price</th>
-                <th scope="col">95% error</th>
-                <th scope="col">Paths</th>
-                <th scope="col">Time</th>
-              </tr>
-            </thead>
-            <tbody>
-              <RunRow label="With ML" run={withMl} onRun={() => onUseMlChange(true)} />
-              <RunRow label="Without ML" run={withoutMl} onRun={() => onUseMlChange(false)} />
-            </tbody>
-          </table>
-        </div>
-        {withMl?.ml.used && withoutMl && (
+        {invalid ? (
+          <p className={styles.verdict}>Correct the terms to compare.</p>
+        ) : (
+          <div className={styles.scroll}>
+            <table className={styles.table}>
+              <thead>
+                <tr>
+                  <th scope="col">Method</th>
+                  <th scope="col">Price</th>
+                  <th scope="col">95% error</th>
+                  <th scope="col">Paths</th>
+                  <th scope="col">Time</th>
+                </tr>
+              </thead>
+              <tbody>
+                <RunRow
+                  label={withMl?.ml.used === false ? "With ML (unavailable)" : "With ML"}
+                  {...row(true)}
+                />
+                <RunRow label="Without ML" {...row(false)} />
+              </tbody>
+            </table>
+          </div>
+        )}
+        {!invalid && withMl?.ml.used && withoutMl && (
           <p className={styles.verdict}>
             {compareSpeed(withMl, withoutMl)} {comparePrices(withMl, withoutMl)}
           </p>
@@ -149,10 +165,12 @@ export function BasketPrice({
 function RunRow({
   label,
   run,
+  running,
   onRun,
 }: {
   label: string;
   run: WorstOfResult | null;
+  running: boolean;
   onRun: () => void;
 }) {
   return (
@@ -167,9 +185,13 @@ function RunRow({
         </>
       ) : (
         <td colSpan={4}>
-          <button type="button" className={cardStyles.retry} onClick={onRun}>
-            Run it {label.toLowerCase().replace("ml", "ML")}
-          </button>
+          {running ? (
+            "Running…"
+          ) : (
+            <button type="button" className={cardStyles.retry} onClick={onRun}>
+              Run it {label.toLowerCase().replace("ml", "ML")}
+            </button>
+          )}
         </td>
       )}
     </tr>

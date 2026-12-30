@@ -1,6 +1,7 @@
 """Pricing the worst-of note, and live inputs for its basket."""
 
 import logging
+import threading
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from functools import lru_cache
@@ -9,6 +10,7 @@ from typing import Any, Callable, Sequence
 import numpy as np
 import pandas as pd
 
+from app.services.market_data_common import LiveMarketDataError
 from app.services.research_market_data import (
     ResearchMarketInvalidResponseError,
     ResearchMarketUnsupportedError,
@@ -28,6 +30,8 @@ logger = logging.getLogger(__name__)
 MIN_SHARED_RETURNS = 200
 # Each stock takes several provider calls, nearly all of it waiting.
 MARKET_THREADS = 4
+# A build holds a compute slot while it waits for providers, so only one runs at a time.
+_market_build = threading.Lock()
 
 
 @lru_cache(maxsize=1)
@@ -103,6 +107,19 @@ def build_basket_market(
     The correlation is the average over all pairs, from the past year's daily
     returns. ``providers`` has the four data sources of the research market service.
     """
+    if not _market_build.acquire(blocking=False):
+        raise LiveMarketDataError(
+            "live data for another basket is being fetched; retry shortly"
+        )
+    try:
+        return _build_basket_market(symbols, providers, now)
+    finally:
+        _market_build.release()
+
+
+def _build_basket_market(
+    symbols: Sequence[str], providers: Any, now: datetime | None
+) -> dict[str, Any]:
     providers = providers or get_research_market_data_service()
     now = now or datetime.now(timezone.utc)
 

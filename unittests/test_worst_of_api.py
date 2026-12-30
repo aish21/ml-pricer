@@ -234,6 +234,19 @@ def test_market_endpoint_returns_the_basket_and_hides_provider_failures(monkeypa
     assert failed.json()["message"] == "Yahoo Finance is unavailable"
 
 
+def test_one_market_build_at_a_time_leaves_the_other_slots_for_pricing(monkeypatch):
+    fake = FakeProviders({"MSFT": closes(0.9), "AMZN": closes(0.8)})
+    monkeypatch.setattr(
+        worst_of_service, "get_research_market_data_service", lambda: fake
+    )
+    body = {"symbols": ["MSFT", "AMZN"]}
+    with worst_of_service._market_build:
+        busy = client.post(MARKET_URL, json=body)
+    assert busy.status_code == 503
+    assert "another basket" in busy.json()["message"]
+    assert client.post(MARKET_URL, json=body).status_code == 200
+
+
 @pytest.mark.parametrize(
     "symbols", [["MSFT"], ["MSFT", "MSFT"], ["MSFT", "A/../B"], ["X"] * 11]
 )

@@ -186,7 +186,8 @@ export function BasketForm({
               : values.liveAsOf
                 ? `Live market built ${formatTime(values.liveAsOf)}.`
                 : `Saved market from ${formatDate(SAVED_BASKET_MARKET.as_of)}.`}{" "}
-            Correlation starts at the past year&rsquo;s average, which is not a forecast.
+            Correlation starts at the past year&rsquo;s average, kept within 0 to 0.9. It is not a
+            forecast.
           </p>
           {marketFailed && !buildingMarket && (
             <p className={fieldStyles.error} role="alert">

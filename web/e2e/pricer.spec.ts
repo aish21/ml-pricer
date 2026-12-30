@@ -61,7 +61,7 @@ test("the several-stocks page opens priced with ML, and the switch prices withou
   expect(await seriousViolations(page)).toEqual([]);
 
   await page.getByRole("switch", { name: "ML assistance" }).click();
-  await expect(page.getByRole("button", { name: /^Run it/ })).toHaveCount(0);
+  await expect(page.getByText(/The prices differ by/)).toBeVisible();
   expect(api.calls).toEqual(["worst-of/price", "worst-of/price"]);
 });
 
@@ -99,7 +99,7 @@ test.describe("at phone width", () => {
 
     // The comparison may scroll inside its card, but no column should need it to.
     await page.getByRole("switch", { name: "ML assistance" }).click();
-    await expect(page.getByRole("button", { name: /^Run it/ })).toHaveCount(0);
+    await expect(page.getByText(/The prices differ by/)).toBeVisible();
     const cut = await page.getByRole("table").first().evaluate((table) => {
       const box = table.parentElement!;
       return box.scrollWidth - box.clientWidth;

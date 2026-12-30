@@ -8,6 +8,8 @@ interface Outcome {
   half_width?: number;
   latency_ms?: number;
   target_met?: boolean;
+  queued_ms?: number;
+  plain_paths?: number;
 }
 
 /** The default basket's answer at ±0.0005, rounded from the local backend. */
@@ -17,6 +19,8 @@ export function worstOfResult(useMl: boolean, outcome: Outcome = {}): WorstOfRes
     half_width = useMl ? 0.00042 : 0.0005,
     latency_ms = useMl ? 194 : 1121,
     target_met = true,
+    queued_ms = 0,
+    plain_paths = 416_894,
   } = outcome;
   const n_paths = useMl ? 24_576 : 286_720;
   return {
@@ -27,7 +31,11 @@ export function worstOfResult(useMl: boolean, outcome: Outcome = {}): WorstOfRes
     n_paths,
     seed: 42,
     latency_ms,
-    ml: { used: useMl, plain_paths: useMl ? 416_894 : null, unavailable_reason: null },
+    ml: {
+      used: useMl,
+      plain_paths: useMl ? plain_paths : null,
+      unavailable_reason: null,
+    },
     accuracy: {
       target_half_width: 0.0005,
       achieved_half_width: half_width,
@@ -36,7 +44,7 @@ export function worstOfResult(useMl: boolean, outcome: Outcome = {}): WorstOfRes
       n_paths,
       batches: n_paths / 8192,
       deadline_ms: 2000,
-      queued_ms: 0,
+      queued_ms,
       elapsed_ms: latency_ms,
       engine_version: "worst-of-mc-v1",
     },

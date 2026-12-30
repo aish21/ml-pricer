@@ -5,6 +5,7 @@ import { http, HttpResponse } from "msw";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 import { createQueryClient } from "../api/queryClient";
+import type { WorstOfRequest } from "../api/types";
 import { API } from "../test/pricing";
 import { server } from "../test/server";
 import { mockWorstOfApi, worstOfResult } from "../test/worstOf";
@@ -33,7 +34,7 @@ describe("WorstOfPage", () => {
     expect(await within(priceCard()).findByText("0.8866")).toBeInTheDocument();
     expect(within(priceCard()).getByText("± 0.00042 (95%)")).toBeInTheDocument();
     expect(within(priceCard()).getByText("24,576 paths · 194 ms")).toBeInTheDocument();
-    expect(within(priceCard()).getByText("420,000 paths")).toBeInTheDocument();
+    expect(priceCard()).toHaveTextContent("about 420,000 paths without ML, 17× as many");
     expect(mlSwitch()).toBeChecked();
     expect(calls).toHaveLength(1);
     expect(calls[0]!.use_ml).toBe(true);
@@ -72,7 +73,9 @@ describe("WorstOfPage", () => {
 
     await waitFor(() => expect(comparison()).not.toHaveTextContent("faster"));
     expect(
-      await within(comparison()).findByRole("button", { name: "Run it with ML" }),
+      await within(comparison()).findByRole("button", {
+        name: "Run it with ML",
+      }),
     ).toBeInTheDocument();
   });
 
@@ -104,9 +107,7 @@ describe("WorstOfPage", () => {
 
     await user.click(screen.getByRole("button", { name: "Remove MSFT" }));
     await user.click(screen.getByRole("button", { name: "Remove AMZN" }));
-    await waitFor(() =>
-      expect(calls.at(-1)!.stocks.map((s) => s.symbol)).toEqual(["META", "JPM"]),
-    );
+    await waitFor(() => expect(calls.at(-1)!.stocks.map((s) => s.symbol)).toEqual(["META", "JPM"]));
     expect(screen.getByRole("button", { name: "Remove META" })).toBeDisabled();
   });
 
@@ -137,7 +138,10 @@ describe("WorstOfPage", () => {
 
     expect(await screen.findByText(/Live market built/)).toBeInTheDocument();
     await waitFor(() =>
-      expect(calls.at(-1)).toMatchObject({ correlation: 0.6, risk_free_rate: 0.03 }),
+      expect(calls.at(-1)).toMatchObject({
+        correlation: 0.6,
+        risk_free_rate: 0.03,
+      }),
     );
   });
 
@@ -153,6 +157,89 @@ describe("WorstOfPage", () => {
       "Live market data is not available right now.",
     );
     expect(screen.getByText(/Saved market from/)).toBeInTheDocument();
+  });
+
+  it.each([
+    [40_000, "1.6× as many"],
+    [213, "ML does not reduce the paths this note needs. It is easy to price either way."],
+    [0, "ML does not reduce the paths this note needs. It is easy to price either way."],
+  ])("describes a saving of %i plain paths truthfully", async (plain_paths, text) => {
+    mockWorstOfApi(() => worstOfResult(true, { plain_paths }));
+    renderPage();
+    await within(priceCard()).findByText("0.8866");
+    expect(priceCard()).toHaveTextContent(text);
+    expect(priceCard()).not.toHaveTextContent("0× as many");
+  });
+
+  it("can run a note again after it ran out of time", async () => {
+    let late = true;
+    const calls = mockWorstOfApi(() => worstOfResult(true, { target_met: !late }));
+    const user = renderPage();
+    const again = await within(priceCard()).findByRole("button", {
+      name: "Run again",
+    });
+
+    late = false;
+    await user.click(again);
+
+    await waitFor(() => expect(again).not.toBeInTheDocument());
+    expect(calls).toHaveLength(2);
+  });
+
+  it("runs a failed method from its row in the table", async () => {
+    mockWorstOfApi();
+    const user = renderPage();
+    await within(priceCard()).findByText("0.8866");
+    server.use(http.post(`${API}/worst-of/price`, () => HttpResponse.json({}, { status: 503 })));
+    await user.click(mlSwitch());
+    await screen.findByRole("alert");
+
+    mockWorstOfApi();
+    await user.click(within(comparison()).getByRole("button", { name: "Run it without ML" }));
+
+    expect(await within(priceCard()).findByText("0.8871")).toBeInTheDocument();
+  });
+
+  it("stops the run it is leaving, so the two never compete for the server", async () => {
+    let left: AbortSignal | undefined;
+    server.use(
+      http.post(`${API}/worst-of/price`, async ({ request }) => {
+        const body = (await request.clone().json()) as WorstOfRequest;
+        if (body.use_ml) {
+          left = request.signal;
+          await new Promise((resolve) => setTimeout(resolve, 300));
+        }
+        return HttpResponse.json({
+          status: "success",
+          result: worstOfResult(body.use_ml!),
+        });
+      }),
+    );
+    const user = renderPage();
+    expect(within(comparison()).getByText("Running…")).toBeInTheDocument();
+    await waitFor(() => expect(left).toBeDefined());
+
+    await user.click(mlSwitch());
+
+    await within(priceCard()).findByText("0.8871");
+    expect(left!.aborted).toBe(true);
+    expect(
+      within(comparison()).getByRole("button", { name: "Run it with ML" }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows no comparison, and prices nothing, while a term is invalid", async () => {
+    const calls = mockWorstOfApi();
+    const user = renderPage();
+    await within(priceCard()).findByText("0.8866");
+
+    await user.clear(screen.getByRole("textbox", { name: "AMZN volatility" }));
+    expect(comparison()).toHaveTextContent("Correct the terms to compare.");
+    expect(comparison()).not.toHaveTextContent("0.8866");
+
+    await user.click(mlSwitch());
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(calls).toHaveLength(1);
   });
 
   it("says when a price was made without the network", async () => {

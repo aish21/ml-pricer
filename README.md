@@ -50,7 +50,7 @@ of executable market quotes.
   500–1,000 Monte Carlo paths. So every price is still simulated
   ([why](#engineering-decisions)).
 - **Shipped like a product.** A FastAPI backend and a React + TypeScript app
-  deployed on Railway. CI runs 299 Python tests, the web app's unit tests,
+  deployed on Railway. CI runs 300 Python tests, the web app's unit tests,
   Playwright end-to-end tests and clean container builds before every merge.
   A production smoke check runs every six hours.
 

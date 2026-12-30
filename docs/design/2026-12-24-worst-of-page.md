@@ -1,7 +1,7 @@
 # Worst-of note page design
 
 Status: approved 2026-12-24. The network passed the sealed audit in
-[the research plan](../../research/ml-monte-carlo/stages/r4-one-network.md) on 2026-12-25, so building
+[the research plan](https://github.com/aish21/ml-pricer/blob/research/ml-monte-carlo/research/ml-monte-carlo/stages/r4-one-network.md) on 2026-12-25, so building
 can start.
 
 Built 2026-12-30 as one pull request with the page visible, as the owner asked. The audit's last

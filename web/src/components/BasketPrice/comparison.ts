@@ -1,8 +1,23 @@
 import type { WorstOfResult } from "../../api/types";
-import { formatHalfWidth, formatMs } from "../../domain/format";
+import { formatCount, formatHalfWidth, formatMs } from "../../domain/format";
+
+/** Waits shorter than this change little: a deadline is 2 s. */
+const LONG_WAIT_MS = 100;
 
 /** What this note's own two runs show about speed, and nothing about other notes. */
 export function compareSpeed(ml: WorstOfResult, plain: WorstOfResult): string {
+  for (const [name, { accuracy }] of [
+    ["with", ml],
+    ["without", plain],
+  ] as const) {
+    // Queueing counts against the deadline, so this miss says nothing about the method.
+    if (!accuracy.target_met && accuracy.queued_ms > LONG_WAIT_MS) {
+      return (
+        `The run ${name} ML waited ${formatMs(accuracy.queued_ms)} for a busy server and had ` +
+        `less time to price, so these times cannot be compared. Run it again.`
+      );
+    }
+  }
   if (!ml.accuracy.target_met) {
     return "The ML run stopped before reaching the target, so these times cannot be compared.";
   }
@@ -20,6 +35,19 @@ export function compareSpeed(ml: WorstOfResult, plain: WorstOfResult): string {
   return (
     `ML met the target ${ratio.toFixed(1)}× faster: ` +
     `${formatMs(ml.latency_ms)} instead of ${formatMs(plain.latency_ms)}.`
+  );
+}
+
+/** How many paths this ML run saved, judged by the noise it measured on its own paths. */
+export function pathSaving(plainPaths: number, paths: number): string {
+  const ratio = plainPaths / paths;
+  if (ratio < 1.1) {
+    return "ML does not reduce the paths this note needs. It is easy to price either way.";
+  }
+  return (
+    `The same error bar would take about ${formatCount(Number(plainPaths.toPrecision(2)))} paths ` +
+    `without ML, ${ratio.toFixed(ratio < 10 ? 1 : 0)}× as many. ` +
+    `A path with ML takes longer, so compare the times below.`
   );
 }
 
