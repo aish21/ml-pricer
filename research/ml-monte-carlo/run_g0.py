@@ -353,9 +353,10 @@ def main() -> None:
     elif args.mode == "scale":
         report = scale()
     elif args.mode == "time":
-        report = [
-            r for i in range(NOTES) for n in JUDGED_SIZES for r in time_cell(i, n)
-        ]
+        # One fresh process each: in a long one, storing the normals gets slower.
+        cells = [(i, n) for i in range(NOTES) for n in JUDGED_SIZES]
+        with ProcessPoolExecutor(1, max_tasks_per_child=1) as pool:
+            report = [r for rows in pool.map(time_cell, *zip(*cells)) for r in rows]
     else:
         cells = [(i, n) for n in reversed(SIZES) for i in range(NOTES)]
         with ProcessPoolExecutor(args.workers) as pool:

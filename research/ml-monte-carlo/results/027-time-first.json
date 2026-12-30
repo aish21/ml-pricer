@@ -1,0 +1,758 @@
+[
+ {
+  "note": 0,
+  "assets": 3,
+  "kind": "price",
+  "engine": 0.03277859999798238,
+  "network": 0.0649085000040941
+ },
+ {
+  "note": 0,
+  "assets": 3,
+  "kind": "delta",
+  "engine": 0.058753899997100234,
+  "network": 0.12327450001612306
+ },
+ {
+  "note": 0,
+  "assets": 3,
+  "kind": "vega",
+  "engine": 0.05904330010525882,
+  "network": 0.1256116001168266
+ },
+ {
+  "note": 0,
+  "assets": 5,
+  "kind": "price",
+  "engine": 0.05519139999523759,
+  "network": 0.0948129000607878
+ },
+ {
+  "note": 0,
+  "assets": 5,
+  "kind": "delta",
+  "engine": 0.0932680000551045,
+  "network": 0.17810759996064007
+ },
+ {
+  "note": 0,
+  "assets": 5,
+  "kind": "vega",
+  "engine": 0.09331250004470348,
+  "network": 0.17971039994154125
+ },
+ {
+  "note": 0,
+  "assets": 10,
+  "kind": "price",
+  "engine": 0.10502899996936321,
+  "network": 0.220222849980928
+ },
+ {
+  "note": 0,
+  "assets": 10,
+  "kind": "delta",
+  "engine": 0.19203999999444932,
+  "network": 0.3503066999837756
+ },
+ {
+  "note": 0,
+  "assets": 10,
+  "kind": "vega",
+  "engine": 0.1906652000034228,
+  "network": 0.34509679989423603
+ },
+ {
+  "note": 1,
+  "assets": 3,
+  "kind": "price",
+  "engine": 0.03286690008826554,
+  "network": 0.06468269997276366
+ },
+ {
+  "note": 1,
+  "assets": 3,
+  "kind": "delta",
+  "engine": 0.05907640000805259,
+  "network": 0.13034239993430674
+ },
+ {
+  "note": 1,
+  "assets": 3,
+  "kind": "vega",
+  "engine": 0.06000179995317012,
+  "network": 0.12953659996856004
+ },
+ {
+  "note": 1,
+  "assets": 5,
+  "kind": "price",
+  "engine": 0.05448769999202341,
+  "network": 0.09605059999739751
+ },
+ {
+  "note": 1,
+  "assets": 5,
+  "kind": "delta",
+  "engine": 0.09473280003294349,
+  "network": 0.18911770009435713
+ },
+ {
+  "note": 1,
+  "assets": 5,
+  "kind": "vega",
+  "engine": 0.09370139997918159,
+  "network": 0.19152840005699545
+ },
+ {
+  "note": 1,
+  "assets": 10,
+  "kind": "price",
+  "engine": 0.10577529994770885,
+  "network": 0.21595374995376915
+ },
+ {
+  "note": 1,
+  "assets": 10,
+  "kind": "delta",
+  "engine": 0.30616720009129494,
+  "network": 0.4108612999552861
+ },
+ {
+  "note": 1,
+  "assets": 10,
+  "kind": "vega",
+  "engine": 0.30774199997540563,
+  "network": 0.4427385999588296
+ },
+ {
+  "note": 2,
+  "assets": 3,
+  "kind": "price",
+  "engine": 0.03299830004107207,
+  "network": 0.06512745004147291
+ },
+ {
+  "note": 2,
+  "assets": 3,
+  "kind": "delta",
+  "engine": 0.060619099996984005,
+  "network": 0.13123910001013428
+ },
+ {
+  "note": 2,
+  "assets": 3,
+  "kind": "vega",
+  "engine": 0.061173200025223196,
+  "network": 0.13289040001109242
+ },
+ {
+  "note": 2,
+  "assets": 5,
+  "kind": "price",
+  "engine": 0.0534654000075534,
+  "network": 0.09808100003283471
+ },
+ {
+  "note": 2,
+  "assets": 5,
+  "kind": "delta",
+  "engine": 0.09578309999778867,
+  "network": 0.19721599982585758
+ },
+ {
+  "note": 2,
+  "assets": 5,
+  "kind": "vega",
+  "engine": 0.09700189996510744,
+  "network": 0.1950217999983579
+ },
+ {
+  "note": 2,
+  "assets": 10,
+  "kind": "price",
+  "engine": 0.10535989992786199,
+  "network": 0.22416470007738099
+ },
+ {
+  "note": 2,
+  "assets": 10,
+  "kind": "delta",
+  "engine": 0.27063249994535,
+  "network": 0.4419684000313282
+ },
+ {
+  "note": 2,
+  "assets": 10,
+  "kind": "vega",
+  "engine": 0.3088935000123456,
+  "network": 0.4420151000376791
+ },
+ {
+  "note": 3,
+  "assets": 3,
+  "kind": "price",
+  "engine": 0.03283949999604374,
+  "network": 0.06450954999309033
+ },
+ {
+  "note": 3,
+  "assets": 3,
+  "kind": "delta",
+  "engine": 0.06235770008061081,
+  "network": 0.12864840007387102
+ },
+ {
+  "note": 3,
+  "assets": 3,
+  "kind": "vega",
+  "engine": 0.062121400027535856,
+  "network": 0.12718500010669231
+ },
+ {
+  "note": 3,
+  "assets": 5,
+  "kind": "price",
+  "engine": 0.05498999997507781,
+  "network": 0.09763550001662225
+ },
+ {
+  "note": 3,
+  "assets": 5,
+  "kind": "delta",
+  "engine": 0.09526159998495132,
+  "network": 0.19355610001366585
+ },
+ {
+  "note": 3,
+  "assets": 5,
+  "kind": "vega",
+  "engine": 0.0960775000276044,
+  "network": 0.19126550003420562
+ },
+ {
+  "note": 3,
+  "assets": 10,
+  "kind": "price",
+  "engine": 0.10533980000764132,
+  "network": 0.22000830009346828
+ },
+ {
+  "note": 3,
+  "assets": 10,
+  "kind": "delta",
+  "engine": 0.30985349998809397,
+  "network": 0.43902649998199195
+ },
+ {
+  "note": 3,
+  "assets": 10,
+  "kind": "vega",
+  "engine": 0.31085420004092157,
+  "network": 0.4499571999767795
+ },
+ {
+  "note": 4,
+  "assets": 3,
+  "kind": "price",
+  "engine": 0.0328306999290362,
+  "network": 0.06586120004067197
+ },
+ {
+  "note": 4,
+  "assets": 3,
+  "kind": "delta",
+  "engine": 0.06249849998857826,
+  "network": 0.13001480011735111
+ },
+ {
+  "note": 4,
+  "assets": 3,
+  "kind": "vega",
+  "engine": 0.06342370004858822,
+  "network": 0.12966380000580102
+ },
+ {
+  "note": 4,
+  "assets": 5,
+  "kind": "price",
+  "engine": 0.053260300075635314,
+  "network": 0.09602624998660758
+ },
+ {
+  "note": 4,
+  "assets": 5,
+  "kind": "delta",
+  "engine": 0.09663579997140914,
+  "network": 0.19273959996644408
+ },
+ {
+  "note": 4,
+  "assets": 5,
+  "kind": "vega",
+  "engine": 0.09710190002806485,
+  "network": 0.19298990000970662
+ },
+ {
+  "note": 4,
+  "assets": 10,
+  "kind": "price",
+  "engine": 0.10473260004073381,
+  "network": 0.21993545000441372
+ },
+ {
+  "note": 4,
+  "assets": 10,
+  "kind": "delta",
+  "engine": 0.3124132000375539,
+  "network": 0.45277810003608465
+ },
+ {
+  "note": 4,
+  "assets": 10,
+  "kind": "vega",
+  "engine": 0.30530819995328784,
+  "network": 0.4422971000894904
+ },
+ {
+  "note": 5,
+  "assets": 3,
+  "kind": "price",
+  "engine": 0.0333911000052467,
+  "network": 0.07189030008157715
+ },
+ {
+  "note": 5,
+  "assets": 3,
+  "kind": "delta",
+  "engine": 0.06399349996354431,
+  "network": 0.1305471999803558
+ },
+ {
+  "note": 5,
+  "assets": 3,
+  "kind": "vega",
+  "engine": 0.06398510001599789,
+  "network": 0.1310554000083357
+ },
+ {
+  "note": 5,
+  "assets": 5,
+  "kind": "price",
+  "engine": 0.05284050002228469,
+  "network": 0.0970964499283582
+ },
+ {
+  "note": 5,
+  "assets": 5,
+  "kind": "delta",
+  "engine": 0.09671800001524389,
+  "network": 0.1914462000131607
+ },
+ {
+  "note": 5,
+  "assets": 5,
+  "kind": "vega",
+  "engine": 0.09628349996637553,
+  "network": 0.1922848999965936
+ },
+ {
+  "note": 5,
+  "assets": 10,
+  "kind": "price",
+  "engine": 0.10685809992719442,
+  "network": 0.18513160006841645
+ },
+ {
+  "note": 5,
+  "assets": 10,
+  "kind": "delta",
+  "engine": 0.3016353000421077,
+  "network": 0.4460038000252098
+ },
+ {
+  "note": 5,
+  "assets": 10,
+  "kind": "vega",
+  "engine": 0.2768535999348387,
+  "network": 0.40484099998138845
+ },
+ {
+  "note": 6,
+  "assets": 3,
+  "kind": "price",
+  "engine": 0.032259700004942715,
+  "network": 0.0659831499797292
+ },
+ {
+  "note": 6,
+  "assets": 3,
+  "kind": "delta",
+  "engine": 0.06175300001632422,
+  "network": 0.12977020000107586
+ },
+ {
+  "note": 6,
+  "assets": 3,
+  "kind": "vega",
+  "engine": 0.06165240006521344,
+  "network": 0.12907659995835274
+ },
+ {
+  "note": 6,
+  "assets": 5,
+  "kind": "price",
+  "engine": 0.05322700005490333,
+  "network": 0.09770764998393133
+ },
+ {
+  "note": 6,
+  "assets": 5,
+  "kind": "delta",
+  "engine": 0.09331079991534352,
+  "network": 0.18776089989114553
+ },
+ {
+  "note": 6,
+  "assets": 5,
+  "kind": "vega",
+  "engine": 0.09631180006545037,
+  "network": 0.1860396999400109
+ },
+ {
+  "note": 6,
+  "assets": 10,
+  "kind": "price",
+  "engine": 0.10541950003243983,
+  "network": 0.18947285000467673
+ },
+ {
+  "note": 6,
+  "assets": 10,
+  "kind": "delta",
+  "engine": 0.24212330009322613,
+  "network": 0.42022229998838156
+ },
+ {
+  "note": 6,
+  "assets": 10,
+  "kind": "vega",
+  "engine": 0.29337570001371205,
+  "network": 0.4325416999636218
+ },
+ {
+  "note": 7,
+  "assets": 3,
+  "kind": "price",
+  "engine": 0.033058099914342165,
+  "network": 0.06454794993624091
+ },
+ {
+  "note": 7,
+  "assets": 3,
+  "kind": "delta",
+  "engine": 0.059374900069087744,
+  "network": 0.12153389991726726
+ },
+ {
+  "note": 7,
+  "assets": 3,
+  "kind": "vega",
+  "engine": 0.05367659998591989,
+  "network": 0.12061240000184625
+ },
+ {
+  "note": 7,
+  "assets": 5,
+  "kind": "price",
+  "engine": 0.05314540001563728,
+  "network": 0.09501915011787787
+ },
+ {
+  "note": 7,
+  "assets": 5,
+  "kind": "delta",
+  "engine": 0.09309310000389814,
+  "network": 0.16678610001690686
+ },
+ {
+  "note": 7,
+  "assets": 5,
+  "kind": "vega",
+  "engine": 0.07576640008483082,
+  "network": 0.1693915999494493
+ },
+ {
+  "note": 7,
+  "assets": 10,
+  "kind": "price",
+  "engine": 0.10424339992459863,
+  "network": 0.18183519993908703
+ },
+ {
+  "note": 7,
+  "assets": 10,
+  "kind": "delta",
+  "engine": 0.30016550002619624,
+  "network": 0.4296246999874711
+ },
+ {
+  "note": 7,
+  "assets": 10,
+  "kind": "vega",
+  "engine": 0.29052390006836504,
+  "network": 0.3857780999969691
+ },
+ {
+  "note": 8,
+  "assets": 3,
+  "kind": "price",
+  "engine": 0.03274309996049851,
+  "network": 0.06575440004235134
+ },
+ {
+  "note": 8,
+  "assets": 3,
+  "kind": "delta",
+  "engine": 0.05854820006061345,
+  "network": 0.11510200006887317
+ },
+ {
+  "note": 8,
+  "assets": 3,
+  "kind": "vega",
+  "engine": 0.058432199992239475,
+  "network": 0.11646000016480684
+ },
+ {
+  "note": 8,
+  "assets": 5,
+  "kind": "price",
+  "engine": 0.052753600059077144,
+  "network": 0.09615029999986291
+ },
+ {
+  "note": 8,
+  "assets": 5,
+  "kind": "delta",
+  "engine": 0.09234380000270903,
+  "network": 0.16653560008853674
+ },
+ {
+  "note": 8,
+  "assets": 5,
+  "kind": "vega",
+  "engine": 0.07874739996623248,
+  "network": 0.1745151000795886
+ },
+ {
+  "note": 8,
+  "assets": 10,
+  "kind": "price",
+  "engine": 0.10506279999390244,
+  "network": 0.1817169999703765
+ },
+ {
+  "note": 8,
+  "assets": 10,
+  "kind": "delta",
+  "engine": 0.30835149995982647,
+  "network": 0.39027749991510063
+ },
+ {
+  "note": 8,
+  "assets": 10,
+  "kind": "vega",
+  "engine": 0.28978580003604293,
+  "network": 0.4219687000149861
+ },
+ {
+  "note": 9,
+  "assets": 3,
+  "kind": "price",
+  "engine": 0.03268699999898672,
+  "network": 0.06786365003790706
+ },
+ {
+  "note": 9,
+  "assets": 3,
+  "kind": "delta",
+  "engine": 0.05962160008493811,
+  "network": 0.11917389987502247
+ },
+ {
+  "note": 9,
+  "assets": 3,
+  "kind": "vega",
+  "engine": 0.05179229995701462,
+  "network": 0.11776299984194338
+ },
+ {
+  "note": 9,
+  "assets": 5,
+  "kind": "price",
+  "engine": 0.05347399995662272,
+  "network": 0.0978310500504449
+ },
+ {
+  "note": 9,
+  "assets": 5,
+  "kind": "delta",
+  "engine": 0.09222059999592602,
+  "network": 0.17137569992337376
+ },
+ {
+  "note": 9,
+  "assets": 5,
+  "kind": "vega",
+  "engine": 0.09244299994315952,
+  "network": 0.1701522000366822
+ },
+ {
+  "note": 9,
+  "assets": 10,
+  "kind": "price",
+  "engine": 0.10465919994749129,
+  "network": 0.18196230003377423
+ },
+ {
+  "note": 9,
+  "assets": 10,
+  "kind": "delta",
+  "engine": 0.30184949992690235,
+  "network": 0.4376934999600053
+ },
+ {
+  "note": 9,
+  "assets": 10,
+  "kind": "vega",
+  "engine": 0.28691210004035383,
+  "network": 0.4259236000943929
+ },
+ {
+  "note": 10,
+  "assets": 3,
+  "kind": "price",
+  "engine": 0.032514499966055155,
+  "network": 0.06427550001535565
+ },
+ {
+  "note": 10,
+  "assets": 3,
+  "kind": "delta",
+  "engine": 0.05683899996802211,
+  "network": 0.11810249998234212
+ },
+ {
+  "note": 10,
+  "assets": 3,
+  "kind": "vega",
+  "engine": 0.04823640000540763,
+  "network": 0.11648969992529601
+ },
+ {
+  "note": 10,
+  "assets": 5,
+  "kind": "price",
+  "engine": 0.05322060000617057,
+  "network": 0.09831370000028983
+ },
+ {
+  "note": 10,
+  "assets": 5,
+  "kind": "delta",
+  "engine": 0.09270040004048496,
+  "network": 0.17015539994463325
+ },
+ {
+  "note": 10,
+  "assets": 5,
+  "kind": "vega",
+  "engine": 0.08044289995450526,
+  "network": 0.16733750002458692
+ },
+ {
+  "note": 10,
+  "assets": 10,
+  "kind": "price",
+  "engine": 0.10412039991933852,
+  "network": 0.1839234500657767
+ },
+ {
+  "note": 10,
+  "assets": 10,
+  "kind": "delta",
+  "engine": 0.3011875000083819,
+  "network": 0.4265733999200165
+ },
+ {
+  "note": 10,
+  "assets": 10,
+  "kind": "vega",
+  "engine": 0.2816896000877023,
+  "network": 0.42787719995249063
+ },
+ {
+  "note": 11,
+  "assets": 3,
+  "kind": "price",
+  "engine": 0.03222500008996576,
+  "network": 0.06469565007137135
+ },
+ {
+  "note": 11,
+  "assets": 3,
+  "kind": "delta",
+  "engine": 0.05764609994366765,
+  "network": 0.125205900054425
+ },
+ {
+  "note": 11,
+  "assets": 3,
+  "kind": "vega",
+  "engine": 0.05080130009446293,
+  "network": 0.11477340012788773
+ },
+ {
+  "note": 11,
+  "assets": 5,
+  "kind": "price",
+  "engine": 0.05363750003743917,
+  "network": 0.09615255007520318
+ },
+ {
+  "note": 11,
+  "assets": 5,
+  "kind": "delta",
+  "engine": 0.08933049999177456,
+  "network": 0.1638319999910891
+ },
+ {
+  "note": 11,
+  "assets": 5,
+  "kind": "vega",
+  "engine": 0.09148320008534938,
+  "network": 0.16513149999082088
+ },
+ {
+  "note": 11,
+  "assets": 10,
+  "kind": "price",
+  "engine": 0.1032836000667885,
+  "network": 0.1800150999915786
+ },
+ {
+  "note": 11,
+  "assets": 10,
+  "kind": "delta",
+  "engine": 0.3008401000406593,
+  "network": 0.4227987000485882
+ },
+ {
+  "note": 11,
+  "assets": 10,
+  "kind": "vega",
+  "engine": 0.28430230007506907,
+  "network": 0.4330517001217231
+ }
+]

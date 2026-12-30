@@ -136,3 +136,17 @@ enough for C5. A jump share between 40% and 60% would be too close to call, and 
   to its knock-in, late in its life, would show more knock-in noise than these.
 - Three stocks per note are measured, not all ten.
 - The engine is not the best method without ML. That is G1's job, so no speed-up here counts towards C9.
+
+## Amendment: time every case in a fresh process
+
+Added 2026-12-30, after the first timing run and before the second.
+
+**What was wrong.** The first run timed all 36 cases in one process. A plain 10-stock Greek took
+192 ms on the first note and about 300 ms on the later ones. Repeating three of those notes in a new process
+gave 191 to 193 ms each. Storing the random numbers, about 165 MB for 10 stocks, had become slower as the process
+aged. The extra 100 ms fell on both methods alike, which hides part of the network's cost and flatters it.
+
+**The change.** Each case gets a new process. Nothing else changes. The first timings are kept as
+`results/027-time-first.json`.
+
+**It cannot decide C5.** Before any timing, the network removes 12× of the noise in a price and about 3× in a Greek.
