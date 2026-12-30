@@ -1,7 +1,7 @@
 # Programme 2: ML for risk numbers, then for realistic markets
 
-Status: **draft of 2026-12-30, waiting for approval.** Nothing in it has been run except the planning
-check in [log entry 026](log.md). The [first programme](README.md) is finished.
+Status: **approved 2026-12-30.** [G0](stages/g0-greek-noise.md) is under way. Results are in [log.md](log.md),
+from entry 026. The [first programme](README.md) is finished.
 
 ## In short
 
@@ -265,11 +265,9 @@ Every one of these ends with a result that can be explained and used.
 | 22 numbers give 22 chances to be fooled | Corrected for multiple tests, and judged by the worst Greek |
 | Greeks are accurate but the market model is wrong | Track M, and a plain statement of the model on the page |
 
-## Decisions needed
+## Decisions made
 
-1. **The direction:** risk numbers first, then realistic markets.
-2. **Permission to start G0,** which is short and needs no long training. Its own page, with seeds, sizes
-   and pass rule, is written and committed before it runs.
+- 2026-12-30: the direction, risk numbers first and then realistic markets, and the start of G0.
 
 ## Sources
 
