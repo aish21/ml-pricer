@@ -1,0 +1,154 @@
+# G2: does a network add anything once the jumps are gone?
+
+Written 2026-12-30, before any training. Status: **waiting for approval.** Results are added below. Changes go in a dated amendment.
+
+## Question
+
+[G1](g1-best-without-ml.md) built the fastest risk report without ML. Its noise is now smooth, and most of it is in vega.
+**Can a trained hedge make that report at least 1.5 times faster?**
+
+If not, track G stops, and the finding is "remove the jumps, and ML is not needed".
+
+## What was measured before planning
+
+Entry 029. No training. Tuning notes 0 and 1 only.
+
+### A ceiling for any network
+
+A hedge holds amounts of each stock, decided from the past, over one step. Suppose the holdings were *perfect*. How much noise would be
+left? This can be measured by restarting many paths from the same point and seeing how much of what follows is explained by the
+next move. It needs no network, and no network of this kind can do better.
+
+How many times less vega noise than the rival, 10 stocks, with holdings of each stock and of squares and products of moves:
+
+| Hedge dates in the year | Note 0, 4 observations | Note 1, 12 observations |
+| ---: | --- | --- |
+| 4 | 1.7 | |
+| 12 | 3.4 (2.9 to 3.9) | 2.3 (2.1 to 2.6) |
+| 24 | 8.4 (4.9 to 28) | 3.9 (2.5 to 9.0) |
+
+Average of the five noisiest vegas, except for 4 dates, which is the noisiest one. Range: two standard errors. The bottom row is rough.
+
+- **How often the hedge acts matters most.** One hedge per observation date, as in G1's regression hedge, could never have won with 4 dates.
+- **Holdings alone are not enough.** Without squares and products the cuts at 12 dates are 2.0 and 1.7.
+
+### What the network costs
+
+An untrained network of the shape below takes 4.4 ms for each hedge date, for 8,192 paths and 10 stocks. The rival's main pass takes about
+200 ms. So 24 dates add about half.
+
+### What that allows
+
+Speed-up of a whole report on 10 stocks, with the correction's noise and time included. "Gets 80%" means that the network removes 80% of what perfect holdings
+would.
+
+| Hedge dates | Note | Perfect | Gets 90% | Gets 80% | Gets 60% |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 12 | 0 | 1.94 | 1.69 | 1.51 | 1.25 |
+| 24 | 0 | 2.91 | 2.13 | 1.71 | 1.25 |
+| 12 | 1 | 1.46 | 1.36 | 1.28 | 1.14 |
+| 24 | 1 | 1.77 | 1.54 | 1.37 | 1.13 |
+
+**This is a close call.** A pass needs a network that gets roughly 80% to 90% of the way to perfect. It also makes C9, 2 times faster on a sealed exam, look unlikely in
+this form.
+
+## The design
+
+```mermaid
+flowchart LR
+  P["Path so far<br/>steered levels, weights,<br/>gaps to the worst stock"] --> N["Small network<br/>the same one for every stock"]
+  N --> H["Holdings for<br/>every delta and vega"]
+  M["Next move<br/>as first drawn, not steered"] --> G["Gain<br/>averages zero"]
+  H --> G
+  G --> R["Slope minus gain"]
+  S["Slope of the path<br/>from G1, capped"] --> R
+```
+
+**One small network, shared by all stocks.** For stock `i` it reads the stock's gap to the worst, its volatility and the common state: both weights, both
+steered levels, expected missed coupons and time left. It returns a few numbers for each stock. The gain taken off the vega of stock `i` is
+
+`own part (i's move and its square)  +  Σ_r f_r(i) × (Σ_j g_r(j) × move of j)`
+
+The second part lets every stock's move help every stock's Greek, at a cost that grows with `n` and not with `n²`. Products of moves
+enter in the same way. Four terms `r`. Delta has its own outputs. Correlation and rate are not hedged, because they are far from
+deciding the report.
+
+**No bias.** The state uses only the past. The gain is earned on the moves as they were first drawn, before any steering, and
+those average zero whatever happened before. Squares and products have their known averages taken off. So every gain
+averages zero for any weights. The correction of G1 is unchanged.
+
+**Trained on the noise of Greeks directly.** The backward pass gives every path's slopes, so they are the labels. The loss is
+the leftover variance of pair means, summed over all deltas and vegas in units of the accuracy each needs. New paths are drawn for every step, so
+nothing can be memorised.
+
+## Change to the programme's plan
+
+The programme lists four versions. This one is **d**: jumps removed, trained on Greeks. It goes first, because it alone
+decides the stage. The others explain *why* it works, so they run only if it passes:
+
+- **c**, the same network without jump removal, for C7;
+- **b**, a network trained on the noise of the price, whose gain is then differentiated, for C8;
+- **a**, today's network, is known from G0.
+
+## Steps
+
+### Step 1. Cheap check, notes 0 to 2
+
+3 and 10 stocks, one network for each note. Four settings: 12 or 24 hedge dates, 8 or 16 units in each of two layers. No others.
+
+- **Go on if** the best setting makes the 10-stock report at least 1.25 times faster (geometric mean of three notes).
+- Otherwise one diagnosis is allowed: train one case 4 times longer. If its speed-up is still under 1.25, G2 stops.
+
+### Step 2. The test, notes 3 to 11
+
+The best setting is frozen. 5 and 10 stocks, 18 new networks, on notes that chose nothing in this stage. The rival runs beside it on the same paths and in the same
+timing session, with its own best split of paths.
+
+- **Pass:** at least **1.5 times** faster than the rival (geometric mean over 9 notes) with 5 *or* with 10 stocks, and the lower end of that
+  95% interval is above 1.2. The second part is new. It guards against two chances to pass.
+- **Fail:** track G stops.
+
+These notes chose the rival in G1, which helps the rival slightly. That is the safe direction.
+
+## Checks that must pass first
+
+1. **Exact answer.** One stock, untrained and trained weights: price, delta and vega match the grid within 4 standard errors.
+2. **Only the past.** Changing a path's later moves does not change its earlier holdings.
+3. **Average gain is zero,** for every Greek in every case. Largest under the limit for the number of tests, average within 1.96 standard errors.
+4. **No bias** against entry 028's reference, by the same two rules.
+5. **Tails.** The largest variance of 16 blocks is at most 3 times the median. G1 showed why this is needed.
+
+## Settings, fixed in advance
+
+| | |
+| --- | --- |
+| Scoring | Time to a full report, as in G1. Same accuracy |
+| Variance | 16 blocks of 8,192 paths, 16 for the correction, coefficients from a separate one |
+| Timing | 1 thread, alone, a fresh process for each case, median of 5 alternating rounds |
+| Seeds | 1030 training, 1031 variance, 1032 timing, 1033 step 1 scoring |
+| Training time | Not in the score, but reported with the number of reports that pays it back |
+
+## Resources
+
+| | Limit |
+| --- | --- |
+| Step 1 | 24 networks, at most 30 minutes each, 5 at a time: at most 2.5 hours |
+| Step 2 | 18 networks, at most 60 minutes each, 5 at a time: at most 4 hours |
+| Computer | 5 low-priority processes with 1 thread each, about 2 GB each. Timing runs alone afterwards |
+| Other | No container, no downloads, nothing on the site. The PyTorch environment from R2 |
+
+A short timed trial comes first. If a network cannot see at least 8 million paths within its limit, that is recorded before step 1.
+
+## Predictions
+
+1. Step 1 passes, at about 1.35 times. 24 dates beat 12, and 8 units beat 16.
+2. The network gets about 75% of the way to perfect holdings.
+3. With 10 stocks step 2 gives about 1.35 times, so **G2 is more likely to fail its 1.5 bar than to pass.** I put a pass at about one in three.
+4. The gain is smaller on notes with 12 observation dates.
+
+## If it fails
+
+The result is still useful: a report 13 times faster with no ML, and a measured reason why ML has little left to add. Track M, realistic markets, starts either way.
+
+One idea is kept out of this stage on purpose. A gain can also be an *option-like* function of a move whose average is known by formula. That
+raises the ceiling at the same number of dates, but costs more per date. It would need its own plan.

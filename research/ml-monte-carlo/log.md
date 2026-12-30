@@ -607,3 +607,16 @@ entry. The plan is in [README.md](README.md).
 - **Also:** a simple regression hedge on top gained almost nothing with 10 stocks (8 settings, tuning notes). Sobol points help with 3 stocks and not with 10.
 - **Decision:** the rival is fixed. G2 may start once its own plan is approved.
 - **Resources:** 5 low-priority processes for 35 minutes in all, 1 thread for 10 minutes. No container, no training.
+
+## 029 · 2026-12-30 · Planning check: the most any hedge could add to G1's rival
+
+- **Question:** before planning G2, how much of the noise left in the rival could perfect holdings remove, and what would a network cost?
+- **Command:** one-off scripts, not kept. G2's code will include the ceiling.
+- **Set-up:** tuning notes 0 and 1, seed 1023. From each hedge date, 1,024 paths were restarted from each of 128 to 1,024 random states. The next move,
+  its squares and its products are independent with known size, so what they explain is an average and needs no fit.
+- **Result, 10 stocks, vega:** perfect holdings with squares and products cut the rival's noise 3.4 times (note 0) and 2.3 times (note 1) with 12 dates, and
+  about 8.4 and 3.9 times with 24, where the error is large. With one hedge for each of note 0's 4 observation dates: 1.7 times.
+- **Cost:** an untrained shared network takes 4.4 ms for each date, for 8,192 paths and 10 stocks. The rival's main pass takes about 200 ms.
+- **Reading:** a report 1.5 times faster needs a network that gets about 80% to 90% of the way to perfect.
+- **Decision:** plan G2 with 12 or 24 hedge dates, squares and products, and one version first ([plan](stages/g2-does-ml-add.md)). Nothing is trained before the plan is approved.
+- **Resources:** 5 low-priority processes for a few minutes. No container, no training.
