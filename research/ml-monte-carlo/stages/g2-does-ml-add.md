@@ -1,6 +1,6 @@
 # G2: does a network add anything once the jumps are gone?
 
-Written 2026-12-30, before any training. Status: **approved the same day, with Amendment 1.** Results are added below. Changes go in a dated amendment.
+Written 2026-12-30, before any training. Status: **approved the same day, with Amendment 1. Amendment 2 records the trial.** Results are added below. Changes go in a dated amendment.
 
 ## Question
 
@@ -168,3 +168,37 @@ Added 2026-12-30, approved with the plan and before any training. No pass rule, 
 | Step 2 | 70 minutes | 2 hours 40 minutes |
 
 The final timing is still 1 processor thread, alone, with the network in NumPy as it would be served. PyTorch with card support goes in a separate environment.
+
+## Amendment 2: what the trial changed
+
+Added 2026-12-30, after the trial and before step 1. No pass rule, note, setting, seed or timing rule changes.
+
+The trial was about 40 short training runs, **all on note 0** with 10 stocks and seed 1099, which nothing else uses. They were compared by leftover noise on fresh paths.
+
+**The first version cut the worst Greek's noise 1.5 to 1.7 times, where perfect holdings reach about 3.4.** A network four times larger barely helped. Comparing its
+holdings with perfect ones, date by date, showed two reasons.
+
+1. **It could not see what a stock had already done to a path.** A Greek is a sum of two factors: what a stock's price has done so far to the path's weight and shift, and
+   what the note is still worth. The first factor is known by a hedge date. It is now worked out by running the chain rule forward, and the network only learns the second.
+   Without this, some deltas could not be hedged at all.
+2. **It learned too slowly.** The holdings had the right pattern at half the right size. Four times more paths helped far more than a larger network.
+
+| Change | Leftover noise, 300 blocks |
+| --- | --- |
+| First version | 0.64 |
+| What each stock did to the path, and the shift's own direction | 0.58 |
+| Higher learning rate | 0.52 |
+| All dates share a part of their weights | 0.48 |
+| Learning rate falls in a straight line, not exponentially | 0.46 |
+| Products of the shared sums removed from each stock: cheaper, no loss | 0.46 |
+
+With 1,200 blocks the last version cut the worst Greek's noise 2.6 times (12 dates, 16 units).
+
+- **A mistake worth recording.** One variant showed a cut of 4.7 times, more than perfect holdings allow. It had dropped a sum but kept its known average, so its gain did not average zero.
+  The ceiling made the error obvious. Check 3 would also have caught it.
+- **A weakness.** The design was improved on note 0, and note 0 is in step 1. So step 1 is slightly favourable. Step 2 uses notes that were never looked at.
+- **Cost.** A pass with the hedge takes 1.35 (12 dates, 8 units) to 1.65 (24 dates, 8 units) times the rival's main pass.
+- **The card helps.** It trains all four settings at 6 blocks a second, so a note sees 18 million paths in step 1, above the 8 million required.
+- **Training, frozen now:** Adam, learning rate 0.01 falling to zero, 8,192 paths a step, 2,200 steps in step 1.
+
+**New prediction for step 1:** about 1.5 times, with 24 dates and 8 units the best. The first prediction (1.35) still stands for scoring.

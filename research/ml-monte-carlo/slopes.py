@@ -38,6 +38,7 @@ class SlopeEngine:
 
     def __init__(self, note: WorstOfNote, profile: float = PROFILE) -> None:
         self.note, n = note, note.n_assets
+        self.traders = []  # ``slope_hedge.Trader``s that follow each path.
         self.bumps = bumps_of(n)
         frame = ReportEngine(note, "smooth", profile)
         self.profiles, self.windows = frame.profiles, frame.windows
@@ -93,6 +94,9 @@ class SlopeEngine:
                 brownian = np.zeros_like(move)
                 gathered, around = np.zeros_like(move), np.zeros_like(move)
                 reach = Reach(note, move.shape)
+                x = np.repeat(level, move.shape[1], axis=1)
+                worst = x.min(axis=0)
+            self.follow(step - 1, number, x, worst, brownian, gathered, reach)
             first = note.observation_steps[number - 1] if number else 0
             start, date, end, _, shares = self.windows[window]
             day, by_day = step - 1 - first, self.profiles[number][1]
@@ -117,7 +121,12 @@ class SlopeEngine:
                 number += 1
                 if number == len(note.observation_steps):
                     break
+        self.follow(step, number, x, worst, brownian, gathered, reach)
         self.brownian = brownian
+
+    def follow(self, *seen) -> None:
+        for trader in self.traders:
+            trader.visit(self, *seen)
 
     def begin(self, n_paths: int) -> None:
         note, contract = self.note, self.note.contract
