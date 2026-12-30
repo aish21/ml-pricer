@@ -110,17 +110,32 @@ class Model(torch.nn.Module):
             layer("path", average).reshape(dates, CHANGES, -1, n_paths),
         )
 
+    def sums(self, amounts: torch.Tensor, move: torch.Tensor) -> torch.Tensor:
+        """Learned sums of all stocks' moves, the move along the shift, and the learned
+        sums' squares less their averages."""
+        learned = (amounts * move[:, None]).sum(dim=2)
+        along = (self.along[:, None] * move).sum(dim=1, keepdim=True)
+        spread = self.rho * amounts.sum(dim=2) ** 2
+        spread = spread + (1 - self.rho) * (amounts**2).sum(dim=2)
+        return torch.cat([learned, along, learned**2 - spread], dim=1)
+
+    def price_gain(self, block: Tensors) -> torch.Tensor:
+        """The same network as a hedge of the price: (1, path)."""
+        move, common = block["move"], block["common"]
+        by_stock, by_path = self.outputs(common, block["gap"])
+        amounts, own = by_stock[:, :TERMS], by_stock[:, TERMS:]
+        gain = (own[:, 0] * move + own[:, 1] * (move**2 - 1)).sum(dim=1)
+        gain = gain + (by_path[:, 0] * self.sums(amounts, move)).sum(dim=1)
+        size = self.roots[:, None] * (common[:, WEIGHT] + common[:, ALIVE])
+        return (size * gain).sum(dim=0, keepdim=True)
+
     def gain(self, block: Tensors) -> torch.Tensor:
         """The gain of every delta, then every vega: (Greek, path)."""
         rho, move, common = self.rho, block["move"], block["common"]
         n, n_paths = move.shape[1:]
         by_stock, by_path = self.outputs(common, block["gap"])
         amounts, delta, vega = by_stock.split([TERMS, PER_GREEK, PER_GREEK], dim=1)
-        learned = (amounts * move[:, None]).sum(dim=2)
-        along = (self.along[:, None] * move).sum(dim=1, keepdim=True)
-        held_in_all = amounts.sum(dim=2)
-        spread = rho * held_in_all**2 + (1 - rho) * (amounts**2).sum(dim=2)
-        sums = torch.cat([learned, along, learned**2 - spread], dim=1)
+        sums, held_in_all = self.sums(amounts, move), amounts.sum(dim=2)
 
         def linear(greek):
             shared = (greek[:, 2:] * sums[:, :SUMS, None]).sum(dim=1)
@@ -174,14 +189,18 @@ def train(
     limits,
     blocks: int,
     workers: int,
+    aim: str = "slopes",
 ) -> tuple[dict[Setting, SlopeHedge], dict]:
-    """One hedge for each setting, all from the same paths. No path is used twice."""
+    """One hedge for each setting, all from the same paths. No path is used twice.
+    With ``aim`` "price" it learns from the noise of the price, not of the Greeks."""
     started = time.perf_counter()
     device = "cuda" if torch.cuda.is_available() else "cpu"
     steps = steps_of(note, max(dates for dates, _ in settings))
     roots = torch.tensor(roots_of(note, steps), device=device)
     kinds = [bump.kind for bump in bumps_of(note.n_assets)][: 2 * note.n_assets]
     units = torch.tensor(widths(kinds) ** -2, dtype=torch.float32, device=device)
+    if aim == "price":
+        units = units[:1]
     models = {s: Model.fresh(note, s, seed).to(device) for s in settings}
     optimisers = {
         s: torch.optim.Adam(model.parameters(), lr=PEAK_RATE, betas=(0.9, 0.99))
@@ -196,12 +215,13 @@ def train(
         for number, shared in enumerate(feed):
             block = {k: torch.tensor(part, device=device) for k, part in shared.items()}
             with torch.no_grad():
-                before = left_over(block["slopes"], block["controls"]) @ units
+                before = left_over(block[aim], block["controls"]) @ units
             for setting, model in models.items():
                 seen = block
                 if len(model.steps) < len(steps):
                     seen = thinned(block, roots)
-                rest = block["slopes"] - model.gain(seen)
+                gain = model.price_gain if aim == "price" else model.gain
+                rest = block[aim] - gain(seen)
                 loss = left_over(rest, block["controls"]) @ units / before
                 optimiser = optimisers[setting]
                 for group in optimiser.param_groups:

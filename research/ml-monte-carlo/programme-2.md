@@ -181,7 +181,7 @@ Each can fail. C5 is the first programme's, unchanged. The others are new.
 
 ### G3. One network, full risk report
 
-**Plan written 2026-12-30, waiting for approval:** [stages/g3-one-network.md](stages/g3-one-network.md). It changes three points below, and says why.
+**Plan approved 2026-12-30:** [stages/g3-one-network.md](stages/g3-one-network.md). It changes three points below, and says why.
 
 - **Do:** train one generator for all notes, as in R4, on price and Greeks together. Measure the time
   to a full report: delta and vega for each stock, correlation and rate.
@@ -278,6 +278,7 @@ Every one of these ends with a result that can be explained and used.
 - 2026-12-30: the direction, risk numbers first and then realistic markets, and the start of G0.
 - 2026-12-30: the start of G1.
 - 2026-12-30: the start of G2, trained on the graphics card. It passed the same day.
+- 2026-12-30: the start of G3, with three changes to its plan.
 
 ## Sources
 

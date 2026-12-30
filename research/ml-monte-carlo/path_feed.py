@@ -33,6 +33,7 @@ class Paths:
             **{name: (dates, n, n_paths) for name in by_stock},
             **{name: (dates, n_paths) for name in by_path},
             "tangent": (periods, CARRIED, 2 * n, n_paths),
+            "price": (1, n_paths),
             "slopes": (2 * n, n_paths),
             "controls": (3 * n - 1, n_paths),
         }
@@ -42,7 +43,8 @@ class Paths:
             name: np.empty(shape, dtype=np.float32)
             for name, shape in self.shapes(n_paths).items()
         }
-        _, slopes = self.engine.values(greeks.normals_of(self.note, n_paths, seed))
+        normals = greeks.normals_of(self.note, n_paths, seed)
+        block["price"][:], slopes = self.engine.values(normals)
         slopes = slopes[: 2 * self.note.n_assets]
         block["slopes"][:] = np.clip(slopes, -self.limits, self.limits)
         block["controls"][:] = self.engine.controls()

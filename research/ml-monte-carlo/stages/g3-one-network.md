@@ -1,6 +1,6 @@
 # G3: one network for every note's risk report
 
-Written 2026-12-30, before any training. Status: **waiting for approval.** Results are added below. Changes go in a dated amendment.
+Written 2026-12-30, before any training. Status: **approved the same day. Step 1 is running.** Results are added below. Changes go in a dated amendment.
 
 ## Question
 
@@ -188,3 +188,18 @@ G2's five checks hold, with Amendment 3's repeat rule. Four more:
 | A chooser that misses a rare, large correction | The smallest chance for every path, the bound on weights, and the tail check |
 | The wide range has notes where the rival itself behaves badly | The rival is checked on the 12 new notes against plain bumping before anything is timed |
 | Many steps, many chances to pass | Each step has one rule, and only step 4 decides G3 |
+
+## Amendment 1: how step 1 is worked out
+
+Added 2026-12-30, after approval and before any run of this stage. No rule changes.
+
+**C7.** For each case, the *cut* is the noise of the noisiest vega before the hedge, over that of the noisiest one after it.
+
+- Ceiling with jumps: plain bumping. From each of the 24 hedge dates, 8 states are each started again 1,024 times, in 16 blocks. What the next move, its squares and its products explain is what perfect holdings would remove.
+- G2's hedge without jumps: its own cut, on 16 blocks.
+- C7 holds if the second over the first averages at least 0.7 (geometric mean of six cases).
+
+**C8.** The six networks use G2's settings, 4,400 steps, and the *same* paths as G2's networks for these notes, so the training seed is G2's 1030 and not 1041. The price's gain has the same parts as a Greek's: own moves, squares, and learned sums
+with their squares. Its derivative comes from bumps of 0.1%. It also gets the best size for each Greek, fitted on the block that fits the controls. G2's hedge gets no such help.
+
+The report time uses entry 031's correction and timings. C8 holds if the price-trained network's report takes at least 1.3 times as long (geometric mean of six cases).
