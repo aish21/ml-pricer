@@ -203,3 +203,22 @@ Added 2026-12-30, after approval and before any run of this stage. No rule chang
 with their squares. Its derivative comes from bumps of 0.1%. It also gets the best size for each Greek, fitted on the block that fits the controls. G2's hedge gets no such help.
 
 The report time uses entry 031's correction and timings. C8 holds if the price-trained network's report takes at least 1.3 times as long (geometric mean of six cases).
+
+## Amendment 2: step 2a's six settings
+
+Added 2026-12-30, before any of them was scored.
+
+**A stronger rule than the plan had.** When a barrier is a chance `Φ(z)`, a bump gives a difference of two `Φ`s and a slope gives the density. Both are known for every path at no real cost.
+Their gap, at each date and barrier, times what the crossing is roughly worth, is a guess of that path's correction. This needs no ML, so the rival may use it. It leaves less for the
+chooser to win, and the prediction for step 2b falls to one in three.
+
+**The slopes and the correction now share their paths.** The main paths already have slopes, so only the bumps have to be worked out for the picked ones.
+
+| | |
+| --- | --- |
+| Guess | size of the slopes, the gaps, or the two averaged |
+| Picked | single paths, or mirrored pairs together |
+| Floor | a path's chance is `(guess / average guess + 0.25) / 1.25` times the share. So none counts more than 5 times an average one |
+| Share of paths | the best one, as before |
+
+All six are scored on notes 0 to 2 with 5 and 10 stocks, seed 1043, by the time to a report. The best goes to the test on notes 3 to 11, with seed 1044 and measured times.

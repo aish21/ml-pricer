@@ -5,6 +5,10 @@ Run from the repository root. Step 1 needs PyTorch and G2's networks.
     python research/ml-monte-carlo/run_g3.py jumps --models <folder> --workers 6 --out <file>
     python research/ml-monte-carlo/run_g3.py train-price --models <folder> --workers 6 --out <file>
     python research/ml-monte-carlo/run_g3.py price --models <folder> --workers 6 --out <file>
+
+Step 2a, on the tuning notes:
+
+    python research/ml-monte-carlo/run_g3.py rules --workers 6 --out <file>
 """
 
 import argparse
@@ -17,15 +21,18 @@ from pathlib import Path
 import run_r1
 import numpy as np
 
+import choosing
 import classical
 import greeks
+from report import bumps_of
 from run_g0 import BLOCK, interval, note_of
-from run_g1 import summary
+from run_g1 import summary, widths
 from run_g2 import (
     BLOCKS,
     CEILING_BLOCKS,
     STATES,
     TRAIN_SEED,
+    best_split,
     capped,
     explained_by,
     load,
@@ -36,8 +43,10 @@ from slope_hedge import SlopeHedge, Trader
 from slopes import SlopeEngine
 
 SETTING, NAME = (24, 8), "24x8"
-JUMPS_SEED, PRICE_SEED = 1040, 1042
+JUMPS_SEED, PRICE_SEED, RULE_SEED = 1040, 1042, 1043
+PICKED = np.geomspace(0.01, 1, 41)  # Shares of paths that get the correction.
 JUMPS_CASES = [(n, 10) for n in range(3)] + [(n, 5) for n in range(3, 6)]
+RULE_CASES = [(n, k) for k in (10, 5) for n in range(3)]
 PRICE_CASES = [(n, k) for k in (10, 5) for n in range(3, 6)]
 C7_RATIO, C8_RATIO = 0.7, 1.3
 TINY = 1e-3  # Of a price, or in volatility.
@@ -224,6 +233,98 @@ def judge_c7(cells: list[dict]) -> dict:
     return judge([np.log(c["hedge"] / c["ceiling"]) for c in cells], C7_RATIO)
 
 
+# Step 2: which paths get the correction.
+
+
+def choice_cell(number, assets, seed: int, folder: Path | None = None) -> dict:
+    """Noise of a pair for every Greek, in units of its accuracy.
+
+    ``even`` is today's correction, on paths of its own. ``whole`` is each method with
+    every path corrected, and ``added`` what picking a share of them adds to it.
+    """
+    note, seed = note_of(number, assets), [seed, number, assets]
+    units = widths([bump.kind for bump in bumps_of(assets)])[:, None]
+    hedges = load(folder, note, number, [NAME]) if folder else {}
+    methods = capped(note, list(greeks.normals_of(note, BLOCK, [*seed, 0])))
+    methods.slopes.traders = [Trader(note, hedge) for hedge in hedges.values()]
+    rows, fitted, found = slice(0, 2 * assets), {}, []
+    for block in range(BLOCKS + 1):
+        normals = list(greeks.normals_of(note, BLOCK, [*seed, block]))
+        slopes = methods.slopes.values(normals)[1] / units
+        controls = classical.pair_means(methods.slopes.controls())
+        limits = methods.limits[1:] / units
+        held = np.clip(slopes, -limits, limits)
+        gains = {"slopes": np.zeros_like(held)}
+        for name, trader in zip(hedges, methods.slopes.traders):
+            gains[name] = np.zeros_like(held)
+            gains[name][rows] = trader.gain / units[rows]
+        left_of = {n: classical.pair_means(held - gain) for n, gain in gains.items()}
+        if block == 0:
+            for name, samples in left_of.items():
+                fitted[name] = greeks.coefficients(samples.T, controls).T
+            continue
+        bumped = methods.greeks_of(methods.engines["smooth"].payoffs(normals))[1:]
+        fix = bumped / units - held
+        on_pairs = classical.pair_means(fix)
+        row = {"even": on_pairs.var(axis=1), "main": {}, "whole": {}, "added": {}}
+        for name, samples in left_of.items():
+            samples = samples - fitted[name] @ controls
+            row["main"][name] = samples.var(axis=1)
+            row["whole"][name] = (samples + on_pairs).var(axis=1)
+        for name, guess in choosing.guesses(methods.slopes, slopes[rows], 1.0).items():
+            pairs = classical.pair_means(guess[None])[0]
+            row["added"][name + ", paths"] = [
+                choosing.added_noise(fix, choosing.chances(guess, s)) for s in PICKED
+            ]
+            row["added"][name + ", pairs"] = [
+                choosing.added_noise_by_pairs(fix, choosing.chances(pairs, s))
+                for s in PICKED
+            ]
+        found.append(row)
+    return {"note": number, "assets": assets, "blocks": found}
+
+
+def noise_of(cell: dict, part: str, name: str | None = None) -> np.ndarray:
+    blocks = [row[part] if name is None else row[part][name] for row in cell["blocks"]]
+    return np.mean(blocks, axis=0)
+
+
+def report_work(cell: dict, method: str, seconds: float, fix: float, guess=None):
+    """Noise times seconds for one block at the best share of corrected paths. ``fix``
+    is for a whole block of corrections. Without a guess they are on other paths."""
+    if guess is None:
+        main, extra = noise_of(cell, "main", method), noise_of(cell, "even")
+        return best_split(main, extra, seconds, fix)
+    noise = noise_of(cell, "whole", method) + noise_of(cell, "added", guess)
+    work = noise.max(axis=1) * (seconds + PICKED * fix)
+    return float(PICKED[np.argmin(work)]), float(work.min())
+
+
+def judge_settings(cells: list[dict]) -> dict:
+    """Step 2a on the tuning notes, with the timings of entries 030 and 031's kind."""
+    rows = json.loads((G2 / "030-time.json").read_text(encoding="utf-8"))
+    ten = {k: np.mean([row[k] for row in rows]) for k in ("slopes", "correction")}
+    rows = json.loads((G2 / "031-time.json").read_text(encoding="utf-8"))
+    five = [row for row in rows if row["assets"] == 5]
+    five = {k: np.mean([row[k] for row in five]) for k in ("slopes", "correction")}
+    result = {}
+    for name in cells[0]["blocks"][0]["added"]:
+        logs, shares = [], []
+        for cell in cells:
+            taken = ten if cell["assets"] == 10 else five
+            slopes, whole = taken["slopes"], taken["correction"]
+            _, old = report_work(cell, "slopes", slopes, whole)
+            share, new = report_work(cell, "slopes", slopes, whole - slopes, name)
+            logs.append(np.log(old / new))
+            shares.append(share)
+        result[name] = {
+            "faster": float(np.exp(np.mean(logs))),
+            "by_case": np.exp(logs).tolist(),
+            "shares": shares,
+        }
+    return result
+
+
 def train_price(folder: Path, blocks: int, workers: int) -> list[dict]:
     """The notes, paths and settings of G2's step 2, with another aim."""
     from train_g2 import train
@@ -244,14 +345,20 @@ def train_price(folder: Path, blocks: int, workers: int) -> list[dict]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("mode", choices=["jumps", "train-price", "price"])
-    parser.add_argument("--models", type=Path, required=True)
+    parser.add_argument("mode", choices=["jumps", "train-price", "price", "rules"])
+    parser.add_argument("--models", type=Path)
     parser.add_argument("--blocks", type=int, default=4_400)
     parser.add_argument("--workers", type=int, default=1)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     if args.mode == "train-price":
         result = train_price(args.models, args.blocks, args.workers)
+    elif args.mode == "rules":
+        with ProcessPoolExecutor(args.workers) as pool:
+            jobs = [pool.submit(choice_cell, *c, RULE_SEED) for c in RULE_CASES]
+            cells = [job.result() for job in jobs]
+        result = judge_settings(cells)
+        print(json.dumps(result, indent=1))
     else:
         cases, action, verdict = {
             "jumps": (JUMPS_CASES, jumps_cell, judge_c7),

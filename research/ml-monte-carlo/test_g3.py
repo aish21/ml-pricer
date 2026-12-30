@@ -9,7 +9,9 @@ import pytest
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1])]
 
+import choosing  # noqa: E402
 import greeks  # noqa: E402
+import run_g2  # noqa: E402
 import run_g3  # noqa: E402
 from slope_hedge import steps_of  # noqa: E402
 from slopes import SlopeEngine  # noqa: E402
@@ -90,3 +92,58 @@ def test_the_cut_is_that_of_the_noisiest_number():
 def test_c7_and_c8_follow_their_rules():
     assert run_g3.judge(np.log([0.8, 0.75, 0.9]), 0.7)["holds"]
     assert not run_g3.judge(np.log([0.6, 0.75, 0.7]), 0.7)["holds"]
+
+
+def test_chances_have_the_share_asked_for_and_a_floor():
+    size = np.random.default_rng(1).pareto(2.0, 50_000)
+    for share in (0.02, 0.1):
+        chance = choosing.chances(size, share)
+        assert chance.max() <= 1 and chance.mean() <= share * (1 + 1e-9)
+        assert chance.mean() > 0.9 * share
+        # No path counts more than 20 times as much as an average one.
+        assert share / chance.min() < 20
+
+
+@pytest.mark.parametrize("n_assets", [1, 3])
+def test_a_chosen_correction_agrees_with_an_even_one(n_assets):
+    note = basket(n_assets)
+    methods = run_g2.capped(note, list(greeks.normals_of(note, N_PATHS, [1])))
+    gaps = []
+    for block in range(12):
+        normals = list(greeks.normals_of(note, 8_192, [2, block]))
+        slopes = methods.capped_slopes(normals)
+        chance = choosing.chances(choosing.trouble(methods.slopes), 0.2)
+        picked = choosing.pick(chance, [3, block])
+        found = choosing.correction(methods, normals, slopes, chance, picked)
+        even = methods.greeks_of(methods.engines["smooth"].payoffs(normals)) - slopes
+        gaps.append(
+            choosing.on_pairs(found, picked, 8_192) - run_g2.classical.pair_means(even)
+        )
+    far = [distance(row) for row in np.concatenate(gaps, axis=1)[1:]]
+    assert np.abs(far).max() < 4
+
+
+def test_the_noise_of_choosing_is_worked_out_right():
+    rng = np.random.default_rng(4)
+    size = rng.exponential(size=4_096)
+    fix = size * rng.normal(size=(2, 4_096))
+    chance = choosing.chances(size, 0.2)
+    draws = []
+    for seed in range(4_000):
+        picked = choosing.pick(chance, [seed])
+        draws.append((fix[:, picked] / chance[picked]).sum(axis=1) / 4_096)
+    # The mean of 2,048 pairs, over many choices of the same paths.
+    expected = choosing.added_noise(fix, chance) / 2_048
+    np.testing.assert_allclose(np.var(draws, axis=0), expected, rtol=0.1)
+
+
+def test_the_guess_of_trouble_finds_the_noisy_paths():
+    note = run_g2.note_of(0, 5)
+    normals = list(greeks.normals_of(note, 16_384, [5]))
+    methods = run_g2.capped(note, normals)
+    slopes = methods.capped_slopes(normals)
+    fix = methods.greeks_of(methods.engines["smooth"].payoffs(normals)) - slopes
+    even = choosing.added_noise(fix, np.full(16_384, 0.1))[1:11].max()
+    guess = choosing.trouble(methods.slopes)
+    aimed = choosing.added_noise(fix, choosing.chances(guess, 0.1))[1:11].max()
+    assert aimed < 0.6 * even
