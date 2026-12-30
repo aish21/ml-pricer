@@ -5,6 +5,7 @@ Run from the repository root. ``train`` needs PyTorch. ``time`` should run alone
     python research/ml-monte-carlo/run_g2.py train 1 --models <folder> --workers 6 --out <train>
     python research/ml-monte-carlo/run_g2.py variance 1 --models <folder> --workers 6 --out <variance>
     python research/ml-monte-carlo/run_g2.py time 1 --models <folder> --out <time>
+    python research/ml-monte-carlo/run_g2.py ceiling 1 --workers 6 --out <ceiling>
     python research/ml-monte-carlo/run_g2.py verdict 1 <variance> <time> --out <file>
 """
 
@@ -21,13 +22,15 @@ from scipy.stats import norm
 
 import classical
 import greeks
+from path_feed import Paths
 from report import bumps_of
 from run_g0 import BLOCK, interval, note_of
 from run_g1 import PAIRS, ROUNDS, Methods, summary, widths
-from slope_hedge import SlopeHedge, Trader
+from slope_hedge import SlopeHedge, Trader, steps_of
 
 BLOCKS = 16
 TRAIN_SEED, VARIANCE_SEED, TIME_SEED, CHOICE_SEED = 1030, 1031, 1032, 1033
+CEILING_SEED, STATES, CEILING_BLOCKS = 1034, 8, 16
 SETTINGS = ((12, 8), (12, 16), (24, 8), (24, 16))  # Hedge dates, units in a layer.
 # Notes, numbers of stocks, and the seed for variances.
 STEPS = {
@@ -185,6 +188,52 @@ def time_cell(number, assets, seed, folder, names) -> dict:
     return {"note": number, "assets": assets, **taken}
 
 
+def explained_by(moves: np.ndarray, samples: np.ndarray) -> np.ndarray:
+    """The variance of each sample that independent normal moves, their squares and
+    their products explain, on average over states.
+
+    ``moves`` is (move, state, path) and ``samples`` (sample, state, path). The average
+    of a sample times each function is what the best holding would be. Its own noise is
+    taken off its square.
+    """
+    n_paths = moves.shape[-1]
+    samples = samples - samples.mean(axis=2, keepdims=True)
+    first, second = np.triu_indices(len(moves))
+    curved = moves[first] * moves[second]
+    curved[first == second] = (curved[first == second] - 1) / np.sqrt(2)
+    functions = np.concatenate([moves, curved])
+    best = np.einsum("gsp,fsp->gfs", samples, functions, optimize=True) / n_paths
+    noise = samples.var(axis=2, ddof=1)[:, None] / n_paths
+    return (best**2 - noise).sum(axis=1).mean(axis=1)
+
+
+def ceiling_cell(number: int, assets: int, dates: int) -> dict:
+    """What perfect holdings would leave of each Greek's noise, for a pair of paths.
+
+    From every hedge date, many paths are started again from the same few states.
+    """
+    note, seed = note_of(number, assets), [CEILING_SEED, number, assets]
+    pilot = list(greeks.normals_of(note, BLOCK, [*seed, 0]))
+    limits = capped(note, pilot).limits[1 : 1 + 2 * assets]
+    steps = steps_of(note, dates)
+    paths, inner = Paths(note, steps, limits), BLOCK // STATES
+    total = paths.block([*seed, 1], BLOCK)["slopes"].var(axis=1, ddof=1)
+    explained = np.zeros(2 * assets)
+    for trade, step in enumerate(steps):
+        for block in range(CEILING_BLOCKS):
+            rng = np.random.default_rng([*seed, 2, trade, block])
+            past = rng.normal(size=(step, assets, STATES)).repeat(inner, axis=2)
+            later = rng.normal(size=(len(note.dt) - step, assets, BLOCK))
+            _, slopes = paths.engine.values([*past, *later])
+            slopes = np.clip(slopes[: 2 * assets], -limits, limits)
+            move = np.linalg.solve(note.cholesky, paths.trader.records[trade]["move"])
+            shape = (-1, STATES, inner)
+            found = explained_by(move.reshape(shape), slopes.reshape(shape))
+            explained += found / CEILING_BLOCKS
+    left = ((total - explained) / 2).tolist()
+    return {"note": number, "assets": assets, "dates": dates, "left": left}
+
+
 def passes(logs: np.ndarray) -> bool:
     """``logs`` holds each note's log of the speed-up."""
     mean, low, _ = np.exp(interval(logs))
@@ -283,7 +332,9 @@ def setting_of(text: str) -> tuple[int, int]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("mode", choices=["train", "variance", "time", "verdict"])
+    parser.add_argument(
+        "mode", choices=["train", "variance", "time", "ceiling", "verdict"]
+    )
     parser.add_argument("step", choices=STEPS)
     parser.add_argument("inputs", type=Path, nargs="*")
     parser.add_argument("--settings", type=setting_of, nargs="+", default=SETTINGS)
@@ -301,6 +352,14 @@ def main() -> None:
         inputs = [json.loads(p.read_text(encoding="utf-8")) for p in args.inputs]
         result = verdict(*inputs, names)
         print(json.dumps({k: v for k, v in result.items() if k != "rows"}, indent=1))
+    elif args.mode == "ceiling":
+        jobs = [
+            (*case, dates)
+            for case in cases
+            for dates in sorted({s[0] for s in args.settings})
+        ]
+        with ProcessPoolExecutor(args.workers) as pool:
+            result = list(pool.map(ceiling_cell, *zip(*jobs)))
     else:
         action = variance_cell if args.mode == "variance" else time_cell
         # One fresh process each, so that no case slows the next.

@@ -193,6 +193,17 @@ def test_a_block_with_extreme_noise_is_noticed():
     assert run_g2.tail(calm.reshape(2, -1), 16) > 3
 
 
+def test_what_perfect_holdings_explain_is_recovered():
+    rng = np.random.default_rng(3)
+    z = rng.normal(size=(3, 40, 2_048))  # Move, state, path.
+    signal = 0.3 * z[0] - 0.4 * z[1] + 0.5 * z[0] * z[2] + 0.2 * (z[1] ** 2 - 1)
+    samples = np.stack(
+        [signal + rng.normal(size=signal.shape), rng.normal(size=signal.shape)]
+    )
+    explained = run_g2.explained_by(z, samples)
+    np.testing.assert_allclose(explained, [0.25 + 0.25 + 0.08, 0], atol=0.02)
+
+
 def test_training_and_serving_earn_the_same_gain():
     torch = pytest.importorskip("torch")
     import train_g2

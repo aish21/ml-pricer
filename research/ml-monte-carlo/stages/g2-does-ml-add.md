@@ -175,7 +175,7 @@ Added 2026-12-30, after the trial and before step 1. No pass rule, note, setting
 
 The trial was about 40 short training runs, **all on note 0** with 10 stocks and seed 1099, which nothing else uses. They were compared by leftover noise on fresh paths.
 
-**The first version cut the worst Greek's noise 1.5 to 1.7 times, where perfect holdings reach about 3.4.** A network four times larger barely helped. Comparing its
+**The first version cut the worst Greek's noise 1.4 to 1.7 times, where perfect holdings reach about 3.4.** A network four times larger barely helped. Comparing its
 holdings with perfect ones, date by date, showed two reasons.
 
 1. **It could not see what a stock had already done to a path.** A Greek is a sum of two factors: what a stock's price has done so far to the path's weight and shift, and
