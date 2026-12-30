@@ -9,6 +9,7 @@ import pytest
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1])]
 
+import chooser  # noqa: E402
 import choosing  # noqa: E402
 import greeks  # noqa: E402
 import run_g2  # noqa: E402
@@ -163,3 +164,57 @@ def test_the_guess_of_trouble_finds_the_noisy_paths():
     guess = choosing.trouble(methods.slopes)
     aimed = choosing.added_noise(fix, choosing.chances(guess, 0.1))[1:11].max()
     assert aimed < 0.6 * even
+
+
+def seen_by_the_chooser(note, normals):
+    engine = SlopeEngine(note)
+    engine.traders = [runner := chooser.RunnerUp()]
+    _, slopes = engine.values(normals)
+    return chooser.features(engine, runner, slopes[: 2 * note.n_assets])
+
+
+@pytest.mark.parametrize("n_assets", [1, 3, 10])
+def test_what_the_chooser_sees_is_finite(n_assets):
+    note = basket(n_assets)
+    seen = seen_by_the_chooser(note, greeks.normals_of(note, 1_024, [1]))
+    assert seen.shape == (chooser.N_PATH + chooser.N_NOTE, 1_024)
+    assert np.isfinite(seen).all() and np.abs(seen).max() < 20
+
+
+def test_the_order_of_the_stocks_does_not_change_what_the_chooser_sees():
+    from test_r4 import in_order
+
+    note, order = basket(4), np.array([2, 0, 3, 1])
+    # The same price paths, with the stocks in another order.
+    moves = [
+        root * (note.cholesky @ z)
+        for root, z in zip(np.sqrt(note.dt), greeks.normals_of(note, 512, [2]))
+    ]
+    seen = []
+    for assets in (np.arange(4), order):
+        one = in_order(note, assets)
+        engine = SlopeEngine(one)
+        engine.traders = [runner := chooser.RunnerUp()]
+        _, slopes = engine.values_of_moves(move[assets] for move in moves)
+        seen.append(chooser.features(engine, runner, slopes[:8]))
+    np.testing.assert_allclose(*seen, atol=2e-3)
+
+
+def test_a_trained_chooser_wastes_less_and_is_saved_whole(tmp_path):
+    pytest.importorskip("torch")
+    import train_chooser
+
+    seen, square = train_chooser.examples(7, 24, workers=2)
+    trained, report = train_chooser.train(seen, square, (16, 16), 1, 300)
+    assert report["less_noise_on_training_notes"] > 1.5
+    trained.save(tmp_path / "chooser.npz")
+    again = chooser.Chooser.load(tmp_path / "chooser.npz")
+    np.testing.assert_array_equal(trained.size(seen[0]), again.size(seen[0]))
+    # The loss that training used is the noise that pricing gets.
+    chance = choosing.chances(again.size(seen[0]), 1e-3) / 1e-3
+    import torch
+
+    logs = torch.tensor(np.log(again.size(seen[0])))[None]
+    loss = train_chooser.waste(logs, torch.tensor(square[:1])).item()
+    served = np.log((square[0] / chance).mean() / square[0].mean())
+    assert loss == pytest.approx(served, abs=1e-4)

@@ -222,3 +222,40 @@ chooser to win, and the prediction for step 2b falls to one in three.
 | Share of paths | the best one, as before |
 
 All six are scored on notes 0 to 2 with 5 and 10 stocks, seed 1043, by the time to a report. The best goes to the test on notes 3 to 11, with seed 1044 and measured times.
+
+## Result of step 1
+
+2026-12-30, entry 033. **C7 and C8 both hold.**
+
+- **C7.** With the jumps left in, even perfect holdings cut the noisiest vega's noise only 1.7 to 2.9 times. Without them, G2's real networks cut it 1.6 to 4.2 times. The ratio averages 1.50 (0.99 to 2.29), and the rule needed 0.7.
+  So removing jumps does not only help beside the hedge. It is what makes the hedge work.
+- **C8.** Training on the price makes the report take 1.35 times as long as training on Greeks (1.18 to 1.54). The rule needed 1.3, so this is narrow. The price's network was given G2's running time, though it needs more.
+
+## Result of step 2a
+
+2026-12-30, entries 034 and 035. **Adopted.** The best of the six settings picks single paths by the average of the two guesses. On notes 3 to 11 it makes the rival's report **1.26 times faster** (1.20 to 1.32), without ML.
+
+| Average of nine notes | 5 stocks | 10 stocks |
+| --- | ---: | ---: |
+| Report, old rival | 24.0 s | 39.4 s |
+| Report, new rival, no ML | 19.4 s | 30.8 s |
+| Report, G2's networks with the new correction | 8.8 s | 18.0 s |
+| **Networks over the new rival** | **2.20** (2.03 to 2.38) | **1.72** (1.52 to 1.93) |
+
+The same rule for both sides made the network's lead *larger*, from 1.71 and 1.43. Planning projected only 1.77 and 1.47. It missed that the correction can now share the main paths, which matters more when the network has made those paths quiet.
+
+## Amendment 3: the chooser of step 2b
+
+Added 2026-12-30, before any training of it.
+
+**Room.** On notes 0 to 2, a perfect guess leaves 6 to 20 times less of the correction's noise than rule 2a, at the same share of paths (seed 1099, 8 blocks).
+
+**What it reads,** for each path: the size of its slopes, the gaps at the knock-in, the call and the coupon, how close the payoff's last kink is, and how close the *second worst* stock came at those moments. A bump can change which stock is the worst, and
+rule 2a does not see that. Also five numbers of the note. All of it is known after the backward pass.
+
+**Training.** 2,000 random notes with 2 to 10 stocks, half from G1's range and half from the wide one, 4,096 paths kept from each. The loss is the noise that picking adds, times the paths it picks, as a logarithm for each note. So it learns the noise itself and not the size of a correction.
+
+**Three settings,** scored on notes 0 to 2 with seed 1043: no hidden layer, two layers of 16, two layers of 32. The first one tells whether a *network* is needed or a fitted formula is enough. All three count as ML, because all are trained.
+
+**The rule, made exact.** For G2's hedged report on notes 3 to 11 (seed 1046), find the share of paths at which the chooser reaches the noise that rule 2a reaches at its own best share. Compare the seconds spent on the correction, guess included. **Keep the chooser if** they are at least 1.5 times fewer with 5
+*and* with 10 stocks (geometric means), and picking adds no bias.
