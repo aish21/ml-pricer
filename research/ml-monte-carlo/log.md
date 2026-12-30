@@ -754,3 +754,15 @@ entry. The plan is in [README.md](README.md).
 - **A slip found:** the plan promises 32 blocks for the correction and the script has used 16 since step 2a.
 - **Decision:** no verdict yet. Amendment 7 repeats all 18 cases once on eight times the paths, and that decides.
 - **Resources:** the graphics card and 6 low-priority processes for 5.2 hours, of 6 allowed. Scoring took 7 minutes. No container.
+
+## 040 · 2026-12-31 · G3 step 4, the repeat that decides
+
+- **Question:** the same as entry 039, on eight times the paths, after its tail check failed. Amendment 7 says this run replaces that one.
+- **Command:** `run_general.py noise --repeat`, then `verdict` with entry 039's timings and `--keep 0.7`. Files `040-noise.json` (averages over the blocks) and `040.json`. Commit `b6a8b32`.
+- **Result: G3 has not passed.** The marks are reached again: 71.3% kept with 5 stocks (1.86 times, 1.74 to 1.99) and 1.40 times with 10 (1.34 to 1.46). The tail is 1.44 (limit 3). But two checks are over their limits:
+  the gains' average is 2.03 (limit 1.96), and the largest distance in picking is 3.82 (limit 3.77).
+- **Looked into afterwards:** no bias found. The gains' average changed sign between the runs, and G2's networks moved with it. The picking miss is the rate Greek of note 3 with 5 stocks. The same paths picked 400 more times miss by 0.5 standard errors on average.
+  The check's own error was wrong: it is estimated from the picked paths, which makes it too small whenever a rare large path is missed. With the exact error the miss is 1.90, not 3.82.
+- **Also:** the smooth bump agrees with a plain bump on the 12 new notes for every Greek (largest 3.66 of 3.89, average 0.15, 64 blocks). File `041-rival.json`.
+- **Decision:** the verdict stays. The check is corrected for later runs (Amendment 8), and the 12 new notes are scored with it.
+- **Resources:** 6 low-priority processes for 21 minutes, and 4 for a few minutes. No container.

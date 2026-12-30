@@ -48,10 +48,11 @@ def correction(methods, normals, slopes, chance, picked) -> np.ndarray:
     return (bumped - slopes[:, picked]) / chance[picked]
 
 
-def on_pairs(found: np.ndarray, picked: np.ndarray, n_paths: int) -> np.ndarray:
-    whole = np.zeros((len(found), n_paths))
-    whole[:, picked] = found
-    return classical.pair_means(whole)
+def missed(fix: np.ndarray, chance: np.ndarray, picked: np.ndarray):
+    """The picked paths' total less the total of all, and its exact variance. An error
+    estimated from the picked paths is too small whenever a rare large one is missed."""
+    total = (fix[:, picked] / chance[picked]).sum(axis=1) - fix.sum(axis=1)
+    return total, (fix**2 * (1 / chance - 1)).sum(axis=1)
 
 
 def added_noise(fix: np.ndarray, chance: np.ndarray) -> np.ndarray:

@@ -118,9 +118,9 @@ def test_a_chosen_correction_agrees_with_an_even_one(n_assets):
         picked = choosing.pick(chance, [3, block])
         found = choosing.correction(methods, normals, slopes, chance, picked)
         even = methods.greeks_of(methods.engines["smooth"].payoffs(normals)) - slopes
-        gaps.append(
-            choosing.on_pairs(found, picked, 8_192) - run_g2.classical.pair_means(even)
-        )
+        whole = np.zeros_like(even)
+        whole[:, picked] = found
+        gaps.append(run_g2.classical.pair_means(whole - even))
     far = [distance(row) for row in np.concatenate(gaps, axis=1)[1:]]
     assert np.abs(far).max() < 4
 
@@ -413,3 +413,17 @@ def test_a_repeat_averages_the_noise_of_more_paths_into_the_same_16_blocks():
     assert len(once["blocks"]) == 16 and len(twice["blocks"]) == 32
     for key, value in once["blocks"][15]["whole"].items():
         np.testing.assert_array_equal(value, twice["blocks"][15]["whole"][key])
+
+
+def test_the_error_of_picking_is_known_even_when_large_paths_are_rare():
+    rng = np.random.default_rng(5)
+    fix = np.exp(3 * rng.standard_normal((1, 2_000)))  # A few paths make most of it.
+    chance = np.full(2_000, 0.05)
+    found = [
+        choosing.missed(fix, chance, choosing.pick(chance, [seed, 9]))
+        for seed in range(2_000)
+    ]
+    total, variance = (np.array(part)[:, 0] for part in zip(*found))
+    assert abs(total.mean()) < 4 * total.std() / 2_000**0.5
+    assert np.ptp(variance) == 0
+    assert total.var() == pytest.approx(variance[0], rel=0.15)

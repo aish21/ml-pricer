@@ -1,6 +1,6 @@
 # G3: one network for every note's risk report
 
-Written 2026-12-30, before any training. Status: **approved the same day. Steps 1 to 3 are done, step 4 is being scored.** Results are added below. Changes go in a dated amendment.
+Written 2026-12-30, before any training. Status: **approved the same day. Steps 1 to 3 are done, step 4 reached its speed marks but two checks failed, so G3 has not passed.** Results are added below. Changes go in a dated amendment.
 
 ## Question
 
@@ -368,3 +368,39 @@ The checks must pass before a result counts, and the repeat rule covers averages
 2. **The repeat replaces the first run for everything:** the share kept, 10 stocks, and all checks with unchanged limits. If the share comes out under 70%, or a check fails, G3 has not passed.
 3. There is no second repeat.
 4. The 12 new notes, not scored yet, get the same rule: if a tail or an average is over its limit, one repeat on eight times the paths decides.
+
+## Result of step 4
+
+2026-12-31, entries 039 and 040. **G3 has not passed.** The repeat of Amendment 7 confirms the speed, but two bias checks came out just over their limits, and the rule allows no third try.
+
+| Notes 3 to 11, the repeat | 5 stocks | 10 stocks | Needed |
+| --- | ---: | ---: | --- |
+| Report: rival, one network for each note, **one for all** | 20.2, 9.5, **10.8 s** | 31.2, 18.3, **22.0 s** | |
+| G2's networks over the rival | 2.20 (2.00 to 2.43) | 1.72 (1.54 to 1.91) | |
+| **One network over the rival** | **1.86** (1.74 to 1.99) | **1.40** (1.34 to 1.46) | |
+| **Share of G2's gain kept** | **71.3%** | | 70% with 5, faster with 10. **Reached** |
+
+| Check | First run | Repeat | Limit |
+| --- | ---: | ---: | ---: |
+| Tails | **3.14** | 1.44 | 3 |
+| The hedge's gains, average | -1.49 | **2.03** | 1.96 |
+| The hedge's gains, largest | 2.84 | 2.81 | 3.74 |
+| Picking, average | -0.85 | 0.75 | 1.96 |
+| Picking, largest | 3.41 | **3.82** | 3.77 |
+
+**Is there a bias?** Looked at after the verdict, and it does not change it. I found none.
+
+- **Gains.** A real bias keeps its sign and would be 2.8 times more visible on eight times the paths. This one changed sign. G2's networks moved in the same way (-1.17, then 1.86). With 18 cases, a correct method crosses 1.96 about one time in fifteen.
+- **Picking.** The miss is the rate Greek of note 3 with 5 stocks, and it had the same sign in both runs (-2.01, then -3.82). So it was looked into. The same paths were picked again 400 times: the average miss is 0.5 standard errors from zero.
+  **The check itself was wrong.** It took its error from the picked paths. When a rare large path is missed, the average comes out low and the error comes out small too. Here the exact error is known, because the correction is worked out for every path. With it, -3.82 is -1.90 and -2.01 is -0.86.
+
+**What it means.** One network, trained once, keeps most of the gain. That is measured twice. It is not a formal pass, because rules written first count only if they also count when they hurt.
+
+## Amendment 8: the picking check, for the 12 new notes
+
+Added 2026-12-31, before the network is scored on any of them. The rival check of Amendment 6 has passed: smooth and plain bumps agree for every Greek (largest 3.66 of a limit of 3.89, average 0.15).
+
+- The picking check uses the exact error of picking. The limits stay.
+- Nothing else changes. The mark is 2.1 times with 3, 5 and 10 stocks, and Amendment 7's one repeat applies if an average or a tail is over its limit.
+- G3 has not passed, so these notes cannot open G4 by themselves. They are scored because they show how the network does on the wide range, which the site would need. They are not the sealed notes.
+- **Prediction:** about 1.6 times with 5 stocks and 1.3 with 10, below the mark.

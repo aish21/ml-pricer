@@ -328,15 +328,16 @@ def choice_cell(
             ]
         chance = choosing.chances(guesses[checked.split(",")[0]], CHECK_SHARE)
         picked = choosing.pick(chance, [*seed, block, 1])
-        counted = choosing.on_pairs(fix[:, picked] / chance[picked], picked, BLOCK)
-        gaps.append(counted - on_pairs)
+        gaps.append(choosing.missed(fix, chance, picked))
         found.append(row)
 
+    total, variance = np.sum(gaps, axis=0)
+    never = variance == 0
     return {
         "note": number,
         "assets": assets,
         "blocks": found,
-        "picking_distance": distances(np.concatenate(gaps, axis=1)),
+        "picking_distance": np.where(never, 0, total / np.sqrt(variance + never)),
         "gain_distance": {
             name: distances(np.concatenate(parts, axis=1))
             for name, parts in earned.items()
