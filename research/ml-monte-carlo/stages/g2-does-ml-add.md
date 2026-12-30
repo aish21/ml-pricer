@@ -1,6 +1,6 @@
 # G2: does a network add anything once the jumps are gone?
 
-Written 2026-12-30, before any training. Status: **waiting for approval.** Results are added below. Changes go in a dated amendment.
+Written 2026-12-30, before any training. Status: **approved the same day, with Amendment 1.** Results are added below. Changes go in a dated amendment.
 
 ## Question
 
@@ -152,3 +152,19 @@ The result is still useful: a report 13 times faster with no ML, and a measured 
 
 One idea is kept out of this stage on purpose. A gain can also be an *option-like* function of a move whose average is known by formula. That
 raises the ceiling at the same number of dates, but costs more per date. It would need its own plan.
+
+## Amendment 1: less training time
+
+Added 2026-12-30, approved with the plan and before any training. No pass rule, note or timing rule changes.
+
+1. **Training runs on the graphics card** (GTX 1660 Super), and up to 6 low-priority processes make the paths. On an untrained stand-in, training steps took
+   about 70% of the time on the processor. A short trial comes first. If the card does not help, 10 processes on the processor are used.
+2. **Step 1 trains on 10 stocks only,** because its rule uses only 10 stocks. That is 12 networks, not 24.
+3. **The four settings of a note learn from the same paths,** which saves work and makes their comparison fairer.
+
+| | Limit with the card | Limit without it |
+| --- | --- | --- |
+| Step 1 | 20 minutes | 50 minutes |
+| Step 2 | 70 minutes | 2 hours 40 minutes |
+
+The final timing is still 1 processor thread, alone, with the network in NumPy as it would be served. PyTorch with card support goes in a separate environment.

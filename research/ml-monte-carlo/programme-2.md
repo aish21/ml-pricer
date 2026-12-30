@@ -159,7 +159,7 @@ Each can fail. C5 is the first programme's, unchanged. The others are new.
 
 ### G2. Does ML add anything?
 
-**Plan written, waiting for approval:** [stages/g2-does-ml-add.md](stages/g2-does-ml-add.md). It runs version d first, because d decides the stage. The others follow only if it passes.
+**Plan approved 2026-12-30:** [stages/g2-does-ml-add.md](stages/g2-does-ml-add.md). It runs version d first, because d decides the stage. The others follow only if it passes.
 
 - **Do:** one network per note, as in the first programme, because it is the quickest honest test. Four
   versions, so that each idea is tested alone:
@@ -275,6 +275,7 @@ Every one of these ends with a result that can be explained and used.
 
 - 2026-12-30: the direction, risk numbers first and then realistic markets, and the start of G0.
 - 2026-12-30: the start of G1.
+- 2026-12-30: the start of G2, trained on the graphics card.
 
 ## Sources
 
