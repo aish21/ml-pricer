@@ -634,3 +634,17 @@ entry. The plan is in [README.md](README.md).
 - **Not expected:** the network explains 42% to 64% of what perfect holdings would, where 75% was predicted.
 - **Decision:** go to step 2 with 24 dates and 8 units, on notes 3 to 11.
 - **Resources:** the graphics card and 6 low-priority processes for 18 minutes, about 40 short trial runs before that, then a few minutes of scoring. No container.
+
+## 031 · 2026-12-30 · G2 step 2, the test on nine unseen notes
+
+- **Question:** with the setting frozen, is a full risk report at least 1.5 times faster than G1's rival at 5 or 10 stocks, with the lower end of the interval above 1.2?
+- **Prediction:** no. About 1.4 times with 10 stocks and 1.3 with 5. A pass was put at one in five.
+- **Command:** `run_g2.py train 2 --settings 24x8 --blocks 4400 --workers 6`, then `variance`, `time` and `verdict`. Files `031-*.json` and `031.json`.
+- **Commit:** `5dba96f`. Rules: [stages/g2-does-ml-add.md](stages/g2-does-ml-add.md), step 2 and Amendment 3.
+- **Set-up:** notes 3 to 11, 18 networks, 36 million paths each. Scored on 16 blocks of 8,192 new paths. Timing on 1 thread, alone.
+- **Result:** **G2 passes with 5 stocks: 1.71 times (1.57 to 1.86).** With 10 stocks 1.43 (1.35 to 1.51), a miss. No case is slower than the rival.
+- **Checks:** all pass. Largest gap to the reference 3.38 of a limit of 3.78. An extra check of the gains on four times more new paths found no bias (`031-gain-again.json`, a one-off script).
+- **Not expected:** the pass itself, and that 5 stocks gain more than 10.
+- **Cost of training:** 2.7 minutes for a note with 5 stocks and 4.9 with 10, on the graphics card. It is paid back after about 18 and 26 reports.
+- **Decision:** track G goes on. Versions c and b, and G3, each need a plan and an approval first.
+- **Resources:** the graphics card and 6 low-priority processes for 69 minutes, then 7 minutes of scoring and checks. No container.

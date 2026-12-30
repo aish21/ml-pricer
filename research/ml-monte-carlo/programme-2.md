@@ -2,7 +2,7 @@
 
 Status: **approved 2026-12-30.** [G0](stages/g0-greek-noise.md) is done: **C5 is refuted and
 C6 holds.** [G1](stages/g1-best-without-ml.md) is done: the best method without ML makes a full risk report 13 times
-faster than separate pricings, and is the rival for G2, which is next. Results are in [log.md](log.md), from entry 026. The [first programme](README.md) is finished.
+faster than separate pricings. [G2](stages/g2-does-ml-add.md) **passes:** a network makes that report 1.71 times faster with 5 stocks, and 1.43 with 10. Results are in [log.md](log.md), from entry 026. The [first programme](README.md) is finished.
 
 ## In short
 
@@ -159,7 +159,7 @@ Each can fail. C5 is the first programme's, unchanged. The others are new.
 
 ### G2. Does ML add anything?
 
-**Plan approved 2026-12-30:** [stages/g2-does-ml-add.md](stages/g2-does-ml-add.md). It runs version d first, because d decides the stage. The others follow only if it passes.
+**Result:** [passed](stages/g2-does-ml-add.md) with version d, 1.71 times (1.57 to 1.86) with 5 stocks. With 10 stocks it is 1.43 times, under the bar. Versions b and c have not been run, so C7 and C8 are open.
 
 - **Do:** one network per note, as in the first programme, because it is the quickest honest test. Four
   versions, so that each idea is tested alone:
@@ -255,7 +255,7 @@ Every one of these ends with a result that can be explained and used.
 
 ## What it needs
 
-- **Computer:** this desktop, no GPU, no containers. Up to 5 processes at low priority. Timed runs are
+- **Computer:** this desktop, no containers. G2 also trained on its graphics card. Up to 5 processes at low priority. Timed runs are
   alone on the machine.
 - **Long runs:** G3's training is the only long one. The last network of this kind trained for about 8 hours. The last exam took about 2.
 - **Records:** one page per stage in `stages/`, every run in [log.md](log.md), raw results in
@@ -275,7 +275,7 @@ Every one of these ends with a result that can be explained and used.
 
 - 2026-12-30: the direction, risk numbers first and then realistic markets, and the start of G0.
 - 2026-12-30: the start of G1.
-- 2026-12-30: the start of G2, trained on the graphics card.
+- 2026-12-30: the start of G2, trained on the graphics card. It passed the same day.
 
 ## Sources
 

@@ -1,6 +1,6 @@
 # G2: does a network add anything once the jumps are gone?
 
-Written 2026-12-30, before any training. Status: **approved the same day, with Amendment 1. Step 1 passed at 1.41 times. Step 2 is next.** Results are added below. Changes go in a dated amendment.
+Written 2026-12-30, before any training. Status: **approved the same day, with Amendment 1. Step 2 passed at 1.71 times with 5 stocks, and at 1.43 with 10 it missed.** Results are added below. Changes go in a dated amendment.
 
 ## Question
 
@@ -233,3 +233,50 @@ Added 2026-12-30, after step 1 and before step 2's training.
 3. The code, inputs and serving are frozen as they are in the commit of this amendment.
 
 **Prediction:** about 1.4 times with 10 stocks and 1.3 with 5. So **I expect step 2 to miss its bar of 1.5.** I put a pass at one in five.
+
+## Result of step 2
+
+2026-12-30, entry 031. **G2 passes. On nine notes that chose nothing in this stage, the network makes a full 5-stock risk report 1.71 times faster than the best method without ML.**
+With 10 stocks it is 1.43 times faster, which is under the bar.
+
+| Stocks | Speed-up | 95% interval | Slowest and fastest note | Rule: 1.5, lower end over 1.2 |
+| ---: | ---: | --- | --- | --- |
+| **5** | **1.71** | 1.57 to 1.86 | 1.43 to 1.99 | **Pass** |
+| 10 | 1.43 | 1.35 to 1.51 | 1.30 to 1.64 | Miss |
+
+The rule asked for either size, which gives two chances. With an interval widened for that, the 5-stock result is 1.54 to 1.89, so it still passes. All 18 cases are faster than the rival.
+
+| Average over nine notes | 5 stocks | 10 stocks |
+| --- | ---: | ---: |
+| Seconds to a report, rival | 22.5 | 38.4 |
+| Seconds to a report, with the network | 13.2 | 26.9 |
+| Noise of the worst vega, cut | 3.6 times | 2.7 times |
+| Noise of the worst delta, cut | 3.4 times | 2.7 times |
+| Cost of a pass | 1.58 times | 1.58 times |
+| Training for each note | 2.7 minutes | 4.9 minutes |
+| Reports that pay the training back | 18 | 26 |
+
+- **Why 5 stocks gain more.** A pass costs the same in proportion, but more noise is removed. The network was not made larger for 10 stocks, and it has more to follow there. Which of these matters was not tested.
+- **The gain fell with more stocks.** For prices it grew. This was not a conjecture here, but it is a warning for G3.
+- **Training is a real cost.** It used the graphics card and 6 processes, and the reports use one thread, so 18 and 26 are optimistic. A network for each note only helps a note whose risk is run many times. One network for all notes is G3's
+  question.
+- **Checks.** All pass: bias largest 3.38 (limit 3.78) and average −0.91, gains largest 2.77 (limit 3.74) and average −0.23, tail 2.18 (limit 3).
+- **An extra check, not in the plan.** In the case with the 3.38, the rival was only 0.97 away on the same paths. A biased gain could cause that. On four times more new paths (seed 1036), that note's
+  largest distance is 1.8, and over all 18 cases the largest is 2.82 and the average 0.08. There is no sign of bias.
+
+### Predictions
+
+| Prediction | Outcome |
+| --- | --- |
+| Step 1 passes at about 1.35 | Right: 1.41 |
+| 24 dates beat 12, and 8 units beat 16 | Right, the second only narrowly |
+| About 75% of the way to perfect holdings | Too high: 42% to 64% in step 1. Not measured in step 2 |
+| Step 2 fails: 1.4 with 10 stocks, 1.3 with 5 | **Wrong.** 1.43 with 10 was right. 5 stocks gave 1.71, and I had put a pass at one in five |
+
+I guessed 5 stocks without measuring them, because step 1 had only 10.
+
+### What this does and does not show
+
+- It shows that ML still adds something after the jumps are gone, on top of a strong rival, with no bias found.
+- It does not reach C9's 2 times, and these nine notes had helped choose the rival. They are not a sealed exam.
+- Versions c and b, which explain why it works (C7, C8), have not been run. The training time approved for this stage is used up: 87 of 90 minutes.

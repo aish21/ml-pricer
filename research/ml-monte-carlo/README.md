@@ -15,7 +15,8 @@ classical hedge with unlimited fitting time the lead is 1.6× to 1.7×, so the r
 
 **What comes next** is [programme 2](programme-2.md): risk numbers, then realistic markets. Its first stage,
 [G0](stages/g0-greek-noise.md), found where the noise is. The second, [G1](stages/g1-best-without-ml.md), built the fastest risk report
-without ML, 13 times faster than separate pricings. Whether a network can beat it is the next question.
+without ML, 13 times faster than separate pricings. In the third, [G2](stages/g2-does-ml-add.md), a network made that report
+1.71 times faster with 5 stocks and 1.43 times with 10.
 
 ## The question
 
@@ -178,6 +179,7 @@ too, the programme stops and the negative result is written up.
   purpose, limits and longest run time.
 - Training needs PyTorch (CPU), kept in a separate research environment. Trained
   networks run in plain NumPy.
+- G2 trained on the graphics card, with PyTorch 2.14.1 for CUDA 12.6 in a third environment (approved 2026-12-30). Scoring does not need it.
 - R3a's fits may use 5 processes and about 8 GB (approved 2026-12-24).
 - Each run removes its own processes, containers and temporary files.
 
