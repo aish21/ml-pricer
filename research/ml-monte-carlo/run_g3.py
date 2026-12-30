@@ -31,6 +31,7 @@ import numpy as np
 import choosing
 import classical
 import greeks
+from chooser import RunnerUp, features
 from report import bumps_of
 from run_g0 import BLOCK, interval, note_of
 from run_g1 import PAIRS, ROUNDS, summary, widths
@@ -247,17 +248,21 @@ def judge_c7(cells: list[dict]) -> dict:
 # Step 2: which paths get the correction.
 
 
-def choice_cell(number, assets, seed: int, folder: Path | None = None) -> dict:
+def choice_cell(
+    number, assets, seed: int, folder: Path | None = None, choosers=None, checked=RULE
+) -> dict:
     """Noise of a pair for every Greek, in units of its accuracy.
 
     ``even`` is today's correction, on paths of its own. ``whole`` is each method with
     every path corrected, and ``added`` what picking a share of them adds to it.
+    ``checked`` is the way of picking that is tested for bias.
     """
     note, seed = note_of(number, assets), [seed, number, assets]
     units = widths([bump.kind for bump in bumps_of(assets)])[:, None]
     hedges = load(folder, note, number, [NAME]) if folder else {}
     methods = capped(note, list(greeks.normals_of(note, BLOCK, [*seed, 0])))
     methods.slopes.traders = [Trader(note, hedge) for hedge in hedges.values()]
+    methods.slopes.traders.append(runner := RunnerUp())
     rows, fitted, found, gaps = slice(0, 2 * assets), {}, [], []
     for block in range(BLOCKS + 1):
         normals = list(greeks.normals_of(note, BLOCK, [*seed, block]))
@@ -282,7 +287,11 @@ def choice_cell(number, assets, seed: int, folder: Path | None = None) -> dict:
             samples = samples - fitted[name] @ controls
             row["main"][name] = samples.var(axis=1)
             row["whole"][name] = (samples + on_pairs).var(axis=1)
-        for name, guess in choosing.guesses(methods.slopes, slopes[rows], 1.0).items():
+        guesses = choosing.guesses(methods.slopes, slopes[rows], 1.0)
+        if choosers:
+            seen = features(methods.slopes, runner, slopes[rows])
+            guesses |= {name: one.size(seen) for name, one in choosers.items()}
+        for name, guess in guesses.items():
             pairs = classical.pair_means(guess[None])[0]
             row["added"][name + ", paths"] = [
                 choosing.added_noise(fix, choosing.chances(guess, s)) for s in PICKED
@@ -291,10 +300,7 @@ def choice_cell(number, assets, seed: int, folder: Path | None = None) -> dict:
                 choosing.added_noise_by_pairs(fix, choosing.chances(pairs, s))
                 for s in PICKED
             ]
-        chance = choosing.chances(
-            choosing.guesses(methods.slopes, slopes[rows], 1.0)[RULE.split(",")[0]],
-            CHECK_SHARE,
-        )
+        chance = choosing.chances(guesses[checked.split(",")[0]], CHECK_SHARE)
         picked = choosing.pick(chance, [*seed, block, 1])
         counted = choosing.on_pairs(fix[:, picked] / chance[picked], picked, BLOCK)
         gaps.append(counted - on_pairs)
@@ -325,7 +331,7 @@ def report_work(cell: dict, method: str, seconds: float, fix: float, guess=None)
     return float(PICKED[np.argmin(work)]), float(work.min())
 
 
-def rule_time_cell(number, assets, folder: Path) -> dict:
+def rule_time_cell(number, assets, folder: Path, choosers=None) -> dict:
     """Seconds for a block: the old way, with paths picked, and for picked paths alone."""
     note = note_of(number, assets)
     hedges = load(folder, note, number, [NAME])
@@ -337,21 +343,27 @@ def rule_time_cell(number, assets, folder: Path) -> dict:
     def normals(number_of_round):
         return greeks.normals_of(note, BLOCK, [RULE_TIME_SEED, number, number_of_round])
 
-    def main(chosen, picking):
+    def main(chosen, picking, chooser=None):
         def run(at):
             methods.slopes.traders = [Trader(note, hedge) for hedge in chosen]
+            traders, runner = list(methods.slopes.traders), RunnerUp()
+            if chooser:
+                methods.slopes.traders.append(runner)
             drawn = kept.through(normals(at)) if picking else normals(at)
             price, slopes = methods.slopes.values(drawn)
             values = np.concatenate([price[None], slopes])
             held = np.clip(values, -methods.limits, methods.limits)
-            for trader in methods.slopes.traders:
+            for trader in traders:
                 held[gained] -= trader.gain
             controls = classical.pair_means(methods.slopes.controls())
             (
                 classical.pair_means(held)
                 - np.ones((len(held), len(controls))) @ controls
             )
-            if picking:
+            if chooser:
+                seen = features(methods.slopes, runner, slopes[: 2 * assets] / units)
+                choosing.pick(choosing.chances(chooser.size(seen), 0.05), [at])
+            elif picking:
                 guess = choosing.guesses(methods.slopes, slopes[: 2 * assets], units)
                 choosing.pick(choosing.chances(guess[RULE.split(",")[0]], 0.05), [at])
 
@@ -375,6 +387,10 @@ def rule_time_cell(number, assets, folder: Path) -> dict:
         NAME + ", picking": main([hedges[NAME]], True),
         "correction": lambda at: methods.correction(list(normals(at))),
         **{f"fix {share}": fix(share) for share in FIX_SHARES},
+        **{
+            f"{NAME}, {name}": main([hedges[NAME]], True, one)
+            for name, one in (choosers or {}).items()
+        },
     }
     seconds, order = {name: [] for name in actions}, list(actions)
     for at in range(ROUNDS):

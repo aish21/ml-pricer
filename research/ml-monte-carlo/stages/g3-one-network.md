@@ -255,7 +255,7 @@ rule 2a does not see that. Also five numbers of the note. All of it is known aft
 
 **Training.** 2,000 random notes with 2 to 10 stocks, half from G1's range and half from the wide one, 4,096 paths kept from each. The loss is the noise that picking adds, times the paths it picks, as a logarithm for each note. So it learns the noise itself and not the size of a correction.
 
-**Three settings,** scored on notes 0 to 2 with seed 1043: no hidden layer, two layers of 16, two layers of 32. The first one tells whether a *network* is needed or a fitted formula is enough. All three count as ML, because all are trained.
+**Three settings,** scored on notes 0 to 2 with 10 stocks, which are the tuning notes that have a G2 network, by the seconds of correction defined below (seed 1043): no hidden layer, two layers of 16, two layers of 32. The first one tells whether a *network* is needed or a fitted formula is enough. All three count as ML, because all are trained.
 
 **The rule, made exact.** For G2's hedged report on notes 3 to 11 (seed 1046), find the share of paths at which the chooser reaches the noise that rule 2a reaches at its own best share. Compare the seconds spent on the correction, guess included. **Keep the chooser if** they are at least 1.5 times fewer with 5
 *and* with 10 stocks (geometric means), and picking adds no bias.

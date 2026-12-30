@@ -218,3 +218,15 @@ def test_a_trained_chooser_wastes_less_and_is_saved_whole(tmp_path):
     loss = train_chooser.waste(logs, torch.tensor(square[:1])).item()
     served = np.log((square[0] / chance).mean() / square[0].mean())
     assert loss == pytest.approx(served, abs=1e-4)
+
+
+def test_the_share_that_reaches_a_noise_is_found_between_the_grid_points():
+    from run_chooser import share_for
+
+    # Noise 1 + 0.1 / share for one Greek, and a quieter one that never decides.
+    added = [[0.1 / share, 0.0] for share in run_g3.PICKED]
+    cell = {"blocks": [{"whole": {"m": [1.0, 0.5]}, "added": {"g": added}}] * 2}
+    assert share_for(cell, "m", "g", 1 + 0.1 / 0.0777) == pytest.approx(
+        0.0777, rel=5e-3
+    )
+    assert share_for(cell, "m", "g", 99.0) == pytest.approx(run_g3.PICKED[0])
