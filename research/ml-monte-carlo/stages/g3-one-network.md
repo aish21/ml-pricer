@@ -291,3 +291,22 @@ One more rule: until some day in a period has come near the knock-in, no stock h
 | A faster report | 1.05 | 1.07 | |
 
 It adds no bias, so nothing is wrong with the idea itself. The rule without ML had already taken most of what can be known cheaply. Both sides keep rule 2a.
+
+## Result of the trial
+
+2026-12-30. Eight runs of 2.2 to 3.4 minutes (one ran past the limit of 3). The figures are the noise left on the same 400 new notes. **Chosen: 4 notes in a step, 8 units, a learning rate of 0.0007.**
+
+| Setting | Steps | Noise left |
+| --- | ---: | ---: |
+| 4 notes, rate 0.002 | 2,000 | 0.411 |
+| 8 notes, rate 0.002 | 1,350 | 0.413 |
+| 8 notes, rate 0.0007 | 1,350 | 0.409 |
+| 4 notes, rate 0.002, 16 units | 1,600 | 0.388 |
+| **4 notes, rate 0.0007** | 2,000 | **0.401** |
+
+- The other three runs were scored by their running loss only. A rate of 0.006 was worse than 0.002 (0.449 against 0.422).
+- By the running loss, 8 notes in a step looked much better (0.397 against 0.419). On the same notes that lead is gone. With half the paths, a note's cap on slopes is lower, and so is its loss.
+- 16 units leave 6% less noise and make the main paths 16% slower, so they do not pay.
+- G2's own networks leave 0.31 on average on notes 3 to 11 with 5 stocks, by their training loss.
+
+Step 3 trains for 45,000 steps, about 63 minutes. With the trial that is within 1.5 hours.
