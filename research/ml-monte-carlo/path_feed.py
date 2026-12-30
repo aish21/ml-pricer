@@ -38,13 +38,15 @@ class Paths:
             "controls": (3 * n - 1, n_paths),
         }
 
-    def block(self, seed: list[int], n_paths: int, into: Block | None = None) -> Block:
+    def block(
+        self, seed: list[int], n_paths: int, into: Block | None = None, through=iter
+    ) -> Block:
         block = into or {
             name: np.empty(shape, dtype=np.float32)
             for name, shape in self.shapes(n_paths).items()
         }
         normals = greeks.normals_of(self.note, n_paths, seed)
-        block["price"][:], slopes = self.engine.values(normals)
+        block["price"][:], slopes = self.engine.values(through(normals))
         slopes = slopes[: 2 * self.note.n_assets]
         block["slopes"][:] = np.clip(slopes, -self.limits, self.limits)
         block["controls"][:] = self.engine.controls()

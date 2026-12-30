@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-import greeks
+from choosing import Kept
 from general_hedge import features
 from general_slopes import HEDGE_DATES, GeneralHedge, blank_weights, parts_of
 from path_feed import Paths, views
@@ -38,6 +38,7 @@ class Plan:
     notes: int = 4  # In each step, all with the same number of stocks.
     paths: int = 2_048  # Of each note.
     rate: float = 2e-3
+    again: int = 8  # Steps until a batch is used a second time. 0 is never.
 
     def n_assets(self, step: int) -> int:
         rng = np.random.default_rng([*self.seed, 1, step])
@@ -64,20 +65,20 @@ def fill(slot: int, number: int) -> tuple[dict, dict[str, np.ndarray]]:
     seed = [*plan.seed, 3, number]
     shapes = paths.shapes(plan.paths)
     block = views(memory[slot], shapes)
-    paths.block(seed, plan.paths, block)
-    cap(note, block["slopes"], seed)
+    kept = Kept(note, plan.paths)
+    paths.block(seed, plan.paths, block, kept.through)
+    cap(note, block["slopes"], kept.normals)
     shared, own = features(note, steps)
     return shapes, {**fixed_of(note, steps), "shared": shared, "own": own}
 
 
-def cap(note, slopes: np.ndarray, seed) -> None:
+def cap(note, slopes: np.ndarray, normals: np.ndarray) -> None:
     """The cap of ``run_g1.Methods``, from the steepest paths only, which is cheap."""
-    n_greeks, n_paths = slopes.shape
     size = np.abs(slopes) / np.abs(slopes).mean(axis=1, keepdims=True).clip(1e-9)
     steep = np.argsort(size.max(axis=0))[-STEEPEST:]
     methods = Methods(note)
-    methods.cap([z[:, steep] for z in greeks.normals_of(note, n_paths, seed)])
-    limits = methods.limits[1 : 1 + n_greeks]
+    methods.cap(list(normals[:, :, steep].astype(float)))
+    limits = methods.limits[1 : 1 + len(slopes)]
     np.clip(slopes, -limits, limits, out=slopes)
 
 
@@ -169,22 +170,34 @@ def train(plan: Plan, workers: int, saved: Path | None = None) -> tuple:
     def seconds() -> float:
         return before + time.perf_counter() - started
 
-    feed = batches(plan, workers, len(losses), device)
-    for step, (block, fixed) in enumerate(feed, len(losses)):
+    def learn(block: Tensors, fixed: Tensors) -> torch.Tensor:
         unit = units[block["move"].shape[1]]
         with torch.no_grad():
             whole = left_over(block["slopes"], block["controls"]) @ unit + LEAST_NOISE
         rest = block["slopes"] - gains_of(weights, block, fixed, plan.notes)
         loss = (left_over(rest, block["controls"]) @ unit / whole).mean()
-        for group in optimiser.param_groups:
-            group["lr"] = plan.rate * (1 - step / plan.steps) * min(1, (step + 1) / 200)
         optimiser.zero_grad(set_to_none=True)
         loss.backward()
         torch.nn.utils.clip_grad_norm_(weights.values(), 1.0)
         optimiser.step()
-        losses.append(loss.detach())
+        return loss.detach()
+
+    # A run that carries on first makes the batches it still has to use again.
+    earlier, start = deque(), len(losses)
+    first = max(0, start - plan.again)
+    for step, batch in enumerate(batches(plan, workers, first, device), first):
+        earlier.append(batch)
+        old = earlier.popleft() if len(earlier) > plan.again else None
+        if step < start:
+            continue
+        for group in optimiser.param_groups:
+            group["lr"] = plan.rate * (1 - step / plan.steps) * min(1, (step + 1) / 200)
+        losses.append(learn(*batch))  # On notes that it has never seen.
+        if plan.again and old:
+            learn(*old)
         if saved and (step + 1) % max(1, plan.steps // 50) == 0:
-            losses = torch.stack([torch.as_tensor(x) for x in losses]).tolist()
+            latest = [loss for loss in losses if torch.is_tensor(loss)]
+            losses[-len(latest) :] = torch.stack(latest).tolist()
             state = {
                 "weights": {name: value.detach() for name, value in weights.items()},
                 "optimiser": optimiser.state_dict(),

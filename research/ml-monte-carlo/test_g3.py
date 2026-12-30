@@ -327,7 +327,7 @@ def test_a_stopped_general_training_ends_the_same(tmp_path):
     pytest.importorskip("torch")
     import train_g3
 
-    plan = train_g3.Plan((6,), 20, stocks=(2,), notes=2, paths=256)
+    plan = train_g3.Plan((6,), 20, stocks=(2,), notes=2, paths=256, again=3)
     whole, report = train_g3.train(plan, 1)
     saved = tmp_path / "state.pt"
     real = train_g3.torch.save

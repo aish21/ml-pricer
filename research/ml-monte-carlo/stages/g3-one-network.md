@@ -274,7 +274,7 @@ Added 2026-12-30, before any training of the general network.
 of observations (2, 4, 6 or 12) gives 24 dates, so notes of all kinds train together.
 One more rule: until some day in a period has come near the knock-in, no stock has "the easiest knock-in", and that gain is off. G2's code gave it to the first stock in the list, which cannot bias an answer but breaks check 3.
 
-**Training.** Each step takes 4 new notes with 2,048 new paths each. The loss is each note's noise with the hedge over its noise without, averaged. The cap on slopes comes from bumping the 32 steepest paths. No note and no path is used twice, so the running loss is already a test on new notes.
+**Training.** Each step takes 4 new notes with 2,048 new paths each. The loss is each note's noise with the hedge over its noise without, averaged. The cap on slopes comes from bumping the 32 steepest paths. No note comes back later, so the running loss is already a test on new notes. (Changed the same day, before the trial: the card was idle two thirds of the time, so each batch is learned from once more, 8 steps later. The loss is still taken on first use.)
 
 **Trial.** At most 8 runs of at most 3 minutes, on 5 stocks and G1's range: the learning rate, 8 or 16 units, 4 or 8 notes in a step. The lowest loss over the last tenth wins, unless 16 units win by less than their extra running time costs. The trial counts towards step 3's 1.5 hours.
 

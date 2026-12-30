@@ -81,6 +81,7 @@ def main() -> None:
     parser.add_argument("--rate", type=float, default=2e-3)
     parser.add_argument("--units", type=int, default=8)
     parser.add_argument("--notes", type=int, default=4)
+    parser.add_argument("--again", type=int, default=8)
     parser.add_argument("--trial", type=int, nargs="*", default=[])
     parser.add_argument("--keep", type=float)
     parser.add_argument("--workers", type=int, default=1)
@@ -99,6 +100,7 @@ def main() -> None:
             notes=args.notes,
             paths=8_192 // args.notes,
             rate=args.rate,
+            again=args.again,
         )
         general, result = train(plan, args.workers, args.general.with_suffix(".pt"))
         general.save(args.general)
