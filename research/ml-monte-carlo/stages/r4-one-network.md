@@ -209,7 +209,10 @@ and was rehearsed on two of the notes from seed 111.
 **Result (entries 023 and 024): rules 1 to 4 pass.** The network is 3.0× to 3.2× faster than the
 fastest rival at 3, 5 and 10 stocks, and the lowest lower end is 2.71. Error bars held the truth in
 94.75% of runs, and 2 of 120 cases were slower than the engine. The audit also exposed a small bias
-in the research engine's own prices, about 0.00004. The network does not have it. Rule 5 is still open.
+in the research engine's own prices, about 0.00004. The network does not have it.
+
+**Rule 5 passes too (entry 025),** so all five hold. The app's version agrees with this one on 4 notes,
+one at each number of stocks.
 
 ## If it fails
 

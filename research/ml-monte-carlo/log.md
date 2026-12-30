@@ -527,3 +527,20 @@ entry. The plan is in [README.md](README.md).
 - **Lesson for the next audit:** test the average distance as well as the largest one.
 - **Decision:** the worst-of page fixes its coefficients after the first batch, as the app does.
 - **Resources:** 5 processes, below-normal priority, 11 min. No container.
+
+## 025 · 2026-12-30 · Rule 5: the app's copy of the network
+
+- **Question:** does the app's NumPy version give the research version's prices on the same random
+  numbers? This was the audit's last open rule.
+- **Command:** `export_golden.py` freezes the research code's results. In the app's repository,
+  `pytest unittests/test_worst_of.py` compares against them (pull request #21).
+- **Scope:** 4 notes, one each on 2, 3, 5 and 10 stocks, 8,192 paths each. The network file has the
+  audited checksum.
+- **Result:** rule 5 passes, so all five rules hold. Payoffs agree to 1e-12, the hedge's gain on
+  single paths to 2e-6, and hedged prices to 1e-7. The last two are looser because the network runs in
+  32-bit numbers, whose rounding depends on the processor.
+- **Also checked,** following the lesson of entry 024: 60 random notes priced in the app with the
+  network on and off. The mean distance is −0.001 standard errors (chance gives ±0.13), 4 of 60 are
+  beyond 1.96 where 3 are expected, and the largest is 2.29. This was a one-off script.
+- **Decision:** the page ships visible.
+- **Resources:** a few minutes on the desktop. No container.

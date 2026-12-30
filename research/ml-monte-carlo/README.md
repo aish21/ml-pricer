@@ -10,8 +10,7 @@ every run.
 [one network price notes it has never seen](stages/r4-one-network.md), with no fitting per note?
 Yes. It keeps 82% to 91% of the speed-up of networks trained per note (022). In the
 [sealed audit](stages/r4-one-network.md) on 30 new notes it was 3.0× to 3.2× faster than the fastest
-alternative with 3, 5 and 10 stocks, and passed every rule that can be checked before the app's
-version exists (023). That audit times a note's first price, fitting included. Against a
+alternative with 3, 5 and 10 stocks, and passed all five of its rules (023, 025). That audit times a note's first price, fitting included. Against a
 classical hedge with unlimited fitting time the lead is 1.6× to 1.7×, so the result above stands.
 
 ## The question
