@@ -8,6 +8,11 @@ Run from the repository root. ``time`` should run alone.
     python research/ml-monte-carlo/run_g1.py time --out <time>
     python research/ml-monte-carlo/run_g1.py verdict <reference> <variance> <scale> <time>
         --out <file>
+
+Amendment 3 measures the two methods with slopes again. Its files go last to ``verdict``.
+
+    python research/ml-monte-carlo/run_g1.py again --workers 5 --out <again>
+    python research/ml-monte-carlo/run_g1.py capped --workers 5 --out <capped>
 """
 
 import argparse
@@ -44,7 +49,7 @@ from sobol import DatePoints
 PAIRS = BLOCK // 2
 BLOCKS, CORRECTION_BLOCKS, REFERENCE_BLOCKS, SCALE_BLOCKS = 16, 4, 256, 4
 SCRAMBLES, SCRAMBLE_PATHS, ROUNDS = 256, 4_096, 5
-VARIANCE_SEED, TIME_SEED, REFERENCE_SEED = 1020, 1021, 1022
+VARIANCE_SEED, TIME_SEED, REFERENCE_SEED, AGAIN_SEED = 1020, 1021, 1022, 1024
 METHODS = ("pairs", "plain", "survive", "smooth", "slopes", "slopes-sobol")
 RULES = METHODS[1:4]
 CHECKED = METHODS[1:]
@@ -73,6 +78,12 @@ class Methods:
         self.engines = {rule: ReportEngine(note, rule) for rule in RULES}
         self.slopes = SlopeEngine(note)
         self.spans = np.array([2 * bump.size for bump in self.bumps])[:, None]
+        self.limits = np.full((1 + len(self.bumps), 1), np.inf)
+
+    def cap(self, normals: list[np.ndarray]) -> None:
+        """Hold slopes to the largest bumped value here. The correction makes up for it."""
+        bumped = self.greeks_of(self.engines["smooth"].payoffs(normals))
+        self.limits[1:, 0] = np.abs(bumped[1:]).max(axis=1)
 
     def samples(self, method: str, normals: list[np.ndarray]):
         """Pair means of the values, and of controls whose mean is zero."""
@@ -81,8 +92,7 @@ class Methods:
 
     def paths(self, method: str, normals):
         if method == "slopes":
-            price, slopes = self.slopes.values(normals)
-            return np.concatenate([price[None], slopes]), self.slopes.controls()
+            return self.capped_slopes(normals), self.slopes.controls()
         engine = self.engines[method]
         return self.greeks_of(engine.payoffs(normals)), engine.controls()
 
@@ -92,8 +102,12 @@ class Methods:
     def correction(self, normals: list[np.ndarray]) -> np.ndarray:
         """What the bumped Greeks add to the slopes. The price needs nothing."""
         bumped = self.greeks_of(self.engines["smooth"].payoffs(normals))
+        return classical.pair_means(bumped - self.capped_slopes(normals))
+
+    def capped_slopes(self, normals) -> np.ndarray:
         price, slopes = self.slopes.values(normals)
-        return classical.pair_means(bumped - np.concatenate([price[None], slopes]))
+        values = np.concatenate([price[None], slopes])
+        return np.clip(values, -self.limits, self.limits)
 
 
 def summary(samples: np.ndarray, pairs_each: int = 1) -> dict:
@@ -106,17 +120,27 @@ def summary(samples: np.ndarray, pairs_each: int = 1) -> dict:
     }
 
 
-def measure(note, seed: list[int], blocks=BLOCKS, scrambles=SCRAMBLES) -> dict:
+def measure(
+    note,
+    seed: list[int],
+    rules=RULES,
+    capped=False,
+    blocks=BLOCKS,
+    correction_blocks=CORRECTION_BLOCKS,
+    scrambles=SCRAMBLES,
+) -> dict:
     """The mean and noise of every method. ``pairs`` pays what ``plain`` pays."""
     methods = Methods(note)
-    samples = {method: [] for method in CHECKED}
+    samples = {method: [] for method in (*rules, "slopes", "slopes-sobol")}
     samples["correction"], coefficients = [], {}
-    for block in range(blocks + 1 + CORRECTION_BLOCKS):
+    for block in range(blocks + 1 + correction_blocks):
         normals = list(greeks.normals_of(note, BLOCK, [*seed, block]))
         if block > blocks:
             samples["correction"].append(methods.correction(normals))
             continue
-        for method in (*RULES, "slopes"):
+        if capped and block == 0:
+            methods.cap(normals)
+        for method in (*rules, "slopes"):
             values, controls = methods.samples(method, normals)
             if block == 0:
                 fitted = greeks.coefficients(values.T, controls)
@@ -150,6 +174,17 @@ def estimate(cell: dict, method: str) -> tuple[np.ndarray, np.ndarray]:
 def variance_cell(number: int, assets: int) -> dict:
     cell = measure(note_of(number, assets), [VARIANCE_SEED, number, assets])
     return {"note": number, "assets": assets, **cell}
+
+
+def again_cell(number: int, assets: int, capped=False) -> dict:
+    """Amendment 3: the methods with slopes on new paths."""
+    seed = [AGAIN_SEED, number, assets]
+    cell = measure(note_of(number, assets), seed, (), capped, correction_blocks=BLOCKS)
+    return {"note": number, "assets": assets, **cell}
+
+
+def capped_cell(number: int, assets: int) -> dict:
+    return again_cell(number, assets, capped=True)
 
 
 def reference_cell(number: int, assets: int) -> dict:
@@ -316,7 +351,9 @@ def scale_check(rows: list[dict]) -> dict:
     }
 
 
-def verdict(reference, cells, scale, timing) -> dict:
+def verdict(reference, cells, scale, timing, again=None) -> dict:
+    """``again`` replaces what ``cells`` say about the methods with slopes."""
+    cells = [{**old, **new} for old, new in zip(cells, again or cells, strict=True)]
     taken = {(r["note"], r["assets"]): r for r in timing}
     judged = [c for c in cells if c["assets"] in JUDGED_SIZES]
     keys = [(c["note"], c["assets"]) for c in judged]
@@ -389,6 +426,8 @@ def main() -> None:
     cells = {
         "reference": reference_cell,
         "variance": variance_cell,
+        "again": again_cell,
+        "capped": capped_cell,
         "scale": scale_cell,
         "time": time_cell,
     }

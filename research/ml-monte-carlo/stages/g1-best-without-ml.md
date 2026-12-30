@@ -207,3 +207,29 @@ The correction keeps ordinary mirrored paths.
 - The average gap in check 3 is judged for each of five methods, so its limit is 2.58 standard errors (5% over five tests), not 1.96.
 
 The final methods are `pairs`, `plain`, `survive`, `smooth`, `slopes` and `slopes-sobol`, from simplest to least simple.
+
+## Amendment 3: cap extreme slopes
+
+Added 2026-12-30, **after** the main run (files `028-*.json`, verdict in `028.json`), which is kept as it is. This changes a method once its result is known, so it is
+tested on new paths. It can only make the rival stronger, and so make G2 harder to pass.
+
+**What was seen.** The main run chose `slopes`. But with 10 stocks it beat `smooth` by only 1.35 times, against 1.8 to 2.0 on the tuning notes.
+The correction made up to 74% of its noise. A look at five cases (seed 1023) showed why: 10 out of 98,304 pairs make 39% to 73% of the
+correction's variance, and from one block to the next the variance changes by up to 40 times. A few paths have a very steep slope, up to 39 where no bumped
+value is above 9. The likely cause is a path close to the knock-in on the first day after an observation date, when there has been little
+randomness to smooth it. This also means that an error bar from a few blocks cannot be trusted.
+
+**The fix.** For *any* fixed function `f`,
+
+`average of f(slope), on many paths  +  average of (smooth bump − f(slope)), on a few other paths`
+
+has the same mean as before. So `f` caps each slope at the largest bumped value seen in the first block, which is used for nothing else but the coefficients.
+One setting, no tuning. On notes 0 to 2 (5 cases) it cut the total noise 1.1 to 1.6 times, and the largest block variance fell to at most twice
+the median.
+
+**The run.** Seed 1024, all 48 cases, `slopes` and `slopes-sobol` with and without the cap on the same paths, and 16 blocks for the correction, not 4. The other
+methods, the reference and the timings are those of the main run. A cap takes well under 1% of the time of a block, so it is not timed.
+
+**Rule.** The capped versions replace the others if they pass check 3 and are not slower. The rule for the rival is then applied again.
+
+**Prediction.** With 10 stocks the cap makes the report 1.2 to 1.5 times faster. Sobol still does not win by 20%.

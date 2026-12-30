@@ -185,16 +185,33 @@ def test_sobol_points_place_a_final_price_better_than_random_ones():
 
 
 @by_case
-@pytest.mark.parametrize("method", ["slopes", "slopes-sobol"])
-def test_slopes_with_the_correction_agree_with_the_exact_grid(case, method):
+@pytest.mark.parametrize("capped", [False, True])
+def test_slopes_with_the_correction_agree_with_the_exact_grid(case, capped):
     note, steps = basket_of(case), hedge_steps(basket_of(case))
-    cell = run_g1.measure(note, [10], blocks=8, scrambles=32)
+    cell = run_g1.measure(note, [10], (), capped, blocks=8, scrambles=32)
     exact = [greeks.exact_solution(note, steps)[0]]
     for bump in report.bumps_of(1):
         down, up = (greeks.exact_solution(m, steps)[0] for m in bump.markets(note))
         exact.append((up - down) / (2 * bump.size))
-    mean, error = run_g1.estimate(cell, method)
-    assert (np.abs(mean - exact) < 4 * error).all()
+    for method in ("slopes", "slopes-sobol"):
+        mean, error = run_g1.estimate(cell, method)
+        assert (np.abs(mean - exact) < 4 * error).all(), method
+
+
+def test_a_tight_cap_changes_the_slopes_but_not_the_answer():
+    note = basket(3)
+    methods = run_g1.Methods(note)
+    normals = [list(greeks.normals_of(note, N_PATHS, [11, i])) for i in range(2)]
+    free = [methods.capped_slopes(block) for block in normals]
+    whole = [methods.correction(block) for block in normals]
+    methods.limits[1:] = 0.1
+    for block, uncapped, before in zip(normals, free, whole):
+        held = methods.capped_slopes(block)
+        assert np.abs(held[1:]).max() == 0.1
+        np.testing.assert_array_equal(held[0], uncapped[0])
+        # What the cap takes from the slopes, the correction gives back.
+        gained = methods.correction(block) - before
+        np.testing.assert_allclose(gained, pairs(uncapped - held), atol=1e-12)
 
 
 def test_the_worst_greek_decides_the_time_to_a_report():
