@@ -1,6 +1,6 @@
 # G3: one network for every note's risk report
 
-Written 2026-12-30, before any training. Status: **approved the same day. Steps 1 and 2 are done, step 3 is running.** Results are added below. Changes go in a dated amendment.
+Written 2026-12-30, before any training. Status: **approved the same day. Steps 1 to 3 are done, step 4 is running.** Results are added below. Changes go in a dated amendment.
 
 ## Question
 
@@ -310,3 +310,25 @@ It adds no bias, so nothing is wrong with the idea itself. The rule without ML h
 - G2's own networks leave 0.31 on average on notes 3 to 11 with 5 stocks, by their training loss.
 
 Step 3 trains for 45,000 steps, about 63 minutes. With the trial that is within 1.5 hours.
+
+## Result of step 3
+
+2026-12-30, entry 038. **Passed. One network keeps 75% of G2's gain** on notes it has never seen, and 50% was needed.
+
+| Notes 3 to 11, 5 stocks | Report | Over the rival |
+| --- | ---: | ---: |
+| Rival, no ML | 20.8 s | |
+| G2, one network for each note | 9.8 s | 2.20 (1.98 to 2.44) |
+| **One network for every note** | **10.9 s** | **1.90** (1.74 to 2.08) |
+
+A new note needs 0.7 milliseconds to get its weights. With G2 it needed 3 to 5 minutes of training.
+
+## Amendment 5: the training of step 4
+
+Added 2026-12-30, before the run. No rule changes.
+
+- 220,000 steps, about 5.7 hours. A speed run of 1,000 steps took 92 milliseconds a step, and it counts towards the 6 hours.
+- 2 to 10 stocks, each number equally often, and the wide range of notes. One number of stocks in each step.
+- All other settings are step 3's. The network starts from new random weights, with seed (1050, 4), so it does not see step 3's notes again.
+- Notes 3 to 11 come from G1's narrower range, which the wide one covers. The network now has nine numbers of stocks and a wider range to learn, with under 6 times the time. So a lower share than step 3's 75% is likely. **The prediction stays 60%, and the mark stays 70%.**
+- How the 12 new notes are scored goes in a further amendment, before this network is scored on anything.

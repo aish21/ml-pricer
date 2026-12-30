@@ -724,3 +724,19 @@ entry. The plan is in [README.md](README.md).
 - **Reading:** the best possible choice leaves far less noise, but what decides it is not in the numbers that the slopes already give.
 - **Decision:** not kept. Both sides use rule 2a.
 - **Resources:** 6 low-priority processes for 2 minutes, then a few minutes of timing alone.
+
+## 038 · 2026-12-30 · G3 step 3, one network for every 5-stock note
+
+- **Question:** does one network, trained once, keep at least half of what G2's networks gain above 1, on notes it has never seen?
+- **Prediction:** it keeps 65%.
+- **Command:** `run_general.py train --steps 45000 --rate 7e-4`, then `noise`, `time` (alone) and `verdict --keep 0.5`. Files `038-*.json` and `038.json`. The noise file keeps averages over the 16 blocks.
+- **Commit:** `14d1c89`. Rules: Amendment 4.
+- **Set-up:** 45,000 steps of 4 new notes each, from G1's range. Scored on notes 3 to 11 with 5 stocks, beside G2's own networks for them. All sides use rule 2a.
+- **Result:** **yes. It is 1.90 times faster than the stronger rival** (1.74 to 2.08), and G2's networks are 2.20 times (1.98 to 2.44) in the same run. So it keeps **75%** of the gain above 1, and 50% was needed.
+- A report takes 20.8 seconds for the rival, 9.8 with G2's networks and 10.9 with the general one, on average. Writing the weights for a note takes 0.7 milliseconds. Each of the nine notes is 1.5 to 2.3 times faster than the rival.
+  On note 5 the general network beats the one trained for that note.
+- **Checks:** the gains average zero (largest 2.41 of a limit of 3.45, average -0.95). Picking adds no bias (largest 2.79 of 3.50, average -1.18). The largest block's noise is at most 1.5 times the median (limit 3).
+- **Reading:** the training loss was still falling slowly at the end, from 0.367 to 0.362 over the last quarter.
+- **A caution:** notes 3 to 11 have now been used several times. The general network was not trained on them, but G2's design and rule 2a were both judged on them before.
+- **Decision:** go on to step 4. The longer diagnosis run is not needed.
+- **Resources:** the graphics card and 6 low-priority processes for 61 minutes, after 24 minutes of trials. Scoring took 3 minutes. No container.

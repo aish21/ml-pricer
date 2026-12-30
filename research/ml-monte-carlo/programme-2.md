@@ -183,7 +183,7 @@ Each can fail. C5 is the first programme's, unchanged. The others are new.
 
 **Plan approved 2026-12-30:** [stages/g3-one-network.md](stages/g3-one-network.md). It changes three points below, and says why.
 
-**So far:** C7 and C8 hold. A rule without ML now picks the paths that get the correction. It makes the rival 1.26 times faster, and G2's networks 2.20 and 1.72 times faster than that stronger rival, with 5 and 10 stocks.
+**So far:** C7 and C8 hold. A rule without ML now picks the paths that get the correction. It makes the rival 1.26 times faster, and G2's networks 2.20 and 1.72 times faster than that stronger rival, with 5 and 10 stocks. A trained chooser of paths did not beat that rule by enough. One network for every 5-stock note is 1.90 times faster than the stronger rival, which keeps 75% of the gain. The full network, for 2 to 10 stocks, is in training.
 
 - **Do:** train one generator for all notes, as in R4, on price and Greeks together. Measure the time
   to a full report: delta and vega for each stock, correlation and rate.
