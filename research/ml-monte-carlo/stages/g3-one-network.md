@@ -259,3 +259,23 @@ rule 2a does not see that. Also five numbers of the note. All of it is known aft
 
 **The rule, made exact.** For G2's hedged report on notes 3 to 11 (seed 1046), find the share of paths at which the chooser reaches the noise that rule 2a reaches at its own best share. Compare the seconds spent on the correction, guess included. **Keep the chooser if** they are at least 1.5 times fewer with 5
 *and* with 10 stocks (geometric means), and picking adds no bias.
+
+## Amendment 4: steps 3 and 4 with the new correction
+
+Added 2026-12-30, before any training of the general network.
+
+**The marks move with the correction.** Rule 2a made G2's networks 2.20 times faster than the stronger rival with 5 stocks, not 1.71. The marks stay shares of G2's gain above 1, now measured in the same run and with rule 2a for all three:
+
+- Step 3 needs half of it, about **1.60 times**.
+- Step 4 needs 70% of it, about **1.84 times**. This is harder than the 1.50 written in the plan.
+- The chooser is not used for these marks, so that they measure the hedge alone.
+
+**The network.** The small network of G2 with 24 dates and 8 units, unchanged. Its weights come from R4's generator: the note's terms and the date write all weights that stocks share, and each stock's own terms add an offset to its units in the first layer. Every number
+of observations (2, 4, 6 or 12) gives 24 dates, so notes of all kinds train together.
+One more rule: until some day in a period has come near the knock-in, no stock has "the easiest knock-in", and that gain is off. G2's code gave it to the first stock in the list, which cannot bias an answer but breaks check 3.
+
+**Training.** Each step takes 4 new notes with 2,048 new paths each. The loss is each note's noise with the hedge over its noise without, averaged. The cap on slopes comes from bumping the 32 steepest paths. No note and no path is used twice, so the running loss is already a test on new notes.
+
+**Trial.** At most 8 runs of at most 3 minutes, on 5 stocks and G1's range: the learning rate, 8 or 16 units, 4 or 8 notes in a step. The lowest loss over the last tenth wins, unless 16 units win by less than their extra running time costs. The trial counts towards step 3's 1.5 hours.
+
+**The new prediction for G4.** G2's own networks now reach 1.72 times with 10 stocks, and a general network will do worse. So 2.1 at 10 stocks needs a chooser that saves a great deal. I still expect G4 to stay closed.
