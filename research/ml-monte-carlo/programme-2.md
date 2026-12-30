@@ -1,7 +1,7 @@
 # Programme 2: ML for risk numbers, then for realistic markets
 
-Status: **approved 2026-12-30.** [G0](stages/g0-greek-noise.md) is under way. Results are in [log.md](log.md),
-from entry 026. The [first programme](README.md) is finished.
+Status: **approved 2026-12-30.** [G0](stages/g0-greek-noise.md) is done: **C5 is refuted and
+C6 holds.** G1 is next. Results are in [log.md](log.md), from entry 026. The [first programme](README.md) is finished.
 
 ## In short
 
@@ -123,8 +123,8 @@ Each can fail. C5 is the first programme's, unchanged. The others are new.
 
 | | Conjecture | Refuted if | Expectation |
 | --- | --- | --- | --- |
-| **C5** | ML helps Greeks more than prices | Delta and vega speed-ups are not above the price's | **Refuted** for today's network, going by entry 026 |
-| **C6** | Jumps are most of the noise left in a hedged Greek, and the knock-in is the largest | Jumps are under half of it, on average over the tuning notes | Holds |
+| **C5** | ML helps Greeks more than prices | Delta and vega speed-ups are not above the price's | **Refuted** for today's network, entry 027 |
+| **C6** | Jumps are most of the noise left in a hedged Greek, and the knock-in is the largest | Jumps are under half of it, on average over the tuning notes | **Holds,** entry 027 |
 | **C7** | Removing jumps and hedging help separately, so together they nearly multiply | The combined cut is under 70% of the two cuts multiplied | Unsure |
 | **C8** | A network trained on the noise of Greeks beats one trained on the noise of prices | It is not at least 1.3× faster on Greeks | Holds |
 | **C9** | With jumps removed for both sides, ML is at least 2× faster on a full risk report | The lower end of the 95% interval is under 2 at 3, 5 and 10 stocks | Unsure. This is the real test |

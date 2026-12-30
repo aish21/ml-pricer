@@ -150,3 +150,107 @@ aged. The extra 100 ms fell on both methods alike, which hides part of the netwo
 `results/027-time-first.json`.
 
 **It cannot decide C5.** Before any timing, the network removes 12× of the noise in a price and about 3× in a Greek.
+
+# Results
+
+2026-12-30, [entry 027](../log.md). Raw numbers are in `results/027.json`.
+
+| | Verdict |
+| --- | --- |
+| **C5.** ML helps Greeks more than prices | **Refuted.** Greeks get about a quarter of the price's speed-up |
+| **C6.** Jumps are most of the noise left, the knock-in the largest | **Holds.** Jumps are 85% of it for delta and for vega |
+
+## Checks
+
+| Check | Result |
+| --- | --- |
+| Exact answer, one stock | Passes on all the stored contracts, with and without the hedge |
+| No bias | 372 tests. Largest distance 3.22 standard errors, limit 3.82. 24 beyond 1.96, where 19 are expected. Average distance 0.17 standard errors from zero |
+| Parts add up | Passes on every path |
+| Bump 4 times smaller | Jump noise 5.0× (delta) and 3.5× (vega). Smooth noise 1.19× and 1.40× |
+
+## C5: speed-up over the engine
+
+Average over 12 notes and 3, 5 and 10 stocks, with the 95% interval.
+
+| | Speed-up | Compared with the price's |
+| --- | --- | --- |
+| Price | 6.17 (5.39 to 7.06) | |
+| Delta | 1.71 (1.47 to 1.99) | 0.28 (0.24 to 0.32) |
+| Vega | 1.64 (1.48 to 1.83) | 0.27 (0.22 to 0.32) |
+
+| Stocks | Price, noise removed | Delta | Vega | Price, speed-up | Delta | Vega |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 3 | 12.4× | 3.4× | 3.5× | 6.3× | 1.6× | 1.7× |
+| 5 | 12.8× | 3.5× | 3.2× | 7.1× | 1.8× | 1.7× |
+| 10 | 11.5× | 3.1× | 2.9× | 5.2× | 1.7× | 1.6× |
+
+The network still helps: 210 of 216 Greeks are faster with it. The worst is 0.68× and the best 3.8×.
+
+## C6: what the remaining noise is made of
+
+Share of the noise left after the network's hedge, 3 to 10 stocks, with the 95% interval.
+
+| | Smooth | Autocall | Coupon | Knock-in | All jumps |
+| --- | --- | --- | --- | --- | --- |
+| Delta | 15% (13 to 18) | 26% (17 to 35) | 10% (4 to 15) | **50%** (39 to 60) | **85%** (82 to 87) |
+| Vega | 16% (11 to 20) | 5% (1 to 9) | 12% (6 to 18) | **68%** (59 to 77) | **85%** (80 to 89) |
+
+- **The knock-in is not always first.** For delta it leads on 9 of 12 notes. The autocall leads on 2 and the coupon on 1. For
+  vega it leads on all 12.
+- **More stocks, fewer jumps.** The jumps' share of delta's noise falls from 90% with 3 stocks to 78% with 10.
+- **Even a perfect hedge leaves jumps.** With one stock and the exact hedge, they are 98% of what is left
+  for delta and all of it for vega. Better training cannot fix that.
+- **Correlation and rate** are almost pure jump noise: at least 97%, mostly knock-in.
+- **Without the network,** jumps are 99% of delta's noise and 97% of vega's, and for delta the autocall (49%) is as large as the
+  knock-in (46%).
+
+## What the hedge does to each part
+
+How many times smaller the network makes the variance of each part, 3 to 10 stocks. Below 1 means larger.
+
+| | Autocall | Coupon | Knock-in | Smooth |
+| --- | --- | --- | --- | --- |
+| Delta | 7× to 8× | 1.05× | 2× | **0.10× to 0.18×** |
+| Vega | 4× to 6× | 1.05× | 1.8× | **0.12× to 0.18×** |
+
+The knock-in column divides sums over notes, because calm stocks in a basket of 10 never touch the knock-in. The others are
+geometric means.
+
+**The hedge adds smooth noise, 5 to 10 times as much as was there.** This was not predicted. Near a barrier the hedge
+changes its position quickly, to make up *on average* for a jump that happens or does not. The jump itself stays, so
+the two only partly cancel: the correlation between smooth part and jumps is −0.3 to −0.4 for delta and −0.6 to −0.7
+for vega.
+
+## What this means for G1 and G2
+
+- **G1 must handle the autocall and the knock-in.** Survival weighting at autocall dates alone leaves
+  about half of the plain engine's noise in delta, and most of it in vega.
+- **The rival could be very strong.** If its jumps vanished at no cost, the engine's delta would have about 45 to 75 times less noise,
+  and vega 17 to 27 times. That is far more than the network's 3 times. The real gain will be smaller, because a
+  probability takes the jump's place.
+- **Version b of G2 (jumps removed, today's network) may be worse than no network.** The hedge was trained to
+  offset jumps. Without them, its extra smooth noise may have nothing to cancel. *Prediction for G2: b is not
+  faster than G1's rival, and only a network trained without the jumps can be.*
+- **C6 holds, so G2 keeps its design.**
+
+## Predictions, scored
+
+| Prediction | Result |
+| --- | --- |
+| C5 is refuted, with Greeks under a third of the price's speed-up | Right: 0.28 and 0.27 |
+| C6 holds, with jumps over 70% of the noise in delta | Right: 85% |
+| The knock-in is over half of the noise in delta | **Wrong,** just: 49.5%, with an interval of 39% to 60% |
+| Vega has a larger smooth share than delta | **Wrong:** the same, 15% and 16% |
+| One stock with the ideal hedge leaves over 90% jumps | Right: 98% and 100% |
+| The autocall comes second | Right for delta. **Wrong** for vega, where the coupon does |
+| The coupon is under 10% | Just right for delta (9.5%). **Wrong** for vega (12%) |
+| The time ratios of price and Greeks are close | Right: the network takes 1.8 to 2.2 times as long for each |
+
+## Limits
+
+- New notes from the narrower range, with flat volatility and one correlation.
+- The three jumps are split by an average over orders. Another rule would move some noise between parts, but not the split
+  between smooth and jump that check 4 supports.
+- The 10-stock price with the network took 182 to 220 ms in the first timing run and 222 to 244 ms in
+  the second. So its speed-up is between about 5× and 6×. C5 does not depend on it.

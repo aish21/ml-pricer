@@ -571,3 +571,21 @@ entry. The plan is in [README.md](README.md).
   makes most of them. Time is not counted here.
 - **Decision:** the plan for Greeks removes jumps before hedging ([programme 2](programme-2.md)).
 - **Resources:** 2 processes, under a minute. No container.
+
+## 027 · 2026-12-30 · G0, where the noise in a Greek comes from
+
+- **Question:** does the network speed up Greeks more than prices (C5), and are jumps most of the noise it
+  leaves (C6)?
+- **Prediction:** C5 refuted, with Greeks under a third of the price's speed-up. C6 holds.
+- **Command:** `run_g0.py scale`, `split --workers 5`, `time`, then `verdict`. Files `027-*.json` and `027.json`.
+- **Commit:** `bb35147` for the split. The timing was repeated after an amendment, because one long process slowed
+  down. The first timings are in `027-time-first.json`. Plan: [stages/g0-greek-noise.md](stages/g0-greek-noise.md).
+- **Set-up:** 12 notes (seed 101) on 1, 3, 5 and 10 stocks, 32,768 mirrored pairs each. Delta and vega of three
+  stocks, correlation and rate.
+- **Result:** all four checks pass. **C5 is refuted:** speed-up 6.17× for the price, 1.71× for delta, 1.64× for vega.
+  **C6 holds:** jumps are 85% of the noise left in both, and the knock-in is the largest (50% and 68%).
+- **Not expected:** the hedge makes the smooth part of a Greek's noise 5 to 10 times *larger*, while it cuts
+  the autocall's 4 to 8 times and the knock-in's 2 times. Three smaller predictions about shares were wrong.
+- **Decision:** go on to G1, which must remove both the autocall and the knock-in jumps. G2 keeps its design,
+  with a prediction added: today's network on top of jump removal will not beat jump removal alone.
+- **Resources:** 5 low-priority processes for the split, then 1 thread for 3 minutes, twice. No container, no training.

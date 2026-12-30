@@ -13,7 +13,8 @@ Yes. It keeps 82% to 91% of the speed-up of networks trained per note (022). In 
 alternative with 3, 5 and 10 stocks, and passed all five of its rules (023, 025). That audit times a note's first price, fitting included. Against a
 classical hedge with unlimited fitting time the lead is 1.6× to 1.7×, so the result above stands.
 
-**What comes next** is drafted in [programme 2](programme-2.md): risk numbers, then realistic markets.
+**What comes next** is [programme 2](programme-2.md): risk numbers, then realistic markets. Its first stage,
+[G0](stages/g0-greek-noise.md), is done.
 
 ## The question
 
@@ -89,8 +90,8 @@ C3's reason was checked before building anything (entry 012). On 96 dates, jumps
 test in C3 stands, but R3a aims at curvature first.
 
 **Where they stand.** C1 and C2 survived their tests (entries 001, 010 and 018). C3's test
-passed (018), but for a different reason than the one it gave. C4 survived its test (022). C5 has
-not been tested.
+passed (018), but for a different reason than the one it gave. C4 survived its test (022). C5 is
+refuted: the network speeds up Greeks about a quarter as much as prices (027).
 
 "Confirmed" means supported by a pre-registered test on this set-up. Only the
 result above is a proof.
