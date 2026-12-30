@@ -13,6 +13,8 @@ Yes. It keeps 82% to 91% of the speed-up of networks trained per note (022). In 
 alternative with 3, 5 and 10 stocks, and passed all five of its rules (023, 025). That audit times a note's first price, fitting included. Against a
 classical hedge with unlimited fitting time the lead is 1.6× to 1.7×, so the result above stands.
 
+**What comes next** is drafted in [programme 2](programme-2.md): risk numbers, then realistic markets.
+
 ## The question
 
 **Can a learned model make Monte Carlo pricing at least 2× cheaper at the same

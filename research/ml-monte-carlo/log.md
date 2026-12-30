@@ -544,3 +544,30 @@ entry. The plan is in [README.md](README.md).
   beyond 1.96 where 3 are expected, and the largest is 2.29. This was a one-off script.
 - **Decision:** the page ships visible.
 - **Resources:** a few minutes on the desktop. No container.
+
+## 026 · 2026-12-30 · Planning check: today's network on Greeks
+
+- **Question:** before writing a plan for Greeks, is a hedged Greek unbiased, and how much noise does
+  today's network remove from it? A planning check on two hand-picked notes, not a test of C5.
+- **Command:** a one-off script on the app's engine (pull request #21), not kept. G0 replaces it.
+- **Set-up:** 3 and 10 stocks, volatility 22% to 38%, correlation 0.5, quarterly dates, knock-in 60%.
+  First stock's delta (bump 1%) and vega (bump 1 point), same random numbers up and down, mirrored
+  pairs, no final-price control. 327,680 and 114,688 paths; the bump-size rows 131,072 and 65,536.
+- **Result:** variance of one pair.
+
+  | | 3 stocks, plain | with network | 10 stocks, plain | with network |
+  | --- | ---: | ---: | ---: | ---: |
+  | Price | 0.0152 | 0.00042 | 0.0152 | 0.00089 |
+  | Delta | 0.593 | 0.131 | 0.185 | 0.0491 |
+  | Vega | 0.572 | 0.173 | 0.192 | 0.0688 |
+  | Delta, bump 0.25% | 2.02 | 0.579 | 0.791 | 0.202 |
+  | Delta, bump 4% | 0.161 | 0.0252 | 0.0499 | 0.0111 |
+  | Delta, no knock-in | 0.0671 | – | 0.0155 | – |
+
+  Likelihood-ratio delta with the network: 4.1 and 11.9. Vega: 5.8 and 12.1. All hedged values
+  agree with the plain ones within their error bars.
+- **Reading:** the network cuts price noise 36× and 17×, delta 4.5× and 3.8×, vega 3.3× and 2.8×. The
+  variance grows about 4× when the bump shrinks 4×, which is the sign of jumps, and the daily knock-in
+  makes most of them. Time is not counted here.
+- **Decision:** the plan for Greeks removes jumps before hedging ([programme 2](programme-2.md)).
+- **Resources:** 2 processes, under a minute. No container.
