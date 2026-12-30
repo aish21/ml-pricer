@@ -685,3 +685,19 @@ entry. The plan is in [README.md](README.md).
 - **Not expected:** a gain this large.
 - **Decision:** that rule goes to the test on notes 3 to 11.
 - **Resources:** 6 low-priority processes for under a minute.
+
+## 035 · 2026-12-30 · G3 step 2a, the test on notes 3 to 11
+
+- **Question:** does picking the correction's paths by rule make the rival's report at least 10% faster?
+- **Prediction:** 1.15 times faster.
+- **Command:** `run_g3.py rule-noise`, `rule-time` (alone) and `rule-verdict`. Files `035-*.json` and `035.json`. The noise file keeps averages over the 16 blocks, because the blocks take 35 MB.
+- **Commit:** `53a1197`.
+- **Result:** **adopted. The rival's report is 1.26 times faster** (1.20 to 1.32), 1.24 with 5 stocks and 1.28 with 10. No ML is involved.
+- **It helps the network more.** With the same rule for both sides, G2's networks are now **2.20 times faster than the stronger rival with 5 stocks** (2.03 to 2.38) and **1.72 with 10** (1.52 to 1.93). Against the old rival that is 2.72 and 2.19.
+  A 5-stock report falls from 24.0 to 8.8 seconds, on average.
+- **Checks:** picking adds no bias (largest 2.92 of a limit of 3.77, average 0.93). The largest block's noise is at most 2.7 times the median (limit 3). On the same run the old method gives 1.72 and 1.43, as in entry 031.
+- **Not expected:** the size of the network's gain. Planning projected 1.77 and 1.47. It assumed that only the correction's work would fall. In fact the correction also shares its paths with the slopes, which saves a second set of slopes. The paths are cheap once the network has
+  removed their other noise, so the network corrects about twice the share of paths that the rival does.
+- **A caution:** these nine notes have now been used several times, and each has a network of its own. This is not the sealed exam.
+- **Decision:** both sides use the rule from now on. Step 2b must beat it.
+- **Resources:** 6 low-priority processes for 2 minutes, then 4 minutes of timing alone.
