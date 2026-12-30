@@ -1,0 +1,248 @@
+{
+ "seed": 1099,
+ "blocks": 8,
+ "choosing_paths": [
+  {
+   "note": 0,
+   "assets": 10,
+   "share_of_ten_largest_pairs": 0.36,
+   "less_work_for_the_correction": {
+    "oracle": {
+     "floor 0.1": 10.69,
+     "floor 0.1, squared": 5.31,
+     "floor 0.5": 8.97,
+     "floor 0.5, squared": 6.93
+    },
+    "largest slope": {
+     "floor 0.1": 1.91,
+     "floor 0.1, squared": 1.19,
+     "floor 0.5": 1.87,
+     "floor 0.5, squared": 1.67
+    },
+    "root mean square slope": {
+     "floor 0.1": 2.03,
+     "floor 0.1, squared": 1.48,
+     "floor 0.5": 1.92,
+     "floor 0.5, squared": 1.82
+    },
+    "largest capped slope": {
+     "floor 0.1": 1.89,
+     "floor 0.1, squared": 1.22,
+     "floor 0.5": 1.85,
+     "floor 0.5, squared": 1.7
+    }
+   }
+  },
+  {
+   "note": 1,
+   "assets": 10,
+   "share_of_ten_largest_pairs": 0.31,
+   "less_work_for_the_correction": {
+    "oracle": {
+     "floor 0.1": 7.27,
+     "floor 0.1, squared": 4.07,
+     "floor 0.5": 6.21,
+     "floor 0.5, squared": 5.34
+    },
+    "largest slope": {
+     "floor 0.1": 1.39,
+     "floor 0.1, squared": 0.64,
+     "floor 0.5": 1.47,
+     "floor 0.5, squared": 1.11
+    },
+    "root mean square slope": {
+     "floor 0.1": 1.47,
+     "floor 0.1, squared": 0.72,
+     "floor 0.5": 1.52,
+     "floor 0.5, squared": 1.17
+    },
+    "largest capped slope": {
+     "floor 0.1": 1.4,
+     "floor 0.1, squared": 0.68,
+     "floor 0.5": 1.47,
+     "floor 0.5, squared": 1.15
+    }
+   }
+  },
+  {
+   "note": 2,
+   "assets": 10,
+   "share_of_ten_largest_pairs": 0.44,
+   "less_work_for_the_correction": {
+    "oracle": {
+     "floor 0.1": 7.55,
+     "floor 0.1, squared": 4.48,
+     "floor 0.5": 6.31,
+     "floor 0.5, squared": 5.04
+    },
+    "largest slope": {
+     "floor 0.1": 1.22,
+     "floor 0.1, squared": 1.04,
+     "floor 0.5": 1.21,
+     "floor 0.5, squared": 1.17
+    },
+    "root mean square slope": {
+     "floor 0.1": 1.25,
+     "floor 0.1, squared": 1.1,
+     "floor 0.5": 1.23,
+     "floor 0.5, squared": 1.21
+    },
+    "largest capped slope": {
+     "floor 0.1": 1.22,
+     "floor 0.1, squared": 1.07,
+     "floor 0.5": 1.2,
+     "floor 0.5, squared": 1.19
+    }
+   }
+  },
+  {
+   "note": 0,
+   "assets": 5,
+   "share_of_ten_largest_pairs": 0.31,
+   "less_work_for_the_correction": {
+    "oracle": {
+     "floor 0.1": 12.35,
+     "floor 0.1, squared": 5.7,
+     "floor 0.5": 10.35,
+     "floor 0.5, squared": 7.67
+    },
+    "largest slope": {
+     "floor 0.1": 2.18,
+     "floor 0.1, squared": 1.85,
+     "floor 0.5": 2.01,
+     "floor 0.5, squared": 2.1
+    },
+    "root mean square slope": {
+     "floor 0.1": 2.25,
+     "floor 0.1, squared": 2.12,
+     "floor 0.5": 2.04,
+     "floor 0.5, squared": 2.29
+    },
+    "largest capped slope": {
+     "floor 0.1": 2.14,
+     "floor 0.1, squared": 1.85,
+     "floor 0.5": 1.96,
+     "floor 0.5, squared": 2.09
+    }
+   }
+  },
+  {
+   "note": 1,
+   "assets": 5,
+   "share_of_ten_largest_pairs": 0.22,
+   "less_work_for_the_correction": {
+    "oracle": {
+     "floor 0.1": 6.82,
+     "floor 0.1, squared": 4.43,
+     "floor 0.5": 5.82,
+     "floor 0.5, squared": 5.61
+    },
+    "largest slope": {
+     "floor 0.1": 2.15,
+     "floor 0.1, squared": 1.32,
+     "floor 0.5": 2.03,
+     "floor 0.5, squared": 1.74
+    },
+    "root mean square slope": {
+     "floor 0.1": 2.25,
+     "floor 0.1, squared": 1.58,
+     "floor 0.5": 2.08,
+     "floor 0.5, squared": 1.9
+    },
+    "largest capped slope": {
+     "floor 0.1": 2.15,
+     "floor 0.1, squared": 1.38,
+     "floor 0.5": 2.02,
+     "floor 0.5, squared": 1.8
+    }
+   }
+  },
+  {
+   "note": 2,
+   "assets": 5,
+   "share_of_ten_largest_pairs": 0.32,
+   "less_work_for_the_correction": {
+    "oracle": {
+     "floor 0.1": 7.88,
+     "floor 0.1, squared": 4.41,
+     "floor 0.5": 6.56,
+     "floor 0.5, squared": 5.15
+    },
+    "largest slope": {
+     "floor 0.1": 1.18,
+     "floor 0.1, squared": 1.0,
+     "floor 0.5": 1.18,
+     "floor 0.5, squared": 1.13
+    },
+    "root mean square slope": {
+     "floor 0.1": 1.24,
+     "floor 0.1, squared": 1.15,
+     "floor 0.5": 1.22,
+     "floor 0.5, squared": 1.23
+    },
+    "largest capped slope": {
+     "floor 0.1": 1.18,
+     "floor 0.1, squared": 1.01,
+     "floor 0.5": 1.17,
+     "floor 0.5, squared": 1.13
+    }
+   }
+  }
+ ],
+ "making_paths": [
+  {
+   "assets": 3.0,
+   "paths": 1024.0,
+   "new_note_ms": 3.4,
+   "paths_ms": 25.5
+  },
+  {
+   "assets": 3.0,
+   "paths": 2048.0,
+   "new_note_ms": 3.3,
+   "paths_ms": 41.3
+  },
+  {
+   "assets": 3.0,
+   "paths": 8192.0,
+   "new_note_ms": 5.2,
+   "paths_ms": 122.9
+  },
+  {
+   "assets": 5.0,
+   "paths": 1024.0,
+   "new_note_ms": 3.7,
+   "paths_ms": 26.7
+  },
+  {
+   "assets": 5.0,
+   "paths": 2048.0,
+   "new_note_ms": 4.3,
+   "paths_ms": 43.6
+  },
+  {
+   "assets": 5.0,
+   "paths": 8192.0,
+   "new_note_ms": 6.4,
+   "paths_ms": 136.3
+  },
+  {
+   "assets": 10.0,
+   "paths": 1024.0,
+   "new_note_ms": 6.8,
+   "paths_ms": 39.7
+  },
+  {
+   "assets": 10.0,
+   "paths": 2048.0,
+   "new_note_ms": 7.8,
+   "paths_ms": 65.3
+  },
+  {
+   "assets": 10.0,
+   "paths": 8192.0,
+   "new_note_ms": 11.0,
+   "paths_ms": 223.5
+  }
+ ]
+}

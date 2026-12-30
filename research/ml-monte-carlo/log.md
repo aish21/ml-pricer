@@ -648,3 +648,15 @@ entry. The plan is in [README.md](README.md).
 - **Cost of training:** 2.7 minutes for a note with 5 stocks and 4.9 with 10, on the graphics card. It is paid back after about 18 and 26 reports.
 - **Decision:** track G goes on. Versions c and b, and G3, each need a plan and an approval first.
 - **Resources:** the graphics card and 6 low-priority processes for 69 minutes, then 7 minutes of scoring and checks. No container.
+
+## 032 · 2026-12-30 · Planning G3, what limits a risk report
+
+- **Question:** could a general network reach 2 times, and what stands in the way?
+- **Prediction:** none was written. This is a look before planning, and it decides nothing.
+- **Command:** a one-off script. Figures in `032-plan.json`. The projections are arithmetic on `031-variance.json` and `031-time.json`.
+- **Set-up:** notes 0 to 2 with 5 and 10 stocks, 8 blocks, seed 1099. Path making was timed on 8 random notes from the wide range.
+- **Result:** the correction from slopes to bumps takes 38% of a hedged report. Even if it cost nothing, G2's networks would reach 2.19 times with 5 stocks and 1.61 with 10.
+  Picking its paths by the size of their slopes needs about 1.6 times less work. The best possible choice needs about 8.5 times less.
+- **Not expected:** how much the correction holds the network back. G2 did not look at it.
+- **Decision:** the plan of [G3](stages/g3-one-network.md) improves the correction for both sides first, and opens the final exam only if it can be passed.
+- **Resources:** 5 low-priority processes for under a minute. No training, no container.

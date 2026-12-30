@@ -1,0 +1,190 @@
+# G3: one network for every note's risk report
+
+Written 2026-12-30, before any training. Status: **waiting for approval.** Results are added below. Changes go in a dated amendment.
+
+## Question
+
+[G2](g2-does-ml-add.md) trained one network for each note. With 5 stocks that made the best risk report without ML 1.71 times faster, and with 10 stocks 1.43 times. It takes
+3 to 5 minutes of training for each note.
+**Can one network, trained once, do this for a note it has never seen? And is 2 times faster still within reach?**
+
+## What was measured before planning
+
+No training. Entry 032, and arithmetic on the files of entry 031.
+
+### The network alone cannot reach 2 times
+
+A report has two parts: many paths for the slopes, and a few paths for the correction from slopes to bumps. G2's network helps only the first.
+In a hedged report the correction takes 38% of the time.
+
+| Speed-up over the rival, average of nine notes | 5 stocks | 10 stocks |
+| --- | ---: | ---: |
+| G2 as it is | 1.71 | 1.43 |
+| The network costs half as much time | 1.93 | 1.61 |
+| The correction costs nothing, for both sides | 2.19 | 1.61 |
+
+**So the final exam, G4, could not be passed with G2's design.** It asks for 2 times with 3, 5 and 10 stocks. A general network usually does a little worse than one per note, not better.
+
+### The correction wastes most of its paths
+
+The ten largest of 32,768 pairs make 22% to 44% of its noise. So paths should not be picked evenly. If every path is picked with a known chance, and counted
+as one over that chance, the average stays exactly right. The best chance is in proportion to the size of the path's correction, which is not known before it is worked out.
+
+| How paths are picked | Less work, 5 stocks | Less work, 10 stocks |
+| --- | ---: | ---: |
+| Evenly, as now | 1 | 1 |
+| By the size of the slopes, which are already known. No ML | 1.7 times (1.2 to 2.1) | 1.5 times (1.2 to 1.9) |
+| By the true size of the correction, the best possible | 8.7 times (6.8 to 12.4) | 8.4 times (7.3 to 10.7) |
+
+Tuning notes 0 to 2, 8 blocks each, so this is a guide. **The gap between 1.6 and 8.5 is a new job for ML:** guess which paths need the correction. A bad guess costs
+time and never adds bias.
+
+### What both together could give
+
+The rival gets the rule without ML. These are projections, not results.
+
+| | 5 stocks | 10 stocks |
+| --- | ---: | ---: |
+| Rule without ML for both sides, G2's networks | 1.77 | 1.47 |
+| A learned choice that needs 3 times less work than now | 2.13 | 1.77 |
+| The same, and a general network that leaves 25% more noise | 1.80 | 1.50 |
+| A learned choice that needs 5 times less work, G2's networks | 2.40 | 1.99 |
+
+2 times is possible with 5 stocks and very unlikely with 10.
+
+### Paths are quick to make
+
+One process makes 28,000 to 46,000 paths a second when each new note gets 2,048 paths. So 6 processes may make several hundred million paths an hour. R4's general network for prices used
+410 million in all.
+
+## The design
+
+```mermaid
+flowchart LR
+  T["Note's terms<br/>barriers, rate, each<br/>stock's volatility"] -->|"once per note"| G["Generator<br/>larger network"]
+  G -->|"writes weights"| H["Hedge<br/>G2's small network"]
+  P["Many paths"] --> H --> S["Slopes with<br/>less noise"]
+  P --> C["Chooser<br/>tiny network"]
+  C -->|"picks few paths"| B["Bump minus slope,<br/>divided by its chance"]
+  S --> R(("Full<br/>report"))
+  B --> R
+```
+
+- **The hedge** keeps G2's form, with 24 dates and 8 units. Its weights are now written by a generator that reads the note's terms, as in [R4](r4-one-network.md). The weights of a
+  stock come from that stock's own terms, so one network serves 2 to 10 stocks in any order.
+- **The chooser** is one tiny network for all notes. It runs once for each path, after the backward pass, and reads what the path has already shown: the size of its slopes, and how close
+  it came to each barrier. Every path keeps a smallest chance, so no path can count too much.
+- **No bias.** The hedge's proof is unchanged, because the weights depend on the note and never on the paths. The chooser's chance is known exactly for each path, and dividing by it gives the right average.
+- **Training** draws new notes and new paths at every step. The loss is each note's leftover noise over its noise without a hedge.
+
+## Change to the programme's plan
+
+1. **The price is left out of the training.** The programme wanted one network for price and Greeks. But when a hedged report is finished, its price is already good to about ±0.0003, and at worst ±0.00043.
+   The site asks for ±0.0005. So a report needs no help with its price, and today's price network keeps serving the price page.
+2. **"Keeps 70% of G2's gain"** is made exact: 70% of the gain above 1. With 5 stocks that is 70% of 0.71, so a speed-up of **1.50**.
+3. **G4 is opened only if it can be passed.** See step 4.
+
+## Steps
+
+### Step 1. Two checks left over from G2
+
+They explain why G2 worked, and tell G3 what to train on. Speed is not measured here.
+
+**C7: do removing jumps and hedging help separately?** Refuted if the two together cut less than 70% of the two cuts multiplied. That is the same as asking whether the hedge cuts at least 0.7 times
+as much noise *without* jumps as it would *with* them. No training is needed for a first answer. The most any hedge could cut with the jumps left in can be measured, as in
+entry 029.
+
+- **C7 holds** if G2's networks cut at least 0.7 times that ceiling. Otherwise it stays open, and is not chased.
+- Notes 0 to 2 with 10 stocks and 3 to 5 with 5 stocks, for which networks exist. Vega, on single paths.
+
+**C8: is it better to train on Greeks than on prices?** Train G2's network on the noise of the *price*, on the same paths, then differentiate its gain with small bumps.
+
+- **C8 holds** if the network trained on Greeks makes the report at least 1.3 times faster. The other one is charged the same running time, though it would need more. That favours it, so a pass is safe.
+- If it does not hold, G3 may train on both, and an amendment says how.
+- Notes 3 to 5, 5 and 10 stocks, 6 networks.
+
+### Step 2. A better correction, for both sides
+
+**2a, no ML.** The rule by size of slopes. At most 6 settings on notes 0 to 2, then one test on notes 3 to 11. If it makes the rival's report at least 10% faster, the
+rival keeps it, and every later comparison uses the stronger rival.
+
+**2b, the chooser.** One network, trained on many random notes. At most 6 settings on notes 0 to 2.
+
+- **Keep it if**, on notes 3 to 11, the correction needs at least 1.5 times less work than with rule 2a, its own time included, with 5 *and* 10 stocks.
+- Otherwise both sides use 2a and G3 goes on.
+
+### Step 3. Cheap check of one network
+
+5 stocks, G1's range of notes, at most 1.5 hours of training. Then notes 3 to 11, which it has never seen, beside G2's own networks for them. Both use the
+same correction, 2a.
+
+- **Go on if** it keeps at least half of the gain above 1.
+- Otherwise one diagnosis is allowed: train 3 times longer. If that also fails, track G ends with G2's result.
+
+### Step 4. The full network
+
+2 to 10 stocks and R4's wide range of notes, which the site needs. At most 6 hours of training. Everything is then frozen.
+
+- **G3 passes if**, with 5 stocks on notes 3 to 11, it keeps at least 70% of G2's gain above 1, and is faster than the rival on average with 10. The generator's time counts.
+- **Then G4 is worth opening only if** the whole ML method, chooser included, averages at least **2.1 times** at each of 3, 5 and 10 stocks on 12 new notes from the wide range. If not, the sealed notes stay sealed. C9
+  is recorded as not supported, and the result is the smaller speed-up that was measured. G4's own rule does not change.
+
+The parts are reported one by one: rule 2a, the chooser, the hedge, and all of them. ML must not get credit for rule 2a.
+
+## Checks that must pass first
+
+G2's five checks hold, with Amendment 3's repeat rule. Four more:
+
+1. **The chooser adds no bias.** Its correction agrees with an evenly picked one on new paths, for every Greek, by the usual two rules.
+2. **Weights stay bounded.** No path counts more than 20 times as much as an average one.
+3. **Order and number of stocks.** Shuffling the stocks shuffles the answer. One set of weights serves 2, 3, 5 and 10.
+4. **Training equals serving.** The generator's hedge gives the same gains in PyTorch and in NumPy.
+
+## Settings, fixed in advance
+
+| | |
+| --- | --- |
+| Scoring | Time to a full report, as in G1 and G2. 1 thread, alone, a fresh process for each case |
+| Variance | 16 blocks of 8,192 paths, 32 for the correction, because its noise has a heavy tail |
+| Generator | R4's: two networks with two layers of 128 units. Trial: at most 8 short runs, scored on random notes from the training seed |
+| Seeds | 1040 to 1042 step 1, 1043 and 1044 rule 2a, 1045 and 1046 chooser, 1050 training of steps 3 and 4, 1051 scoring, 1052 timing, 113 the 12 new notes |
+
+**Smallest effect this can detect.** In G2 the speed-up varied between notes by about 0.11 in logarithm. With nine notes, averages that differ by about 9% can be told apart.
+
+## Resources
+
+| | Limit |
+| --- | --- |
+| Step 1 | 30 minutes of training |
+| Step 2 | 30 minutes of training |
+| Step 3 | 1.5 hours of training, or 4.5 more for the diagnosis |
+| Step 4 | 6 hours of training, best overnight |
+| Computer | The graphics card and 6 low-priority processes, about 1 GB each. Progress is saved, so a run can stop and carry on. Timing runs alone afterwards |
+| Other | No container, no downloads, nothing on the site |
+
+## Predictions
+
+1. C7 holds or stays open: 60% that it holds. C8 holds.
+2. Rule 2a makes the correction 1.5 times cheaper and the rival's report 1.15 times faster.
+3. The chooser needs 1.6 times less work than rule 2a. I put a pass at a little over one in two.
+4. One network keeps 65% of G2's gain with 5 stocks in step 3, and 60% in step 4. So **G3 is slightly more likely to miss its 70% than to reach it.**
+5. The whole method is 1.8 times faster than the stronger rival with 5 stocks and 1.45 with 10. **I expect G4 to stay closed,** with one chance in ten that it opens.
+
+## Why do it, if 2 times is unlikely
+
+- A network that works at once on any note is what makes the result usable. For prices this was the step that mattered.
+- The better correction makes *everyone's* report faster, with or without ML.
+- Learning which paths deserve the expensive calculation is a second use of ML with no risk of bias. It may help other products too.
+- If it falls short, the honest finding is a limit: how much ML adds on top of a strong method, and why.
+
+**What it will not give yet.** A 5-stock report takes about 13 seconds on one thread at the present accuracy, and the site answers in 2. A risk table on the site would need a looser accuracy, which is a product decision for later.
+
+## Risks
+
+| Risk | Response |
+| --- | --- |
+| One network does not fit such different notes | Step 3 finds out in 1.5 hours |
+| The rival gets stronger and the lead shrinks | That is the point of doing 2a first |
+| A chooser that misses a rare, large correction | The smallest chance for every path, the bound on weights, and the tail check |
+| The wide range has notes where the rival itself behaves badly | The rival is checked on the 12 new notes against plain bumping before anything is timed |
+| Many steps, many chances to pass | Each step has one rule, and only step 4 decides G3 |

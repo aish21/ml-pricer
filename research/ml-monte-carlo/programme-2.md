@@ -181,6 +181,8 @@ Each can fail. C5 is the first programme's, unchanged. The others are new.
 
 ### G3. One network, full risk report
 
+**Plan written 2026-12-30, waiting for approval:** [stages/g3-one-network.md](stages/g3-one-network.md). It changes three points below, and says why.
+
 - **Do:** train one generator for all notes, as in R4, on price and Greeks together. Measure the time
   to a full report: delta and vega for each stock, correlation and rate.
 - **Continue if:** it keeps at least 70% of G2's gain on notes it has not seen, and its *price* is no
