@@ -1,0 +1,141 @@
+# G1: the best risk report without ML
+
+Written 2026-12-30, before any run of this stage. Results are added below. Changes go in a dated amendment.
+
+## Question
+
+How fast can a full risk report be made *without* ML? The fastest honest method found here becomes the
+rival that a network must beat in G2. [G0](g0-greek-noise.md) says where to look: 97% to 99% of the engine's
+noise in a Greek is jumps, mainly the autocall and the daily knock-in.
+
+A **full report** is delta and vega for every stock, the correlation Greek and the rate Greek: 2n + 2 numbers.
+The bumps are G0's.
+
+## Three ideas
+
+### 1. Turn every barrier into one threshold
+
+Let `Σ` be the covariance of the log prices, `L` its root (with volatilities), and `z` a day's normals. There is one unit direction
+`u ∝ L⁻¹1` that moves **every** log price by the same amount, `c = 1/√(1'Σ⁻¹1)` times the root of the time step. The worst
+performer then moves by exactly that amount too, and it stays the worst.
+
+So take one interval between observation dates. Split its random numbers into one standard normal `t`,
+which shifts all stocks together, and the rest. A shift of `t` moves day `k` by `c·g_k·t`, where `g_k` is
+a fixed profile that grows from 0. Given the rest:
+
+| Decision | Happens when |
+| --- | --- |
+| Called at the end of the interval | `t ≥ T_call` |
+| Coupon due | `t ≥ T_coupon` |
+| Knocked in on **any day** of the interval | `t ≤ T_ki`, the largest of the days' thresholds |
+
+Each threshold is one number per path, however many stocks or days there are. The daily knock-in costs one running
+maximum. The chance of each decision is a normal probability, which changes smoothly.
+
+**Survival weighting.** At each date a path pays the chance of being called, times what that is worth. It then goes on as
+a path that was *not* called, with its weight reduced, by drawing `t` below `T_call`. Since `t` moves all
+stocks alike, going on means adding one number to the path. Nothing is simulated twice.
+
+**The knock-in.** The principal can be written as
+
+`note with a knock-in = note already knocked in + a put that dies if the knock-in is touched`.
+
+The first part has no knock-in to jump over. The second survives an interval if `T_ki < t < T_call`, and gets its own
+weight and its own shift. At maturity both are integrated over `t` by formula.
+
+**Memory coupons** need the count of missed coupons, which jumps. They are priced separately on the same path. The random
+numbers around each observation date, from the middle of one period to the middle of the next, get a shift that is zero at
+both ends. These shifts do not affect each other, so the chances multiply and the *expected* number of missed coupons can be
+carried forward exactly.
+
+All of this is an average of the same payoff over part of its randomness. It changes no price.
+
+### 2. One simulation for the whole report
+
+A bump of one stock leaves the other paths alone. The new worst performer is the lower of the moved stock and the worst of the
+others. So each of the 4n + 4 bumped markets costs a few operations a day, not a new simulation. Only the
+two correlation markets need new paths, from the same normals.
+
+### 3. A hedge, and better random points, on top
+
+- **Hedge.** Steering a path below a barrier breaks the fair game that the bias proof rests on. The way round it:
+  *choose* the holding from the steered path, but earn the gain on the original, unsteered random moves. They are
+  still a fair game, and the holding uses only the past, so the gain still averages zero. This also settles the difficulty
+  that the plan noted for G2. The holdings are fitted by regression on each Greek directly.
+- **Sobol points** for the moves between observation dates, with a random scramble for each batch.
+
+## Methods
+
+| Name | What it is |
+| --- | --- |
+| `pairs` | Two separate pricings for each Greek, as in G0 |
+| `plain` | The same numbers from one simulation (idea 2) |
+| `survive` | Survival weighting at the autocall only, knock-in and coupon left as jumps. The idea of Alm et al. [1] and Yu [2], with the shared shift. Not a copy of their code |
+| `smooth` | All of idea 1 |
+| `smooth-hedge` | With the regression hedge |
+| `smooth-sobol` | With Sobol points |
+
+All use mirrored pairs (except Sobol) and G0's helpers, with coefficients fitted on a separate block.
+
+## How a report is scored
+
+**Time to a full report:** the time until *every* number in it is accurate enough, at 95%. The worst Greek
+decides.
+
+| Number | Accuracy |
+| --- | --- |
+| Each Greek, as the change in value for one bump | ±0.00002, which is 0.2 cents on a note of 100 |
+| Price, for comparison | ±0.0005, as on the site |
+
+The Greek's accuracy is a choice. It is tighter than the price's because Greeks are smaller. It scales every
+method alike, so it does not affect which one wins or by how much. It does affect the comparison with the price, so that
+comparison is reported with a warning.
+
+`time = (1.96 / accuracy)² × variance of a pair × seconds for a pair`. Time to fit a hedge is left out, which favours the rival, and is
+reported.
+
+## Settings, fixed in advance
+
+| | |
+| --- | --- |
+| Notes | G0's 12 tuning notes, on 1, 3, 5 and 10 stocks. Judged on 3, 5 and 10 |
+| Choosing details | Notes 0 to 2 only: the profile `g` (3 shapes) and the hedge (dates, bins). At most 12 settings in all |
+| Variance | 16 blocks of 8,192 paths, after one for the coefficients. Sobol: 32 scrambles of 4,096 points |
+| Reference | `plain`, 2,097,152 separate paths for each case |
+| Timing | 1 thread, alone, a fresh process for each case, median of 5 alternating rounds |
+| Seeds | 1020 variance, 1021 timing, 1022 reference, 1023 fitting and tuning |
+| Limits | Up to 5 low-priority processes, about 2 GB each. No container |
+
+## Checks that must pass first
+
+1. **Exact answer.** With one stock, every method's price, delta, vega and rate Greek match the grid on all stored contracts, under 4
+   standard errors.
+2. **Same engine.** `plain` gives the payoffs of G0's separate pricings, path by path, to 1e-12.
+3. **No bias.** Every method against the reference, for every number in every case. The largest gap is under the
+   limit corrected for the number of tests, and the average gap is within 1.96 standard errors.
+4. **No jumps left** in `smooth`: with a bump 4 times smaller, the variance of delta and vega grows by less than 1.5×. (G0
+   found about 4× to 5× for plain bumping.)
+
+## Rules
+
+- **The rival** is the method with the lowest time to a full report, as a geometric mean over the 36 judged cases, among
+  those that pass the checks. It is fixed before G2 starts.
+- **Stop track G** if the rival's full report on 10 stocks takes no longer than one *price* from today's
+  network. There would be little left for ML to win.
+- Otherwise go on to G2.
+
+**Smallest effect this can detect.** Two methods whose ratio varies between notes by about 0.3 in logarithm are told apart if
+they differ by about 20%. Closer than that, the simpler one is chosen.
+
+The rival's score here is slightly flattering, because it is chosen and measured on the same notes. G2 measures it
+again beside the network.
+
+## Predictions
+
+1. `plain` makes a 10-stock report at least 8 times faster than `pairs`, at the same variance.
+2. `smooth` cuts the variance of delta 5 to 15 times, and of vega 4 to 10 times. Less with 10 stocks than with 3, because `c` is
+   smaller.
+3. `survive` cuts delta by less than 2.5 times, because the knock-in stays.
+4. `smooth` takes less than twice as long as `plain`.
+5. The hedge helps a little on top, 1.2 to 2 times after its cost. Sobol helps more with few observation dates.
+6. The stop rule does not fire.
