@@ -170,3 +170,40 @@ The second part is small and has little noise, so it needs few paths. The sum es
   of stocks.
 - **Check 5, added.** On single paths, the slopes match a bump of one millionth, except on paths that sit on a kink.
 - **Prediction.** `slopes` makes a 10-stock report 2 to 4 times faster than `smooth`.
+
+## Amendment 2: details chosen on notes 0 to 2
+
+Added 2026-12-30, before the main run. All figures come from seed 1023 on tuning notes 0 to 2. The 12 allowed settings are used up.
+
+**Profile (3 settings).** Shapes 0, 0.25 and 0.5 are nearly equal. 0.25 was slightly the best and is used.
+
+**`slopes` replaces `smooth`.** It makes the report 1.3 to 2.0 times faster on all 9 cases (3, 5 and 10 stocks). At 10 stocks that is
+1.8 to 2.0 times, so the prediction of 2 to 4 looks too high.
+
+**Split of paths.** The best share of paths for the correction was 0.08 to 0.13, with no trend in the number of stocks. It is **0.1** for every size, and
+**0.15** for `slopes-sobol`, whose first part has less noise and takes longer.
+
+**The hedge is dropped (8 settings).** The holding depended on the steered worst performer, on how far the stock is from the lowest of the
+others, and on both weights. Gains were each stock's own moves and their squares. Table: how many times it cut
+the vega noise that is left, on paths not used to fit it, *before* the cost of the hedge.
+
+| Hedge | Note 0, 3 stocks | Note 1, 3 stocks | Note 2, 3 stocks | Note 0, 10 stocks | Note 1, 10 stocks |
+| --- | --- | --- | --- | --- | --- |
+| Own moves, once per observation date | 1.31 | 1.23 | 1.15 | 1.07 | 1.10 |
+| Best of 8: also the worst stock's moves, 3 times per date | 1.48 | 1.32 | 1.44 | 1.18 | 1.17 |
+
+The cheapest one takes about 0.25 ms for each stock and date, which is 4% to 20% of the time of `slopes`. That leaves an
+estimated 1.07 times on average. The strongest has up to 5 times as many functions and 3 times as many dates, so its cost would
+be larger than its gain. This is far below the 20% at which the simpler method is preferred. The prediction of 1.2 to 2 times was too high. It also says
+something about G2: with 10 stocks, a simple hedge of a Greek finds little, and most of the noise is still there to remove.
+
+**Sobol points (1 setting).** They drive each stock's total move between observation dates, with the last date first (a Brownian
+bridge). The rest of each day's move stays random. Vega noise falls about 2.5 times with 4 dates and 3 stocks, and hardly at all with 12 dates and 10 stocks.
+The correction keeps ordinary mirrored paths.
+
+**Two changes to the settings.**
+- Sobol uses **256** scrambles of 4,096, not 32. A variance from 32 is off by about 25%, and the report is judged on its worst Greek, so that
+  error would count against Sobol.
+- The average gap in check 3 is judged for each of five methods, so its limit is 2.58 standard errors (5% over five tests), not 1.96.
+
+The final methods are `pairs`, `plain`, `survive`, `smooth`, `slopes` and `slopes-sobol`, from simplest to least simple.

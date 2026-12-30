@@ -11,8 +11,11 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1])]
 
 import greeks  # noqa: E402
 import report  # noqa: E402
+import run_g1  # noqa: E402
+import slopes  # noqa: E402
 from general_hedge import hedge_steps  # noqa: E402
 from greeks import Bump  # noqa: E402
+from sobol import DatePoints  # noqa: E402
 from test_r1 import CASES, basket_of  # noqa: E402
 from worst_of import sample_note  # noqa: E402
 
@@ -124,3 +127,86 @@ def test_controls_have_mean_zero():
     assert len(controls[0]) == 3 + 3 + 2
     for row in pairs(np.concatenate(controls, axis=1)):
         assert abs(distance(row)) < 4
+
+
+@pytest.mark.parametrize("n_assets, seed", [(1, 7), (3, 8), (4, 12), (5, 9)])
+def test_slopes_match_a_tiny_bump_on_single_paths(monkeypatch, n_assets, seed):
+    note = basket(n_assets, seed)
+    normals = list(greeks.normals_of(note, 2_048, 1))
+    price, ours = slopes.SlopeEngine(note).values(iter(normals))
+    for kind in greeks.SIZES:
+        monkeypatch.setitem(greeks.SIZES, kind, 1e-6)
+    paid = report.ReportEngine(note, "smooth").payoffs(iter(normals))
+    np.testing.assert_allclose(price, paid[0], rtol=0, atol=1e-12)
+    tiny = (paid[2::2] - paid[1::2]) / 2e-6
+    assert ours.shape == tiny.shape
+    # A path within a millionth of a kink may differ, and hardly any are.
+    differs = np.abs(ours - tiny) > 1e-3 * (1 + np.abs(tiny))
+    assert differs.mean() < 1e-3
+
+
+@by_case
+def test_slopes_handle_a_seasoned_note(monkeypatch, case):
+    note = basket_of(case)
+    normals = list(greeks.normals_of(note, 2_048, 1))
+    _, ours = slopes.SlopeEngine(note).values(iter(normals))
+    for kind in greeks.SIZES:
+        monkeypatch.setitem(greeks.SIZES, kind, 1e-6)
+    paid = report.ReportEngine(note, "smooth").payoffs(iter(normals))
+    tiny = (paid[2::2] - paid[1::2]) / 2e-6
+    differs = np.abs(ours - tiny) > 1e-3 * (1 + np.abs(tiny))
+    assert differs.mean() < 1e-3
+
+
+def test_sobol_days_are_independent_standard_normals():
+    note = basket(3)
+    points = DatePoints(note)
+    runs = [list(points.normals(4_096, [8, number])) for number in range(4)]
+    days = np.concatenate([np.array(run) for run in runs], axis=2)
+    assert days.shape == (note.dt.size, 3, 4 * 4_096)
+    rows = days.reshape(-1, days.shape[-1])
+    spread = np.cov(rows)
+    assert np.abs(rows.mean(axis=1)).max() < 0.05
+    assert np.abs(spread - np.eye(len(rows))).max() < 0.06
+
+
+def test_sobol_points_place_a_final_price_better_than_random_ones():
+    note = basket(3)
+    points = DatePoints(note)
+    root = np.sqrt(note.dt)
+
+    def mean_square(runs):
+        ends = [np.tensordot(root, np.array(list(run)), 1) for run in runs]
+        return np.var([np.maximum(end, 0).mean(axis=1) for end in ends], axis=0)
+
+    sobol = mean_square(points.normals(4_096, [9, i]) for i in range(16))
+    random = mean_square(greeks.normals_of(note, 4_096, [9, i]) for i in range(16))
+    assert (sobol < random / 20).all()
+
+
+@by_case
+@pytest.mark.parametrize("method", ["slopes", "slopes-sobol"])
+def test_slopes_with_the_correction_agree_with_the_exact_grid(case, method):
+    note, steps = basket_of(case), hedge_steps(basket_of(case))
+    cell = run_g1.measure(note, [10], blocks=8, scrambles=32)
+    exact = [greeks.exact_solution(note, steps)[0]]
+    for bump in report.bumps_of(1):
+        down, up = (greeks.exact_solution(m, steps)[0] for m in bump.markets(note))
+        exact.append((up - down) / (2 * bump.size))
+    mean, error = run_g1.estimate(cell, method)
+    assert (np.abs(mean - exact) < 4 * error).all()
+
+
+def test_the_worst_greek_decides_the_time_to_a_report():
+    # Accurate to 0.002 in slope units, or 0.02 for the rate.
+    kinds = ["delta", "rate"]
+    seconds = run_g1.report_seconds(kinds, np.array([1.0, 50.0]), 1e-6)
+    assert seconds == pytest.approx((1.96 / 0.002) ** 2 * 1e-6)
+    seconds = run_g1.report_seconds(kinds, np.array([1.0, 200.0]), 1e-6)
+    assert seconds == pytest.approx((1.96 / 0.02) ** 2 * 200 * 1e-6)
+
+
+def test_a_simpler_method_wins_when_close():
+    seconds = {"plain": 10.0, "smooth": 5.5, "slopes": 5.0}
+    assert run_g1.rival(seconds) == "smooth"
+    assert run_g1.rival({**seconds, "slopes": 4.0}) == "slopes"
