@@ -800,3 +800,18 @@ entry. The plan is in [README.md](README.md).
 - **Can the checks fail?** Yes. Three deliberate mistakes in the expected square were each caught.
 - **Rehearsal:** one note with made-up stocks (seed 1099) puts the full run at about 1.6 hours for prices, 0.4 for noise and 0.9 for timing. The 24 notes were not priced.
 - **Resources:** up to 6 low-priority processes for about 2 minutes. No container.
+
+## 044 · 2026-12-31 · M0 steps 2 and 3, run A: each pair has its own correlation
+
+- **Question:** does one average correlation give the wrong price, and does today's network keep half of its speed-up when the pairs differ?
+- **Prediction:** the price moves by 0.002 on average, and 85% of the speed-up is kept.
+- **Setup:** 24 new notes, 3, 5 and 10 stocks, 144 cases. The page's saved market of 2026-12-30, with only the fields needed kept in `044-market.json`. Rules: the plan with Amendments 1 and 2.
+- **Command:** `run_m0.py price` and `noise` with `--markets simple pairs --workers 6`, then `time` alone, then `verdict`. Files `044-*.json` and `044.json`. Commit `1b6484d`.
+- **Result, price: it moves, more than predicted.** The average size is 0.0026 with 3 stocks (0.0011 to 0.0042), 0.0087 with 5 (0.0043 to 0.0132) and 0.0160 with 10 (0.0116 to 0.0204).
+  The richer price is higher in 16, 19 and 24 of the 24 notes. The largest change is 0.038.
+- **Result, speed: the network keeps all of it.** The share kept is 98% at ±0.001 (94% to 102%) and 101% at ±0.0005 (99% to 104%). It is 2.8 to 3.6 times faster than the fastest rival, lowest lower end 2.46.
+  No case is slower than the engine. The simple twin has one.
+- **Checks:** all pass. Largest distance 3.28 for gains and 2.92 for prices (limit 4.09), averages −0.40 and 0.52 (limit 2.73), largest tail 2.00 (limit 3).
+- **Decision:** Pairs meets every condition to be proposed for the site. C10 is not settled: it also needs Skew, in run B.
+- **Looked at afterwards, not a test:** the change grows with how unequal the pairs are (its correlation with their spread is 0.44, 0.82 and 0.46 with 3, 5 and 10 stocks).
+- **Resources:** 6 low-priority processes for 34 minutes, then 16 minutes of timing alone. No container.

@@ -260,3 +260,30 @@ Added 2026-12-31, before any of the 24 notes was priced. The option quotes can o
 volatility for all days, and no skew. The checks caught each one.
 
 **The cheaper square works.** On two example notes the richer code makes a block with the network 0% to 8% slower without skew, and 36% to 53% with it. The engine slows down with skew too.
+
+## Run A: each pair has its own correlation
+
+2026-12-31, [entry 044](../log.md). All checks pass.
+
+**The page's price is too low.** It replaces all pairs by their average. With 10 stocks, all 24 notes are worth more once each pair has its own correlation.
+
+| | 3 stocks | 5 stocks | 10 stocks |
+| --- | ---: | ---: | ---: |
+| Average size of the change | 0.0026 | 0.0087 | **0.0160** |
+| 95% interval | 0.0011 to 0.0042 | 0.0043 to 0.0132 | 0.0116 to 0.0204 |
+| Average change with its sign | +0.0022 | +0.0085 | +0.0160 |
+| Notes worth more, of 24 | 16 | 19 | 24 |
+
+A likely reason, not tested: with the same average, unequal pairs mean that some stocks move as a group. There are then fewer separate chances for one of them to fall far.
+
+**The network loses no speed,** although it is still told only the average.
+
+| | At ±0.001 | At ±0.0005 |
+| --- | ---: | ---: |
+| Share of the speed-up kept | 98% (94% to 102%) | 101% (99% to 104%) |
+| Over the fastest rival, 3 / 5 / 10 stocks | 2.9 / 3.5 / 2.8 | 3.4 / 3.6 / 3.1 |
+| Cases slower than the engine, either accuracy | 0 of 72 | |
+
+**Both predictions were too cautious:** 0.002 for the change, and 85% for the share.
+
+**By the table of decisions, Pairs is proposed for the site.** C10 waits for Skew in run B.

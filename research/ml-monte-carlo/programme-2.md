@@ -287,7 +287,7 @@ Every one of these ends with a result that can be explained and used.
 - 2026-12-30: the start of G1.
 - 2026-12-30: the start of G2, trained on the graphics card. It passed the same day.
 - 2026-12-30: the start of G3, with three changes to its plan. On 2026-12-31 it ended without a pass, and G4 stays closed by G3's rule.
-- 2026-12-31: the start of M0, steps 0 to 3.
+- 2026-12-31: the start of M0, steps 0 to 3. Run A the same day: one correlation for each pair moves the price by up to 0.016 on average, and the network keeps its speed-up. C10 still needs run B, with skew.
 
 ## Sources
 
