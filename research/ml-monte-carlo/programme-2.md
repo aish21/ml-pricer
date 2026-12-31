@@ -214,6 +214,8 @@ It starts after G2, whichever way G2 goes.
 
 ### M0. Does today's network survive?
 
+**Plan written 2026-12-31, waiting for approval:** [stages/m0-realistic-markets.md](stages/m0-realistic-markets.md). It changes four points below, and says why.
+
 The network was trained in a simple market: constant volatility and one correlation for every pair. Its hedge
 still cannot bias a price in a richer one, as long as each stock is a fair game and the expected
 squares are worked out for that market. So it can be tested *without retraining*.

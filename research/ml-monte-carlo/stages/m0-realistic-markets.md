@@ -1,0 +1,230 @@
+# M0: does today's network survive a more realistic market?
+
+Written 2026-12-31, before any run. Status: **a plan, waiting for approval.** Results are added below. Changes go in a
+dated amendment.
+
+## Question
+
+The network on the site was trained in a simple market: every pair of stocks has the same correlation, and
+volatility never changes. Real markets do neither.
+
+1. **Does the simple market give the wrong price?** If a richer market hardly moves the price, it is not needed.
+2. **Does the network still help in the richer market, without retraining?** Tests C10.
+
+Nothing is trained. The network is `models/general.npz`, the one on the site.
+
+```mermaid
+flowchart LR
+  S0["Step 0<br/>Real market data"] --> S1["Step 1<br/>Build and check<br/>the richer markets"] --> S2["Step 2<br/>How far does<br/>the price move?"] --> S3["Step 3<br/>How much speed<br/>is left? C10"] --> S4["Step 4<br/>Random volatility"]
+  S3 --> D["Serve, retrain (M1),<br/>or drop"]
+  S4 --> D
+```
+
+## What was looked at before planning
+
+Saved files only. No price was simulated.
+
+**Real pairs are far from equal.** The page has 16 stocks with the correlation of every pair over the past year. They run from
+−0.29 to 0.63, and 28% are negative. The page gives the network one number, the average.
+
+| Random baskets from the 16 | 3 stocks | 5 stocks | 10 stocks |
+| --- | ---: | ---: | ---: |
+| Average correlation, typical | 0.14 | 0.14 | 0.13 |
+| Lowest pair, typical | −0.01 | −0.14 | −0.26 |
+| Highest pair, typical | 0.29 | 0.43 | 0.53 |
+| Baskets with an average below 0, which the page raises to 0 | 15% | 2% | 0% |
+
+**Notes differ a lot in speed.** In the last exam (entry 023) the logarithm of the speed-up over the fastest rival had a spread of 0.19 to
+0.34 between notes. That sets the number of notes below.
+
+**The usual rivals are known.** In that exam, at ±0.0005 and 3 to 10 stocks, three quick hedges were the fastest rival in 89 of 90 cases.
+
+## The markets
+
+Each richer market is compared with its **simple twin**: the same note and stocks, priced as the page would
+today, with the one-year at-the-money volatility and the average correlation, kept within 0 to 0.9.
+
+| Market | What changes | From |
+| --- | --- | --- |
+| **Simple** | Nothing | The twin |
+| **Pairs** | Each pair has its own correlation | The page's saved table |
+| **Term** | Volatility differs over the year, in four parts: to 1, 3, 6 and 12 months | At-the-money options |
+| **Skew** | Volatility rises when a stock falls and drops when it rises | One-year options with strikes from 80% to 120% |
+| **All** | The three together | |
+| **Random** | Volatility also moves by itself (step 4) | See step 4 |
+
+Each change is tried alone, so that its effect is not mixed with the others. **All** is the one that matters for the site.
+
+**Skew** is a rule for each stock: `volatility = level(time) × clip(1 − b × log(price / start), 0.5, 2)`. `b` and the level are
+set so that one-year options at 90% and 100% are priced at their market volatility. The rule is refreshed every day of the simulation.
+
+## Why it still cannot be biased
+
+The hedge earns two things between two hedge dates: a holding times the basket's move `m`, and a second holding times `m²` less its
+expected value. Both must average zero.
+
+- **The move.** Each day's move less its expected value is a fair game in every market here, because the day's volatility is known when the day
+  starts. So any holding chosen earlier earns zero on average.
+- **The square.** Its expected value has a simple formula only if volatility does not depend on the path. With skew it does. The programme listed this as a
+  known difficulty, to be paid for with day-by-day work.
+
+**A cheaper way.** For the square, use the move the basket *would* have made if the skew's effect had stayed as it was on the
+hedge date `t`. With `ε_s` the day's correlated random numbers, `R` the correlations, `a_i` the holding weights and `v_i(s)`
+the volatility scheduled for day `s`, times the skew factor on date `t`:
+
+`f = Σ_s Σ_i a_i v_i(s) √dt ε_is`,  so  `E[f² | past] = Σ_s dt · u(s)ᵀ R u(s)`,  with `u_i(s) = a_i v_i(s)`.
+
+Everything in `u` is known on date `t`, so the formula is exact and `f² − E[f²]` averages zero. It needs one more running sum per stock each day. The
+hedge dates are 2 or 3 days apart, so `f` should stay close to the true move. If it does not, that costs speed and never accuracy. The same formula covers different pairs and a
+changing volatility.
+
+## What the network is told
+
+It has inputs for one correlation and one volatility per stock. They are fixed now, and no other choice will be tried after seeing results:
+
+- **Correlation:** the average over the pairs, kept within 0 to 0.9.
+- **Volatility:** on each hedge date, the average scheduled for the *rest* of the note's life. The network already reads the date, so this needs no training.
+- **Skew:** not told.
+
+Its expected squares always use the true market. Otherwise the price would be biased.
+
+## The rivals
+
+The engine, and the three quick hedges that won before: `log` and `square` with 12 dates and 8,192 paths, and `log` with 48 dates and 8,192 paths. They are fitted
+**in the richer market**, and get the cheaper square as well. The fastest in each case is the rival, picked after the fact, which favours it. Fitting time
+counts, as it did in the last exam.
+
+## Steps
+
+### Step 0. Real market data
+
+Read option quotes for the 16 stocks once, from the public source the app already uses, while the US market is open. Fit each stock's term and skew. Only the fitted numbers are
+kept in git.
+
+- Quotes need both a bid and an ask. If total variance falls from one maturity to the next, the earlier of the two is left out.
+- A stock without usable quotes gets the median shape of the others. **If fewer than 12 of 16 are usable, stop and ask.**
+
+### Step 1. Build and check
+
+New file `markets.py`, with its own simulator and hedge gain. The files behind earlier results are not changed. Tests come first. All must pass before any scoring:
+
+1. **Nothing changes in the simple market.** With equal pairs, constant volatility and no skew, payoffs match the old code on every path to 1e-9, and gains to 1e-5.
+2. **The expected square is right,** for unequal pairs, changing volatility and skew, against 4 million simulated moves. Within 4 standard errors.
+3. **Exact answer.** With one stock and skew, the price agrees with the grid, once the grid's steps depend on the price. Within 4 standard errors, on three contracts.
+4. **The market is the intended one.** Simulated one-year options at 90% and 100% give back their market volatility within 0.3 points.
+
+### Step 2. How far does the price move?
+
+Price every note in every market and in its twin, on the same random numbers.
+
+**A market moves the price if the average size of the change is at least 0.001,** with 3, 5 or 10 stocks. That is the middle of the page's three accuracy
+options, ±0.002, ±0.001 and ±0.0005. A smaller change is lost in the error that such a user accepts. The average change with its sign is reported too, because it says whether the page is too high or too low.
+
+### Step 3. How much speed is left?
+
+**Speed-up** is the fastest rival's time to reach a target over the network's, as in the last exam. **The share kept** is the speed-up in the richer market
+over the speed-up in the simple twin, note by note. It is averaged over 3, 5 and 10 stocks within a note, then over notes, always in logarithms.
+
+**C10** says that the network keeps at least half. It is judged on **Pairs** and on **Skew**, at both ±0.001 and ±0.0005:
+
+- *Holds* if the lower end of the 95% interval is at least 0.5 in all four.
+- *Refuted* if the average is under 0.5 in any of them.
+- *Undecided* otherwise.
+
+**Term** and **All** get the same numbers, and use the same rule in the table of decisions. Also reported: each number of stocks, the noise removed, the speed-up over the engine, and the cases slower than the
+engine.
+
+### Step 4. Random volatility
+
+Each stock's volatility gets its own random factor, tied to the stock's own moves and to the other stocks' volatilities. De Col and Kuppinger [1] say in their abstract that
+the link between volatilities is a first-order input for notes on several stocks. The factor also makes a skew, so it *replaces* the skew rule.
+
+Its strength is set to give the same one-year options at 90% and 100%. Then **Random** and **Skew** agree on those options, and differ only in how volatility moves. The link between
+volatilities cannot be read from these options, so it is tried at a low and a high value.
+
+An amendment fixes the numbers and the time limit before this step runs. It uses the same notes, rivals, checks and rules, and is judged beside C10, not as part of it. **It is skipped** if step 3 shows that the network
+keeps under half with skew alone, because M1 would then come first.
+
+## Settings, fixed in advance
+
+| | |
+| --- | --- |
+| Notes | 24 new ones, seed 1060. Contract terms from R4's wide range, stocks drawn at random from the 16, today's rate |
+| Sizes | 3, 5 and 10 stocks. The smaller baskets are the first stocks of the larger ones |
+| Cases | 72 in each market, 360 in the first five |
+| Paths for prices | 2,097,152 for the engine and as many for the network, on different random numbers. Seed 1061 |
+| Paths for noise | 32 blocks of 8,192. Seed 1062 |
+| Time | Median of 5 alternating rounds, one thread, alone, a new process for each case. Seed 1063 |
+| Final-price helpers | Fitted on a separate block, then fixed, because fitting them on the same paths caused a bias before (entry 024) |
+| A repeat, if a check asks for one | Seed 1064 |
+
+**Smallest effect this can detect.** If the share kept differs between notes by 0.3 in the logarithm, 24 notes give an interval of about ±13%. So C10 can hold only if the
+true share is about 0.57 or more, and a share from 0.50 to 0.57 will probably be undecided. The spread is a guess, from the 0.19 to 0.34 above.
+
+## Checks on every scored run
+
+G3 was closed by two checks just over their limits, with no bias found behind them. Four separate checks at 5% each raise a false alarm in up to 19% of honest runs. So here the 5% is
+shared by all of them, and the rule for a repeat is written before the run.
+
+| Check | Limit |
+| --- | --- |
+| The hedge's gain averages zero in each of 360 cases: largest distance | 4.14 standard errors |
+| The same, average distance over all cases | 2.50 |
+| Network and engine give the same price: largest distance | 4.14 |
+| The same, average distance | 2.50 |
+| Tails: the largest block's noise over the median block's | 3 |
+
+- If a check on bias fails, that check is repeated **once**, for all cases, on 4 times the paths and new random numbers. **The repeat decides.** If it fails again, there is no verdict until the cause is known.
+- If the tail check fails, the noise is measured again on 4 times the paths, and the new numbers are used.
+
+## What happens next
+
+| | Keeps at least half | Keeps less than half, or undecided |
+| --- | --- | --- |
+| **Moves the price** | **Propose it for the site.** No training | **M1:** a plan to retrain for this market |
+| **Hardly moves it** | Record it and drop it | Record it and drop it |
+
+To be proposed for the site, two more must hold in that market: the lower end of the speed-up over the fastest rival is above 1, and at most 5% of cases are slower than the engine. If either fails, it goes to M1. A
+proposal is only that. Any change to the site needs its own yes.
+
+## Predictions
+
+| | Average size of the price change | Share of speed kept |
+| --- | --- | --- |
+| Pairs | 0.002, moves | 85% |
+| Term | 0.002, moves | 90% |
+| Skew | 0.008, moves, and most prices fall | 70% |
+| All | 0.008 | 60% |
+| Random, against Skew | 0.003 | 50% |
+
+So C10 holds, and skew is the one that matters. These are guesses.
+
+## What it needs
+
+- **Computer:** this desktop, no container, no graphics card, no training. At most 6 processes at low priority for prices and noise. Timing runs alone.
+- **Limits:** 4 hours for prices and noise, and 3 hours for timing, in steps 1 to 3. The last exam took 0.7 and 1.2 hours for 120 cases, with more paths and more rivals for each case. A repeat may add up to 6 hours. If a limit is
+  reached, stop and ask.
+- **Outside services:** one download of public option quotes for 16 large US stocks, in step 0. Nothing about the project or the user is sent beyond what any such request shows.
+- **Records:** one log entry per run, raw results in `results/`, and the teaching and interview notes at the end.
+
+## Limits known in advance
+
+- Sixteen large US stocks on one date. The past year's correlations are not a forecast.
+- The skew rule fits two options per stock, not the whole market.
+- Correlation stays constant. In real falls, stocks move together more, which matters for a note on the worst stock.
+- Notes are new issues of one year. A note close to its knock-in may react more to skew.
+- Two stocks are left out, as in the last exam's main rule.
+
+## Changes from the programme
+
+| Programme 2 said | Here | Why |
+| --- | --- | --- |
+| One step after another | Each change alone, then all together | Otherwise the effect of skew is mixed with that of the pairs |
+| Squares day by day, at a cost | An exact formula from the hedge date | Cheaper, and still exact |
+| C10 on "price speed-up" | Over the fastest rival, not the engine | The programme's rule: the best rival, not a convenient one |
+| Four steps of equal standing | Random volatility last, with its own amendment | It is a new model, and only useful once skew is understood |
+
+## Source
+
+1. De Col, Kuppinger. The Interplay between Stochastic Volatility and Correlations in Equity Autocallables. [SSRN 3228065](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=3228065). Only a search
+   extract of the abstract was seen. It must be read in full before step 4 is fixed.
