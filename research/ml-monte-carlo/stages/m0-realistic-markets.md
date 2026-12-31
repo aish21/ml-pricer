@@ -265,6 +265,20 @@ Run A showed that the page's prices are too low. Skew is expected to lower them,
 - **It does not touch run B or C10.** It decides only whether [the change to the site](../../../docs/design/2026-12-31-pair-correlations.md) is built.
 - **Guess:** yes with 10 stocks, too close to call with 3.
 
+## Amendment 4: volatilities at 90% and 100% worked out from the prices
+
+Added 2026-12-31, after the quotes were read and before any note was priced with them. No rule, note, seed or limit changes.
+
+- **What was wrong.** Yahoo's own volatilities ignore the interest rate and the dividend, so they are too high for calls and too low for puts. For Apple at today's price they are 0.335 and 0.230,
+  and with the rate and dividend 0.282 and 0.286. The curve uses puts below today's price and calls above it, so this turned the skew upside down in 15 of 16 stocks.
+- **How it was seen.** The fitted numbers were read before use, as planned. No price had been simulated.
+- **Now.** Each stock's forward price comes from the calls and puts at the 5 strikes nearest today's price (median). Each volatility is solved from the middle of the bid and the ask. All 16 stocks are usable and
+  have the usual skew: 0.6 to 1.6 points between 90% and 100%.
+- **Not changed.** The volatilities at 1, 3 and 6 months follow the app's rule, which averages a call and a put, so most of the error cancels. Against the new method they are 1.0, 0.2 and 0.2 points
+  higher on average, and at most 3.0, 0.7 and 0.7.
+- **Small error left.** The options can be exercised early, which the formula ignores. That makes puts look slightly more volatile.
+- **The predictions stay as they were,** although this skew is milder than I had in mind.
+
 # Results
 
 ## Step 1: the richer markets are built and checked

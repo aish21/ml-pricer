@@ -7,6 +7,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from scipy.special import ndtr
 
 pytest.importorskip("pandas")
 HERE = Path(__file__).resolve().parent
@@ -16,6 +17,7 @@ import option_quotes  # noqa: E402
 
 NOW = datetime(2026, 12, 31, 15, 30, tzinfo=timezone.utc)
 SPOT = 200.0
+RATE, DIVIDEND = 0.05, 0.01
 
 
 def smile(strike, years):
@@ -24,17 +26,26 @@ def smile(strike, years):
 
 
 def chain(years):
-    strikes = SPOT * np.arange(0.7, 1.31, 0.05)
-    quotes = [
-        {
-            "strike": float(k),
-            "bid": 4.0,
-            "ask": 4.2,
-            "impliedVolatility": float(smile(k, years)),
-        }
-        for k in strikes
-    ]
-    return {"calls": quotes, "puts": quotes}
+    """Prices with a rate and a dividend. The provider's own volatilities ignore both,
+    so they are too high for calls and too low for puts."""
+    chains = {"calls": [], "puts": []}
+    grown, discount = np.exp((RATE - DIVIDEND) * years), np.exp(-RATE * years)
+    for level in np.arange(0.7, 1.31, 0.05):
+        strike = SPOT * level
+        width = smile(strike, years) * np.sqrt(years)
+        d = np.log(SPOT * grown / strike) / width + width / 2
+        call = discount * (SPOT * grown * ndtr(d) - strike * ndtr(d - width))
+        put = call - discount * (SPOT * grown - strike)
+        for side, price, error in (("calls", call, 0.05), ("puts", put, -0.05)):
+            chains[side].append(
+                {
+                    "strike": float(strike),
+                    "bid": float(price - 0.05),
+                    "ask": float(price + 0.05),
+                    "impliedVolatility": float(smile(strike, years) + error),
+                }
+            )
+    return chains
 
 
 def stock():
@@ -46,7 +57,7 @@ def stock():
 
 
 def test_a_known_smile_is_read_back():
-    found = option_quotes.read_stock("ABC", stock(), NOW)
+    found = option_quotes.read_stock("ABC", stock(), NOW, RATE)
     assert found["at_90"] == pytest.approx(smile(0.9 * SPOT, 1), abs=1e-4)
     assert found["vols"][-1] == pytest.approx(0.3, abs=1e-4)
     assert len(found["vols"]) == len(option_quotes.KNOTS)
@@ -57,7 +68,7 @@ def test_quotes_with_no_bid_are_not_used():
     for quotes in list(dead["chains"].values())[-1].values():
         for quote in quotes:
             quote["bid"] = 0.0
-    assert option_quotes.read_stock("ABC", dead, NOW) is None
+    assert option_quotes.read_stock("ABC", dead, NOW, RATE) is None
 
 
 def test_a_stock_without_quotes_gets_the_others_median_shape():

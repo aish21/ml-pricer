@@ -18,6 +18,8 @@ from zoneinfo import ZoneInfo
 
 import numpy as np
 import pandas as pd
+from scipy.optimize import brentq
+from scipy.special import ndtr
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1]))
@@ -28,6 +30,7 @@ from app.services.research_market_data import YFinanceOptionProvider  # noqa: E4
 KNOTS = (1 / 12, 0.25, 0.5, 1.0)  # The app's, in years.
 COLUMNS = ["strike", "bid", "ask", "impliedVolatility"]
 STRIKES, WIDEST_SPREAD, LEAST_STRIKES = (0.8, 1.2), 0.05, 6
+FORWARD_STRIKES, VOLATILITIES = 5, (0.01, 5.0)
 ATTEMPTS, PAUSE = 4, 5.0
 
 
@@ -70,29 +73,65 @@ def download(symbols: list[str]) -> dict:
     return {"as_of": now.isoformat(), "stocks": stocks}
 
 
-def smile_points(chain: dict, spot: float) -> tuple[float, float] | None:
+def implied_volatility(side, value, forward, strike, years) -> float:
+    """``side`` is 1 for a call and -1 for a put, ``value`` the price carried to expiry.
+    NaN if no volatility gives it."""
+
+    def miss(volatility):
+        width = volatility * np.sqrt(years)
+        d = np.log(forward / strike) / width + width / 2
+        return (
+            side * (forward * ndtr(side * d) - strike * ndtr(side * (d - width)))
+            - value
+        )
+
+    low, high = VOLATILITIES
+    return brentq(miss, low, high) if miss(low) < 0 < miss(high) else np.nan
+
+
+def smile_points(
+    chain: dict, spot: float, years: float, rate: float
+) -> tuple[float, float] | None:
     """The volatility at 90% and 100% of today's price, from a curve through puts
-    below it and calls above."""
+    below it and calls above. The provider's own volatilities ignore the interest rate
+    and the dividend, so they are worked out here from the prices."""
     puts, calls = (
-        pd.DataFrame(chain[side], columns=COLUMNS) for side in ("puts", "calls")
+        pd.DataFrame(chain[name], columns=COLUMNS).assign(side=side)
+        for name, side in (("puts", -1), ("calls", 1))
     )
-    quotes = pd.concat([puts[puts.strike < spot], calls[calls.strike >= spot]])
+    quotes = pd.concat([puts, calls])
+    quotes = quotes[(quotes.bid > 0) & (quotes.ask >= quotes.bid)]
+    quotes["value"] = np.exp(rate * years) * (quotes.bid + quotes.ask) / 2
+
+    # A call less a put on the same strike is worth the forward less the strike.
+    pairs = quotes.pivot(index="strike", columns="side", values="value")
+    pairs = pairs.reindex(columns=[-1, 1]).dropna()
+    if pairs.empty:
+        return None
+    nearest = np.argsort(np.abs(pairs.index.to_numpy() - spot))[:FORWARD_STRIKES]
+    forward = float(np.median((pairs.index + pairs[1] - pairs[-1]).iloc[nearest]))
+
     level = quotes.strike / spot
     quotes = quotes[
         level.between(STRIKES[0] - 1e-9, STRIKES[1] + 1e-9)
-        & (quotes.bid > 0)
-        & (quotes.ask >= quotes.bid)
         & ((quotes.ask - quotes.bid) / spot <= WIDEST_SPREAD)
-        & quotes.impliedVolatility.between(0.01, 5)
+        & ((quotes.side == 1) == (quotes.strike >= spot))
     ]
-    k = np.log(quotes.strike.to_numpy(float) / spot)
+    vols = np.array(
+        [
+            implied_volatility(q.side, q.value, forward, q.strike, years)
+            for q in quotes.itertuples()
+        ]
+    )
+    found = np.isfinite(vols)
+    k, vols = np.log(quotes.strike.to_numpy(float) / spot)[found], vols[found]
     if len(k) < LEAST_STRIKES or k.min() > np.log(0.9) or k.max() < 0:
         return None
-    curve = np.polyfit(k, quotes.impliedVolatility.to_numpy(float), 2)
+    curve = np.polyfit(k, vols, 2)
     return float(np.polyval(curve, np.log(0.9))), float(curve[-1])
 
 
-def read_stock(symbol: str, raw: dict, now: datetime) -> dict | None:
+def read_stock(symbol: str, raw: dict, now: datetime, rate: float) -> dict | None:
     """At-the-money volatility at each knot, by the app's own rules but for the last,
     which comes from the smile. None if the quotes are not usable."""
 
@@ -109,7 +148,12 @@ def read_stock(symbol: str, raw: dict, now: datetime) -> dict | None:
     except LiveMarketDataError as error:
         print(symbol, error)
         return None
-    smile = smile_points(raw["chains"][points[-1].expiry], raw["spot"])
+    smile = smile_points(
+        raw["chains"][points[-1].expiry],
+        raw["spot"],
+        points[-1].option_time_years,
+        rate,
+    )
     if smile is None:
         print(symbol, "has no usable one-year smile")
         return None
@@ -150,7 +194,7 @@ def main() -> None:
     raw = json.loads(args.raw.read_text(encoding="utf-8"))
     now = datetime.fromisoformat(raw["as_of"])
     found = {
-        symbol: read_stock(symbol, raw["stocks"][symbol], now)
+        symbol: read_stock(symbol, raw["stocks"][symbol], now, basket["risk_free_rate"])
         if symbol in raw["stocks"]
         else None
         for symbol in saved
