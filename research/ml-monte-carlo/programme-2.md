@@ -214,7 +214,7 @@ It starts after G2, whichever way G2 goes.
 
 ### M0. Does today's network survive?
 
-**Plan written 2026-12-31, waiting for approval:** [stages/m0-realistic-markets.md](stages/m0-realistic-markets.md). It changes four points below, and says why.
+**Steps 0 to 3 of the plan approved 2026-12-31:** [stages/m0-realistic-markets.md](stages/m0-realistic-markets.md). It changes four points below, and says why.
 
 The network was trained in a simple market: constant volatility and one correlation for every pair. Its hedge
 still cannot bias a price in a richer one, as long as each stock is a fair game and the expected
@@ -287,6 +287,7 @@ Every one of these ends with a result that can be explained and used.
 - 2026-12-30: the start of G1.
 - 2026-12-30: the start of G2, trained on the graphics card. It passed the same day.
 - 2026-12-30: the start of G3, with three changes to its plan. On 2026-12-31 it ended without a pass, and G4 stays closed by G3's rule.
+- 2026-12-31: the start of M0, steps 0 to 3.
 
 ## Sources
 

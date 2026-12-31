@@ -1,6 +1,6 @@
 # M0: does today's network survive a more realistic market?
 
-Written 2026-12-31, before any run. Status: **a plan, waiting for approval.** Results are added below. Changes go in a
+Written 2026-12-31, before any run. Status: **steps 0 to 3 approved the same day.** Step 4 needs its amendment first. Results are added below. Changes go in a
 dated amendment.
 
 ## Question
