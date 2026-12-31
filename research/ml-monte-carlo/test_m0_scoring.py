@@ -151,6 +151,17 @@ def test_a_small_steady_bias_is_caught_by_the_average():
     assert result["checks"]["gain"]["largest"] < result["checks"]["gain"]["limit"]
 
 
-def test_the_five_percent_is_shared_by_the_four_bias_checks():
-    limits = run_m0.bias_limits(360)
-    assert limits == pytest.approx((4.14, 2.50), abs=0.005)
+def test_the_five_percent_is_shared_by_both_runs_bias_checks():
+    assert run_m0.bias_limits(144) == pytest.approx((4.09, 2.73), abs=0.01)
+    assert run_m0.bias_limits(288) == pytest.approx((4.25, 2.73), abs=0.01)
+
+
+@pytest.mark.parametrize("kept, verdict", [(0.8, "needs both"), (0.3, "refuted")])
+def test_one_market_alone_can_refute_but_not_confirm(kept, verdict):
+    result = run_m0.judge_speed(*rows(kept, markets=("simple", "pairs")))
+    assert result["C10"] == verdict
+
+
+def test_only_the_markets_asked_for_are_run():
+    cases = run_m0.cases_of(("simple", "pairs"))
+    assert len(cases) == 144 and {case[0] for case in cases} == {"simple", "pairs"}

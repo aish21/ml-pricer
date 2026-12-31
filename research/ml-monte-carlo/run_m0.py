@@ -8,6 +8,7 @@ Run from the repository root. ``option_quotes.py`` makes the first file.
     python research/ml-monte-carlo/run_m0.py verdict <prices> <noise> <time> --out <file>
 
 ``--repeat`` uses new paths, four times as many. ``time`` should run alone.
+``--markets simple pairs`` runs only those (Amendment 2).
 """
 
 import argparse
@@ -45,7 +46,8 @@ METHODS = "engine", "network", *QUICK
 ENGINE, NETWORK, FIRST, FIT = range(4)  # Random streams.
 
 LEAST_MOVE, LEAST_KEPT, MOST_LOSERS, TAIL_LIMIT = 0.001, 0.5, 0.05, 3
-BIAS_TESTS, FALSE_ALARMS = 4, 0.05  # Largest and average, for gains and for prices.
+# Largest and average, for gains and for prices, in each of two runs.
+BIAS_TESTS, FALSE_ALARMS = 8, 0.05
 
 
 def calibrate(data: dict, symbol: str) -> dict:
@@ -371,10 +373,12 @@ def judge_speed(noise: list[dict], timing: list[dict]) -> dict:
             kept[f"{market}, {target}"] = exp(interval(np.array(shares)))
         slower[market] = len(losers)
 
-    def verdict(names) -> str:
+    def verdict(names, needed=1) -> str:
         found = [kept[f"{market}, {target}"] for market in names for target in TARGETS]
         if any(average < LEAST_KEPT for average, _, _ in found):
             return "refuted"
+        if len(names) < needed:
+            return "needs both"
         holds = all(low >= LEAST_KEPT for _, low, _ in found)
         return "holds" if holds else "undecided"
 
@@ -387,7 +391,7 @@ def judge_speed(noise: list[dict], timing: list[dict]) -> dict:
         if tail > TAIL_LIMIT
     }
     return {
-        "C10": verdict([market for market in others if market in JUDGED]),
+        "C10": verdict([m for m in others if m in JUDGED], len(JUDGED)),
         "keeps_half": {market: verdict([market]) for market in others},
         "can_be_served": {
             market: slower[market] <= MOST_LOSERS * cases
@@ -407,14 +411,14 @@ def judge_speed(noise: list[dict], timing: list[dict]) -> dict:
     }
 
 
-def run_cells(action, data, workers: int, fresh: bool, **given) -> list[dict]:
+def cases_of(names) -> list[tuple[str, int, int]]:
+    sizes = sorted(SIZES, reverse=True)
+    return [(m, i, n) for n in sizes for i in range(NOTES) for m in names]
+
+
+def run_cells(action, data, names, workers: int, fresh: bool, **given) -> list[dict]:
     """Every case. A timed one gets a new process, so that none slows the next."""
-    cases = [
-        (m, i, n)
-        for n in sorted(SIZES, reverse=True)
-        for i in range(NOTES)
-        for m in MARKETS
-    ]
+    cases = cases_of(names)
     tasks = {"max_tasks_per_child": 1} if fresh else {}
     with ProcessPoolExecutor(workers, **tasks) as pool:
         jobs = {pool.submit(action, data, *case, **given): case for case in cases}
@@ -432,6 +436,7 @@ def main() -> None:
     )
     parser.add_argument("inputs", type=Path, nargs="+")
     parser.add_argument("--workers", type=int, default=1)
+    parser.add_argument("--markets", nargs="+", choices=MARKETS, default=MARKETS)
     parser.add_argument("--repeat", action="store_true")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
@@ -455,7 +460,8 @@ def main() -> None:
         }[args.mode]
         if args.repeat and more:
             more = {"blocks": TIMES * more["blocks"], "base": REPEAT_SEED}
-        rows = run_cells(action, data, args.workers, args.mode == "time", **more)
+        alone = args.mode == "time"
+        rows = run_cells(action, data, args.markets, args.workers, alone, **more)
         report = {"run_seconds": time.perf_counter() - started, "rows": rows}
     text = json.dumps(report, indent=1) + "\n"
     args.out.write_text(text, encoding="utf-8", newline="\n")

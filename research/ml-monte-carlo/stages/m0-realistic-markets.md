@@ -240,6 +240,18 @@ Added 2026-12-31, after step 1 and before any quote was read or any of the 24 no
 - **Quotes:** the app's own rules give the volatility at 1, 3 and 6 months. The one-year volatilities at 90% and 100% come from a curve through at least 6 strikes,
   each with a bid-ask gap of at most 5% of the stock's price.
 
+## Amendment 2: Pairs runs first, on the page's saved market
+
+Added 2026-12-31, before any of the 24 notes was priced. The option quotes can only be read after the US market opens. **Pairs** does not need them.
+
+- **Run A, now:** Simple and Pairs. The one-year volatilities, dividends, rate and correlations are those the page saved on 2026-12-30.
+- **Run B, after the quotes:** Simple again, Term, Skew and All, with the volatilities from the quotes. Each market is always compared with the twin of its own run.
+- **Same as before:** notes, seeds, paths, rivals, limits on time, and the rules for moving the price, for the share kept and for a repeat. Each run follows the repeat rule by itself.
+- **C10 still needs both.** Pairs alone can refute it, not confirm it. It holds only if Pairs in run A and Skew in run B both do.
+- **The 5% is now shared by eight checks,** four in each run. The limits become 4.09 (largest) and 2.73 (average) in run A, and 4.25 and 2.73 in run B. The averages rest on 72 cases, as before.
+- **Nothing is changed for run B after seeing run A.** If a fault in the code is found, both are run again.
+- **Cost:** Simple is priced twice, about a fifth more work. The approved limits cover both runs together.
+
 # Results
 
 ## Step 1: the richer markets are built and checked
