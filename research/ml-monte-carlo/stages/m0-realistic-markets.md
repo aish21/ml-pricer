@@ -1,6 +1,6 @@
 # M0: does today's network survive a more realistic market?
 
-Written 2026-12-31, before any run. Status: **steps 0 to 3 approved the same day.** Step 4 needs its amendment first. Results are added below. Changes go in a
+Written 2026-12-31, before any run. Status: **steps 0 to 3 are done. C10 is undecided, and M1 comes next.** Step 4 needs its amendment first. Results are added below. Changes go in a
 dated amendment.
 
 ## Question
@@ -314,3 +314,50 @@ A likely reason, not tested: with the same average, unequal pairs mean that some
 **Both predictions were too cautious:** 0.002 for the change, and 85% for the share.
 
 **By the table of decisions, Pairs is proposed for the site.** C10 waits for Skew in run B.
+
+## Runs B and C: a changing volatility, skew, and all together
+
+2027-01-01, [entry 045](../log.md). All checks pass.
+
+**The page's price is too high, because it leaves out skew.**
+
+| Average change of the price | 3 stocks | 5 stocks | 10 stocks |
+| --- | ---: | ---: | ---: |
+| Term | −0.0001 | −0.0002 | −0.0002 |
+| Skew | −0.032 | −0.046 | −0.068 |
+| Pairs, with the same volatilities | +0.002 | +0.009 | +0.017 |
+| **All** | **−0.029** | **−0.037** | **−0.051** |
+| All, against the page's price | −3% | −4% | −6% |
+
+Skew makes a deep fall more likely, and a deep fall is what costs the note its protection. The rule is set with options at 90% and 100% of today's price. It also agrees with real options from 80% to 120%, and is too *mild* at 70% and
+below. So the page's error is probably larger than this.
+
+**The network loses speed with skew, which it was never told about.**
+
+| | Term | Skew | All |
+| --- | ---: | ---: | ---: |
+| Share kept at ±0.001 | 102% (100% to 103%) | 68% (61% to 76%) | 67% (60% to 74%) |
+| Share kept at ±0.0005 | 104% (102% to 106%) | 57% (**49.3%** to 65%) | 56% (**49.6%** to 64%) |
+| Over the fastest rival, both accuracies | 2.9 to 3.7 | 1.8 to 2.2 | 1.7 to 2.2 |
+| Verdict | Holds | Undecided | Undecided |
+
+All of the loss is in accuracy. The network removes about 6 times the noise instead of 10, and its running time against the engine's hardly changes.
+
+**Run C says no.** Correcting the pairs alone would move the page's price *away* from All, by 0.017 with 10 stocks.
+
+| Prediction | Found |
+| --- | --- |
+| Term moves the price by 0.002 | No, 0.0005 |
+| Skew moves it by 0.008, mostly down | Down, but by 0.032 to 0.068 |
+| Skew keeps 70%, All 60% | 57% to 68%, and 56% to 67% |
+| C10 holds | **Undecided** |
+| Run C: yes with 10 stocks | No, and 10 stocks is the worst case |
+
+## What was decided
+
+By the table fixed before the run:
+
+- **Term** is recorded and dropped.
+- **Skew and All go to M1,** a plan to retrain the network for this market. The site then gets pairs and skew together.
+- **C10 is undecided.** It holds for Pairs. For Skew it missed by less than one point, and it stays a miss.
+- **Step 4,** random volatility, is not skipped by the rule, but M1 comes first: skew alone moves the price far more than any accuracy the page offers.

@@ -129,7 +129,7 @@ Each can fail. C5 is the first programme's, unchanged. The others are new.
 | **C7** | Removing jumps and hedging help separately, so together they nearly multiply | The combined cut is under 70% of the two cuts multiplied | Unsure. **Holds** (entry 033) |
 | **C8** | A network trained on the noise of Greeks beats one trained on the noise of prices | It is not at least 1.3× faster on Greeks | Holds. **Holds, narrowly** (entry 033) |
 | **C9** | With jumps removed for both sides, ML is at least 2× faster on a full risk report | The lower end of the 95% interval is under 2 at 3, 5 and 10 stocks | Unsure. This is the real test |
-| **C10** | Today's network keeps at least half of its price speed-up in a more realistic market, with no retraining | It keeps less than half | Holds for correlation, unsure for volatility |
+| **C10** | Today's network keeps at least half of its price speed-up in a more realistic market, with no retraining | It keeps less than half | Holds for correlation, unsure for volatility. **Undecided** (entry 045): holds for correlation, just short with skew |
 
 ## Track G: risk numbers
 
@@ -288,6 +288,7 @@ Every one of these ends with a result that can be explained and used.
 - 2026-12-30: the start of G2, trained on the graphics card. It passed the same day.
 - 2026-12-30: the start of G3, with three changes to its plan. On 2026-12-31 it ended without a pass, and G4 stays closed by G3's rule.
 - 2026-12-31: the start of M0, steps 0 to 3. Run A the same day: one correlation for each pair moves the price by up to 0.016 on average, and the network keeps its speed-up. C10 still needs run B, with skew.
+- 2027-01-01: M0's runs B and C. Skew lowers the price by 0.03 to 0.07, and the network keeps 57% to 68% of its speed-up. C10 is undecided, by less than a point. The table of decisions sends skew to M1.
 
 ## Sources
 

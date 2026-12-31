@@ -815,3 +815,29 @@ entry. The plan is in [README.md](README.md).
 - **Decision:** Pairs meets every condition to be proposed for the site. C10 is not settled: it also needs Skew, in run B.
 - **Looked at afterwards, not a test:** the change grows with how unequal the pairs are (its correlation with their spread is 0.44, 0.82 and 0.46 with 3, 5 and 10 stocks).
 - **Resources:** 6 low-priority processes for 34 minutes, then 16 minutes of timing alone. No container.
+
+## 045 · 2027-01-01 · M0 steps 0, 2 and 3, runs B and C: skew, and the decision about the site
+
+- **Question:** do a changing volatility and skew move the price, does today's network keep half of its speed-up, and would each pair's own correlation alone bring the page closer to the richest market?
+- **Prediction:** Term moves the price by 0.002 and keeps 90%, Skew 0.008 and 70%, All 0.008 and 60%. Run C: yes with 10 stocks, too close to call with 3.
+- **Setup:** quotes read once, 2026-12-31 15:30 UTC, all 16 stocks usable. The first fit had the skew upside down, because Yahoo's volatilities ignore the interest rate and the dividend. Fixed before any
+  note was priced (Amendment 4). The same 24 notes and seeds as entry 044, 288 cases in run B and 72 in run C.
+- **Command:** `run_m0.py calibrate`; `price` and `noise` with `--markets simple term skew all`; `price --markets pairs`; `time` alone; `verdict` and `closer`. Files `045-*.json` and `045.json`. Commit `4ea63bc`.
+- **Result, price.** Average change with 3, 5 and 10 stocks:
+  - Term: size 0.0006, 0.0005 and 0.0004. **Hardly moves it.**
+  - Skew: −0.032, −0.046 and −0.068. **Moves it,** four to eight times more than predicted. Lower in 71 of 72 cases.
+  - All: −0.029, −0.037 and −0.051. The page's price is 3%, 4% and 6% too high.
+- **Result, speed.** Share kept at ±0.001 and ±0.0005:
+  - Term: 102% and 104%. Holds.
+  - Skew: 68% (61% to 76%) and 57% (49.3% to 65%). **Undecided:** one lower end is just under 50%.
+  - All: 67% (60% to 74%) and 56% (49.6% to 64%). Undecided, for the same reason.
+  - In All it is still 1.7 to 2.2 times faster than the fastest rival (lowest lower end 1.61) and 2.4 to 3.3 times faster than the engine. No case is slower than the engine.
+- **C10 is undecided.** Pairs holds (entry 044), Skew does not reach the bar.
+- **Result, run C: no.** With each pair's own correlation alone the price is *further* from All, by 0.002, 0.008 and 0.017 with 3, 5 and 10 stocks. Today's page is already too high, and the change raises it.
+- **Checks:** all pass. Run B: largest distance 3.49 for gains and 2.57 for prices (limit 4.25), averages −0.12 and 0.79 (limit 2.73), largest tail 2.08 (limit 3). Run C: 3.14 and 1.96 (limit 3.92), averages −0.34 and −0.72.
+- **Decision:** by the plan's table, Term is dropped, and Skew and All go to M1. The change to the site is not built alone.
+- **Looked at afterwards, not a test:**
+  - *Is so large an effect believable?* The skew rule is set at 90% and 100% only. It gives back the market's one-year volatilities from 80% to 120% within 0.1 points on average. At 70% it is 0.7 points too low, and at 60% 1.5.
+    So real skew is steeper where the knock-in is, and the page's error is probably larger than measured.
+  - *Where did the speed go?* The network removes about 10 times the noise in Simple and 5.8 times with skew. A block's time against the engine's hardly changes. The rivals are fitted with the skew, and remove 2.4 times instead of 2.1.
+- **Resources:** 6 low-priority processes for 1 hour 43 minutes, then 35 minutes of timing alone. With run A: 2.3 of 4 hours, and 0.9 of 3. No container.
