@@ -6,6 +6,7 @@ Run from the repository root. ``option_quotes.py`` makes the first file.
     python research/ml-monte-carlo/run_m0.py noise <markets> --workers 6 --out <noise>
     python research/ml-monte-carlo/run_m0.py time <markets> --out <time>
     python research/ml-monte-carlo/run_m0.py verdict <prices> <noise> <time> --out <file>
+    python research/ml-monte-carlo/run_m0.py closer <run B's prices> <run C's> --out <file>
 
 ``--repeat`` uses new paths, four times as many. ``time`` should run alone.
 ``--markets simple pairs`` runs only those (Amendment 2).
@@ -279,17 +280,45 @@ def check_bias(distances: dict[tuple, list[float]]) -> dict:
     }
 
 
-def judge_prices(cells: list[dict]) -> dict:
-    at = {(c["market"], c["note"], c["assets"]): c for c in cells}
+def bias_checks(cells: list[dict]) -> dict:
     gains: dict[tuple, list[float]] = {}
     prices: dict[tuple, list[float]] = {}
-    for (_, *case), cell in at.items():
+    for cell in cells:
+        case = cell["note"], cell["assets"]
         mean, error = cell["gain"]
-        gains.setdefault(tuple(case), []).append(mean / error)
+        gains.setdefault(case, []).append(mean / error)
         (ours, our_error), (plain, plain_error) = cell["network"], cell["engine"]
         distance = (ours - plain) / np.hypot(our_error, plain_error)
-        prices.setdefault(tuple(case), []).append(distance)
-    checks = {"gain": check_bias(gains), "price": check_bias(prices)}
+        prices.setdefault(case, []).append(distance)
+    return {"gain": check_bias(gains), "price": check_bias(prices)}
+
+
+def judge_closer(cells: list[dict]) -> dict:
+    """Does Pairs bring the price nearer to All than Simple is? See Amendment 3."""
+    price = {(c["market"], c["note"], c["assets"]): c["network"][0] for c in cells}
+
+    def nearer(number: int, assets: int) -> float:
+        simple, pairs, everything = (
+            price[market, number, assets] for market in ("simple", "pairs", "all")
+        )
+        return abs(everything - simple) - abs(everything - pairs)
+
+    gained = np.array([[nearer(i, n) for n in SIZES] for i in range(NOTES)])
+    overall = interval(gained.mean(axis=1))
+    by_size = {f"{n} stocks": interval(g) for n, g in zip(SIZES, gained.T)}
+    checks = bias_checks([c for c in cells if c["market"] == "pairs"])
+    return {
+        "closer": bool(overall[1] > 0 and (gained.mean(axis=0) >= 0).all()),
+        "nearer_by": overall,
+        "nearer_by_size": by_size,
+        "checks": checks,
+        "unbiased": all(check["passes"] for check in checks.values()),
+    }
+
+
+def judge_prices(cells: list[dict]) -> dict:
+    at = {(c["market"], c["note"], c["assets"]): c for c in cells}
+    checks = bias_checks(cells)
     change, moves = {}, {}
     for market in [m for m in MARKETS[1:] if any(key[0] == m for key in at)]:
         for assets in SIZES:
@@ -432,7 +461,7 @@ def run_cells(action, data, names, workers: int, fresh: bool, **given) -> list[d
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(
-        "mode", choices=["calibrate", "price", "noise", "time", "verdict"]
+        "mode", choices=["calibrate", "price", "noise", "time", "verdict", "closer"]
     )
     parser.add_argument("inputs", type=Path, nargs="+")
     parser.add_argument("--workers", type=int, default=1)
@@ -451,6 +480,9 @@ def main() -> None:
     elif args.mode == "verdict":
         prices, noise, timing = (file["rows"] for file in given)
         report = {"prices": judge_prices(prices), "speed": judge_speed(noise, timing)}
+        print(json.dumps(report, indent=1))
+    elif args.mode == "closer":
+        report = judge_closer([row for file in given for row in file["rows"]])
         print(json.dumps(report, indent=1))
     else:
         action, more = {

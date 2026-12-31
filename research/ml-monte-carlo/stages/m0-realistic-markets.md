@@ -252,6 +252,19 @@ Added 2026-12-31, before any of the 24 notes was priced. The option quotes can o
 - **Nothing is changed for run B after seeing run A.** If a fault in the code is found, both are run again.
 - **Cost:** Simple is priced twice, about a fifth more work. The approved limits cover both runs together.
 
+## Amendment 3: run C, for a decision about the site
+
+Added 2026-12-31, after run A and before any quote was read. Approved the same day.
+
+Run A showed that the page's prices are too low. Skew is expected to lower them, so correcting the pairs alone could make the page *less* right. Run C finds out.
+
+- **What:** the Pairs market priced once more, with run B's volatilities, notes, seeds and paths. Prices only, about 15 minutes, inside the approved limits.
+- **Question:** is the price in Pairs nearer to the price in All than the price in Simple is? For each note and size, the gain is |All − Simple| − |All − Pairs|.
+- **Yes** if the gain, averaged over the three sizes, has a 95% interval above 0, and its average is not negative at any size. Anything else is a no.
+- **Checks:** the same four bias checks as run B, on its own 72 cases, with the same share of the 5% for each. A failure is repeated by the same rule.
+- **It does not touch run B or C10.** It decides only whether [the change to the site](../../../docs/design/2026-12-31-pair-correlations.md) is built.
+- **Guess:** yes with 10 stocks, too close to call with 3.
+
 # Results
 
 ## Step 1: the richer markets are built and checked

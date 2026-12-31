@@ -165,3 +165,43 @@ def test_one_market_alone_can_refute_but_not_confirm(kept, verdict):
 def test_only_the_markets_asked_for_are_run():
     cases = run_m0.cases_of(("simple", "pairs"))
     assert len(cases) == 144 and {case[0] for case in cases} == {"simple", "pairs"}
+
+
+def closer_rows(pairs, simple=lambda n: 0.95, spread=1e-4):
+    """Run B's simple and all, and run C's pairs. The price in all is 0.96."""
+    rng, rows = np.random.default_rng(3), []
+    for number in range(24):
+        for assets in run_m0.SIZES:
+            for market, price in (
+                ("simple", simple(assets)),
+                ("pairs", pairs(assets)),
+                ("all", 0.96),
+            ):
+                found = price + rng.normal(0, spread)
+                rows.append(
+                    {
+                        "market": market,
+                        "note": number,
+                        "assets": assets,
+                        "engine": [found + rng.normal(0, 1e-4), 1e-4],
+                        "network": [found, 1e-5],
+                        "gain": [rng.normal(0, 1e-4), 1e-4],
+                    }
+                )
+    return rows
+
+
+@pytest.mark.parametrize(
+    "pairs, closer",
+    [
+        (lambda n: 0.957, True),
+        (lambda n: 0.965, True),  # Past it, but still nearer.
+        (lambda n: 0.98, False),
+        (lambda n: 0.945 if n == 3 else 0.96, False),  # Further with 3 stocks.
+        (lambda n: 0.95, False),  # No nearer.
+    ],
+)
+def test_pairs_must_bring_the_price_closer_at_every_size(pairs, closer):
+    result = run_m0.judge_closer(closer_rows(pairs))
+    assert result["closer"] == closer
+    assert result["checks"]["gain"]["tests"] == 72  # Run C's own.

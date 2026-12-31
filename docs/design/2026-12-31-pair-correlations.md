@@ -1,6 +1,6 @@
 # Each pair's own correlation on the several-stocks page
 
-Written 2026-12-31. Status: **waiting for approval.** Building also waits for the gate below.
+Written 2026-12-31. Status: **approved the same day, to be built if the gate below is passed.**
 Nothing on the site has changed.
 
 ## Why
