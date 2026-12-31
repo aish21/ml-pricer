@@ -787,3 +787,16 @@ entry. The plan is in [README.md](README.md).
   Arithmetic says that hedging correlation as well as vega would give about 1.17 times with 10 stocks, so it would not open G4.
 - **Decision:** C9 is not supported. The sealed notes stay sealed. The network is kept as `models/general-slopes.npz`.
 - **Resources:** 6 low-priority processes for 17 minutes, then 4 minutes for the follow-up.
+
+## 043 · 2026-12-31 · M0 step 1, the richer markets are built and checked
+
+- **Question:** does the new code give the old results in the simple market, and exact averages in the richer ones?
+- **Command:** `pytest research/ml-monte-carlo/test_m0.py`, `test_m0_scoring.py`, and `test_quotes.py` with the app's environment. New files `markets.py`, `option_quotes.py` and `run_m0.py`. No earlier file changed.
+- **Result:** all pass, 22, 11 and 6 tests.
+  - Simple market: payoffs equal to 1e-9 and gains to 1e-5 on every path, with 3 and 10 stocks.
+  - The expected square agrees with 4 million simulated moves, for unequal pairs, a changing volatility and skew.
+  - One stock with skew agrees with the exact grid on three contracts.
+  - Simulated one-year options give back their volatility within 0.3 points.
+- **Can the checks fail?** Yes. Three deliberate mistakes in the expected square were each caught.
+- **Rehearsal:** one note with made-up stocks (seed 1099) puts the full run at about 1.6 hours for prices, 0.4 for noise and 0.9 for timing. The 24 notes were not priced.
+- **Resources:** up to 6 low-priority processes for about 2 minutes. No container.

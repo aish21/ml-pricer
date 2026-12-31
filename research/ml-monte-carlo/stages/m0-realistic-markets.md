@@ -228,3 +228,23 @@ So C10 holds, and skew is the one that matters. These are guesses.
 
 1. De Col, Kuppinger. The Interplay between Stochastic Volatility and Correlations in Equity Autocallables. [SSRN 3228065](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=3228065). Only a search
    extract of the abstract was seen. It must be read in full before step 4 is fixed.
+
+## Amendment 1: details of the scoring
+
+Added 2026-12-31, after step 1 and before any quote was read or any of the 24 notes was priced. No rule changes.
+
+- **Tails are checked for every method,** not only the network. A rival whose noise is badly measured would mislead as much.
+- **All markets use the same random numbers for a note,** so that their differences are precise. The five results of one note and size are then not independent. In the
+  check of the average distance they count as one, so it rests on 72 cases. The limits stay as they are.
+- **Prices of the richer markets are compared through the network's runs,** which are the more precise. The check that network and engine agree covers them.
+- **Quotes:** the app's own rules give the volatility at 1, 3 and 6 months. The one-year volatilities at 90% and 100% come from a curve through at least 6 strikes,
+  each with a bid-ask gap of at most 5% of the stock's price.
+
+# Results
+
+## Step 1: the richer markets are built and checked
+
+2026-12-31, [entry 043](../log.md). All four checks pass. To see that the checks can fail, the expected square was made wrong on purpose in three ways: one correlation for all pairs, one
+volatility for all days, and no skew. The checks caught each one.
+
+**The cheaper square works.** On two example notes the richer code makes a block with the network 0% to 8% slower without skew, and 36% to 53% with it. The engine slows down with skew too.

@@ -30,7 +30,7 @@ DAYS = 252
 
 @dataclass(frozen=True, eq=False)
 class RicherNote(WorstOfNote):
-    """``vols`` holds each stock's average over the year, as the page would use."""
+    """``vols`` holds each stock's average over the year, before any skew."""
 
     schedule: np.ndarray  # (day, stock)
     skew: np.ndarray | None = None  # by stock
