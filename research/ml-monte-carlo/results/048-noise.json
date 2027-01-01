@@ -1,0 +1,581 @@
+{
+ "run_seconds": 225.64313290000428,
+ "rows": [
+  {
+   "note": 0,
+   "assets": 10,
+   "variance": {
+    "untold-slow": 0.0035203015720325667,
+    "today": 0.005455868801523011
+   }
+  },
+  {
+   "note": 1,
+   "assets": 10,
+   "variance": {
+    "untold-slow": 0.0036581342018690123,
+    "today": 0.006002311653504356
+   }
+  },
+  {
+   "note": 2,
+   "assets": 10,
+   "variance": {
+    "untold-slow": 0.004796445094023368,
+    "today": 0.00699752272550862
+   }
+  },
+  {
+   "note": 3,
+   "assets": 10,
+   "variance": {
+    "untold-slow": 0.005844963615496111,
+    "today": 0.007173979164138582
+   }
+  },
+  {
+   "note": 4,
+   "assets": 10,
+   "variance": {
+    "untold-slow": 0.001580528186769171,
+    "today": 0.00172180625201573
+   }
+  },
+  {
+   "note": 5,
+   "assets": 10,
+   "variance": {
+    "untold-slow": 0.0036700300767459142,
+    "today": 0.007518601056256277
+   }
+  },
+  {
+   "note": 6,
+   "assets": 10,
+   "variance": {
+    "untold-slow": 0.003515988705021848,
+    "today": 0.007772644203143768
+   }
+  },
+  {
+   "note": 7,
+   "assets": 10,
+   "variance": {
+    "untold-slow": 0.003122314893471744,
+    "today": 0.00664246228536455
+   }
+  },
+  {
+   "note": 8,
+   "assets": 10,
+   "variance": {
+    "untold-slow": 0.0031861739782805916,
+    "today": 0.006752874347376308
+   }
+  },
+  {
+   "note": 9,
+   "assets": 10,
+   "variance": {
+    "untold-slow": 0.003736254842498481,
+    "today": 0.006428763085480022
+   }
+  },
+  {
+   "note": 10,
+   "assets": 10,
+   "variance": {
+    "untold-slow": 0.0028937337769208973,
+    "today": 0.005948998794016751
+   }
+  },
+  {
+   "note": 11,
+   "assets": 10,
+   "variance": {
+    "untold-slow": 0.002278397894165818,
+    "today": 0.0032156875500257216
+   }
+  },
+  {
+   "note": 12,
+   "assets": 10,
+   "variance": {
+    "untold-slow": 0.0030985404809304165,
+    "today": 0.005035951624184066
+   }
+  },
+  {
+   "note": 13,
+   "assets": 10,
+   "variance": {
+    "untold-slow": 0.0034890597344217644,
+    "today": 0.00590822899568619
+   }
+  },
+  {
+   "note": 14,
+   "assets": 10,
+   "variance": {
+    "untold-slow": 0.0034730085210779174,
+    "today": 0.005116002149435096
+   }
+  },
+  {
+   "note": 15,
+   "assets": 10,
+   "variance": {
+    "untold-slow": 0.003195450070441103,
+    "today": 0.0057012453827646175
+   }
+  },
+  {
+   "note": 16,
+   "assets": 10,
+   "variance": {
+    "untold-slow": 0.0025840225556888457,
+    "today": 0.004218672396657613
+   }
+  },
+  {
+   "note": 17,
+   "assets": 10,
+   "variance": {
+    "untold-slow": 0.0045655357255179885,
+    "today": 0.006870289601280039
+   }
+  },
+  {
+   "note": 18,
+   "assets": 10,
+   "variance": {
+    "untold-slow": 0.008659315676979215,
+    "today": 0.011181560699255145
+   }
+  },
+  {
+   "note": 19,
+   "assets": 10,
+   "variance": {
+    "untold-slow": 0.003059121497297053,
+    "today": 0.0034533169934506734
+   }
+  },
+  {
+   "note": 20,
+   "assets": 10,
+   "variance": {
+    "untold-slow": 0.0040318382780945225,
+    "today": 0.006213427329330159
+   }
+  },
+  {
+   "note": 21,
+   "assets": 10,
+   "variance": {
+    "untold-slow": 0.003368609226990613,
+    "today": 0.005068353727707589
+   }
+  },
+  {
+   "note": 22,
+   "assets": 10,
+   "variance": {
+    "untold-slow": 0.001989601113075754,
+    "today": 0.002264277697029071
+   }
+  },
+  {
+   "note": 23,
+   "assets": 10,
+   "variance": {
+    "untold-slow": 0.003309764259518763,
+    "today": 0.006428761185527005
+   }
+  },
+  {
+   "note": 0,
+   "assets": 5,
+   "variance": {
+    "untold-slow": 0.0022401307918135313,
+    "today": 0.003374634741691604
+   }
+  },
+  {
+   "note": 1,
+   "assets": 5,
+   "variance": {
+    "untold-slow": 0.0024956094935415746,
+    "today": 0.0046788584098815065
+   }
+  },
+  {
+   "note": 2,
+   "assets": 5,
+   "variance": {
+    "untold-slow": 0.003074302138672761,
+    "today": 0.005150823793700105
+   }
+  },
+  {
+   "note": 3,
+   "assets": 5,
+   "variance": {
+    "untold-slow": 0.004563108507340857,
+    "today": 0.0050589834770900345
+   }
+  },
+  {
+   "note": 4,
+   "assets": 5,
+   "variance": {
+    "untold-slow": 0.0015882534114341716,
+    "today": 0.0016760058522559216
+   }
+  },
+  {
+   "note": 5,
+   "assets": 5,
+   "variance": {
+    "untold-slow": 0.002378942334677459,
+    "today": 0.0055191525478951895
+   }
+  },
+  {
+   "note": 6,
+   "assets": 5,
+   "variance": {
+    "untold-slow": 0.0014563058788053262,
+    "today": 0.005492253846305614
+   }
+  },
+  {
+   "note": 7,
+   "assets": 5,
+   "variance": {
+    "untold-slow": 0.00224231377047653,
+    "today": 0.004321633744558702
+   }
+  },
+  {
+   "note": 8,
+   "assets": 5,
+   "variance": {
+    "untold-slow": 0.0022456504764768563,
+    "today": 0.005756115689614034
+   }
+  },
+  {
+   "note": 9,
+   "assets": 5,
+   "variance": {
+    "untold-slow": 0.0030044302599503726,
+    "today": 0.004690206165472346
+   }
+  },
+  {
+   "note": 10,
+   "assets": 5,
+   "variance": {
+    "untold-slow": 0.001961620257862307,
+    "today": 0.004855317672491611
+   }
+  },
+  {
+   "note": 11,
+   "assets": 5,
+   "variance": {
+    "untold-slow": 0.002151192824080622,
+    "today": 0.002495190904345038
+   }
+  },
+  {
+   "note": 12,
+   "assets": 5,
+   "variance": {
+    "untold-slow": 0.003045862284274944,
+    "today": 0.005375606958812541
+   }
+  },
+  {
+   "note": 13,
+   "assets": 5,
+   "variance": {
+    "untold-slow": 0.0020165236850264298,
+    "today": 0.005068085522005324
+   }
+  },
+  {
+   "note": 14,
+   "assets": 5,
+   "variance": {
+    "untold-slow": 0.002339208443334938,
+    "today": 0.0036045083544498763
+   }
+  },
+  {
+   "note": 15,
+   "assets": 5,
+   "variance": {
+    "untold-slow": 0.002122734984919211,
+    "today": 0.004569475093805406
+   }
+  },
+  {
+   "note": 16,
+   "assets": 5,
+   "variance": {
+    "untold-slow": 0.002009088627525223,
+    "today": 0.0032792568741069144
+   }
+  },
+  {
+   "note": 17,
+   "assets": 5,
+   "variance": {
+    "untold-slow": 0.0022905462352161877,
+    "today": 0.0045712862382570624
+   }
+  },
+  {
+   "note": 18,
+   "assets": 5,
+   "variance": {
+    "untold-slow": 0.007127574465911813,
+    "today": 0.010291709360426324
+   }
+  },
+  {
+   "note": 19,
+   "assets": 5,
+   "variance": {
+    "untold-slow": 0.003915115266878204,
+    "today": 0.004165542240669604
+   }
+  },
+  {
+   "note": 20,
+   "assets": 5,
+   "variance": {
+    "untold-slow": 0.002346575042387235,
+    "today": 0.003786780769516702
+   }
+  },
+  {
+   "note": 21,
+   "assets": 5,
+   "variance": {
+    "untold-slow": 0.0024332539024806876,
+    "today": 0.004127789988021688
+   }
+  },
+  {
+   "note": 22,
+   "assets": 5,
+   "variance": {
+    "untold-slow": 0.0019375042526384746,
+    "today": 0.0019878934301146294
+   }
+  },
+  {
+   "note": 23,
+   "assets": 5,
+   "variance": {
+    "untold-slow": 0.0019755054108621683,
+    "today": 0.004603729904905219
+   }
+  },
+  {
+   "note": 0,
+   "assets": 3,
+   "variance": {
+    "untold-slow": 0.0017687850008235738,
+    "today": 0.002586961687945841
+   }
+  },
+  {
+   "note": 1,
+   "assets": 3,
+   "variance": {
+    "untold-slow": 0.0017919659428708957,
+    "today": 0.004142892892776257
+   }
+  },
+  {
+   "note": 2,
+   "assets": 3,
+   "variance": {
+    "untold-slow": 0.00218665293021693,
+    "today": 0.0042922395921239625
+   }
+  },
+  {
+   "note": 3,
+   "assets": 3,
+   "variance": {
+    "untold-slow": 0.003519709045973013,
+    "today": 0.004662609220929156
+   }
+  },
+  {
+   "note": 4,
+   "assets": 3,
+   "variance": {
+    "untold-slow": 0.001423115063120011,
+    "today": 0.0014762197919642446
+   }
+  },
+  {
+   "note": 5,
+   "assets": 3,
+   "variance": {
+    "untold-slow": 0.0017756728185754022,
+    "today": 0.004012252550108212
+   }
+  },
+  {
+   "note": 6,
+   "assets": 3,
+   "variance": {
+    "untold-slow": 0.0007309003624711139,
+    "today": 0.0019622583759977947
+   }
+  },
+  {
+   "note": 7,
+   "assets": 3,
+   "variance": {
+    "untold-slow": 0.0015384429968584483,
+    "today": 0.0026883745992887483
+   }
+  },
+  {
+   "note": 8,
+   "assets": 3,
+   "variance": {
+    "untold-slow": 0.0012812264326903398,
+    "today": 0.003897716196809624
+   }
+  },
+  {
+   "note": 9,
+   "assets": 3,
+   "variance": {
+    "untold-slow": 0.001997139513635833,
+    "today": 0.0037230424014727806
+   }
+  },
+  {
+   "note": 10,
+   "assets": 3,
+   "variance": {
+    "untold-slow": 0.001405086993292507,
+    "today": 0.0032534230126694016
+   }
+  },
+  {
+   "note": 11,
+   "assets": 3,
+   "variance": {
+    "untold-slow": 0.0014013569013618873,
+    "today": 0.002069648529278739
+   }
+  },
+  {
+   "note": 12,
+   "assets": 3,
+   "variance": {
+    "untold-slow": 0.002526940125171633,
+    "today": 0.005585483466649301
+   }
+  },
+  {
+   "note": 13,
+   "assets": 3,
+   "variance": {
+    "untold-slow": 0.0014827383188408063,
+    "today": 0.0028670331619495156
+   }
+  },
+  {
+   "note": 14,
+   "assets": 3,
+   "variance": {
+    "untold-slow": 0.001035683341108698,
+    "today": 0.0027925171757843003
+   }
+  },
+  {
+   "note": 15,
+   "assets": 3,
+   "variance": {
+    "untold-slow": 0.0012913078328475604,
+    "today": 0.0027203348400610707
+   }
+  },
+  {
+   "note": 16,
+   "assets": 3,
+   "variance": {
+    "untold-slow": 0.0013834849622916927,
+    "today": 0.0025192635195238856
+   }
+  },
+  {
+   "note": 17,
+   "assets": 3,
+   "variance": {
+    "untold-slow": 0.001568503284341503,
+    "today": 0.003472471990418635
+   }
+  },
+  {
+   "note": 18,
+   "assets": 3,
+   "variance": {
+    "untold-slow": 0.006104107547540014,
+    "today": 0.008181540101946553
+   }
+  },
+  {
+   "note": 19,
+   "assets": 3,
+   "variance": {
+    "untold-slow": 0.0032137744610904804,
+    "today": 0.0035256104402755987
+   }
+  },
+  {
+   "note": 20,
+   "assets": 3,
+   "variance": {
+    "untold-slow": 0.0017255326798099498,
+    "today": 0.003041615586069175
+   }
+  },
+  {
+   "note": 21,
+   "assets": 3,
+   "variance": {
+    "untold-slow": 0.0015441738287208114,
+    "today": 0.003693046482088134
+   }
+  },
+  {
+   "note": 22,
+   "assets": 3,
+   "variance": {
+    "untold-slow": 0.0013948904401469334,
+    "today": 0.0015595451100306422
+   }
+  },
+  {
+   "note": 23,
+   "assets": 3,
+   "variance": {
+    "untold-slow": 0.0011488615543725886,
+    "today": 0.0035836755799813673
+   }
+  }
+ ]
+}

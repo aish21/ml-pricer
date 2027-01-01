@@ -869,3 +869,14 @@ entry. The plan is in [README.md](README.md).
   - The loss fell from 0.18 to 0.14 within about 100 steps, and only to 0.12 in the other 9,900. So today's network lacked something simple. What it is was not tested.
 - **Decision:** by the rule *untold* goes on, at the slow rate. Step 3 trains it for 100,000 steps.
 - **Resources:** the graphics card and 6 low-priority processes for 24 minutes, then a few minutes of scoring. No container.
+
+## 048 · 2027-01-01 · M1 step 3: the full training
+
+- **Question:** does the chosen network, *untold*, cut the noise at least 1.2 times after the full training, so that the exam may open?
+- **Prediction:** 1.4 times.
+- **Setup:** 100,000 steps from the site's network: 400,000 random notes and 0.4 billion paths, seed 1070. Scored in All on M0's 24 notes and M0's paths.
+- **Command:** `run_m1.py train untold-slow --steps 100000`, then `noise results/045-market.json`. File `048-noise.json`. Commit `5ccf4b2`.
+- **Result:** 1.73 times (1.54 to 1.94), between 1.06 and 2.82 by note. It removes 11.2, 10.0 and 9.0 times the noise with 3, 5 and 10 stocks. **The exam opens.**
+- **Ten times more training added nothing.** Against the short trial's network it leaves the same noise (1.000 times).
+- **Decision:** the network is frozen as `models/general-skew.npz`. The exam's notes are opened next.
+- **Resources:** the graphics card and 6 low-priority processes for 56 minutes of 6 hours allowed, then a few minutes of scoring. No container.

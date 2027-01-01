@@ -1,6 +1,6 @@
 # M1: retrain the network for a market with skew
 
-Written 2027-01-01, before any code or run. Status: **approved 2027-01-01. Steps 1 and 2 are done, and step 3 is running.** Changes go in a dated amendment.
+Written 2027-01-01, before any code or run. Status: **approved 2027-01-01. Steps 1 to 3 are done, and the exam comes next.** Changes go in a dated amendment.
 
 ## Question
 
@@ -253,3 +253,11 @@ Added 2027-01-01, after the trial and before the full training. No exam note has
 - **Six minutes of training win back nearly all the lost accuracy.** The untold network removes 11.1, 10.0 and 9.1 times the noise with 3, 5 and 10 stocks. Today's removes 5.7 to 5.9 here, and 10.2 to 10.6 in the simple market.
 - **The prediction was far too low,** at 1.25 and 1.1 times. Because of that, the result was checked before it was believed. Today's noise is exactly M0's, no bias was found, and most of the fall in the training loss came within the first 100 steps.
 - **The gain is very uneven.** It runs from 1.05 to 2.95 times between notes.
+
+## Step 3: ten times more training adds nothing
+
+2027-01-01, [entry 048](../log.md). On M0's 24 notes the fully trained network cuts the noise **1.73 times** (1.54 to 1.94). The bar was 1.2, so the exam opens.
+
+That is the same as after the short trial: the two differ by less than 0.1% on average. So about 10,000 steps are enough, and the limit is now the small network or what it sees, not the training. The prediction was 1.4 times.
+
+The network is `models/general-skew.npz`.
