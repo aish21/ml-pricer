@@ -880,3 +880,16 @@ entry. The plan is in [README.md](README.md).
 - **Ten times more training added nothing.** Against the short trial's network it leaves the same noise (1.000 times).
 - **Decision:** the network is frozen as `models/general-skew.npz`. The exam's notes are opened next.
 - **Resources:** the graphics card and 6 low-priority processes for 56 minutes of 6 hours allowed, then a few minutes of scoring. No container.
+
+## 049 · 2027-01-01 · M1 step 4: the exam
+
+- **Question:** on 30 new notes in All, does the new network pass the site's own bar, and is it at least 1.2 times faster than today's (C11)?
+- **Prediction:** 60% that it passes, 55% that C11 holds, 1.35 times today's speed. 5% slower than today's in the simple market.
+- **Setup:** 90 cases in All and 90 in the simple market, seeds 1071 to 1076. Network `models/general-skew.npz`, frozen in `9c15cbc` before the notes were opened.
+- **Command:** `run_m1.py exam` for `bars`, `noise`, `prices`, `times` and `noise --repeat`, then `verdict`. Files `049-*.json` and `049.json`.
+- **Result: passed, all four rules.** At least 2.68 times faster than the fastest rival in every combination of size and accuracy, lowest lower end 2.51. No bias (largest distance 2.67 of 3.98). Error bars hold in 94.2% of 450 runs. No case is slower than the engine.
+- **C11 holds:** 1.55 times faster than today's network (1.41 to 1.71).
+- **A check failed first.** One simple hedge, `square-12`, had a long tail in one simple-market case (3.75, limit 3). By the rule the noise was measured again on 4 times the paths. The tails are then clean, and no number above moved by more than 1.5%. The first run would have passed too.
+- **Wrong prediction:** in the simple market the new network is not 5% slower than today's but 38% slower (0.62 times the speed, 0.56 to 0.68). It removes 5.1 to 5.5 times the noise there, against 9.8 to 10.1.
+- **Decision:** the new network is the one to propose, together with skew and pairs, once step 5 agrees. Not for the simple market.
+- **Resources:** 6 low-priority processes for 60 minutes and 55 more for the repeat, and 24 minutes of timing alone. OneDrive was syncing just before the timing, so it was started only after the processor was quiet. No container.

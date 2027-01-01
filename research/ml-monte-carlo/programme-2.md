@@ -237,6 +237,8 @@ squares are worked out for that market. So it can be tested *without retraining*
 
 **Plan approved 2027-01-01:** [stages/m1-retrain-for-skew.md](stages/m1-retrain-for-skew.md).
 
+**Exam passed 2027-01-01:** at least 2.7 times faster than the fastest rival with skew, and 1.55 times faster than today's network. C11 holds and C12 is refuted. It is slower than today's without skew. Another day's market is still to be checked.
+
 Only for steps that moved the price and lost over half of the speed-up. The generator then reads
 the correlations and the shape of volatility as well. It gets its own plan, pass rule and exam.
 
@@ -292,6 +294,7 @@ Every one of these ends with a result that can be explained and used.
 - 2026-12-31: the start of M0, steps 0 to 3. Run A the same day: one correlation for each pair moves the price by up to 0.016 on average, and the network keeps its speed-up. C10 still needs run B, with skew.
 - 2027-01-01: M0's runs B and C. Skew lowers the price by 0.03 to 0.07, and the network keeps 57% to 68% of its speed-up. C10 is undecided, by less than a point. The table of decisions sends skew to M1.
 - 2027-01-01: the start of M1, all steps, with one more download of option quotes.
+- 2027-01-01: M1's exam is passed. By its table, the new network is the one to propose for the site, with skew and pairs, if step 5 agrees.
 
 ## Sources
 

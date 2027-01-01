@@ -1,6 +1,6 @@
 # M1: retrain the network for a market with skew
 
-Written 2027-01-01, before any code or run. Status: **approved 2027-01-01. Steps 1 to 3 are done, and the exam comes next.** Changes go in a dated amendment.
+Written 2027-01-01, before any code or run. Status: **approved 2027-01-01. The exam is passed. Step 5, another day's market, waits for the US market to open on 2027-01-04.** Changes go in a dated amendment.
 
 ## Question
 
@@ -261,3 +261,38 @@ Added 2027-01-01, after the trial and before the full training. No exam note has
 That is the same as after the short trial: the two differ by less than 0.1% on average. So about 10,000 steps are enough, and the limit is now the small network or what it sees, not the training. The prediction was 1.4 times.
 
 The network is `models/general-skew.npz`.
+
+## Step 4: the exam is passed
+
+2027-01-01, [entry 049](../log.md). 30 new notes, 90 cases in each market.
+
+**How many times faster than the fastest rival, in All:**
+
+| | ±0.001 | ±0.0005 | Today's network, for comparison |
+| --- | ---: | ---: | ---: |
+| 3 stocks | 3.2 (2.9 to 3.5) | 3.3 (3.0 to 3.6) | 1.9 / 1.8 |
+| 5 stocks | 3.3 (3.0 to 3.6) | 3.2 (3.0 to 3.4) | 2.4 / 2.0 |
+| 10 stocks | 2.7 (2.5 to 2.9) | 2.7 (2.6 to 2.8) | 1.9 / 1.8 |
+
+| Rule | Result | Needed |
+| --- | --- | --- |
+| Speed | 2.68 or more, lowest lower end 2.51 | 2, and 2 |
+| No bias | Largest distance 2.67, averages −0.05 and −0.83 | 3.98 and 2.50 |
+| Honest error bars | 94.2% of 450 runs | 92% |
+| Few losers | 0 of 90 | 5% |
+
+- **C11 holds.** It is 1.55 times faster than today's network in All (1.41 to 1.71), and between 1.05 and 2.40 by note.
+- **The loss from skew is made good.** Its speed-up over the fastest rival is 1.05 times (0.99 to 1.12) what today's network has in the simple market. Today's network keeps 0.68.
+- **The noise was measured twice.** One of the simple hedges failed the tail check in one case, so the repeat was made and its numbers are used here. They barely moved.
+
+**It is worse in the simple market, and I had that wrong.** I predicted 5% slower. It is 38% slower than today's network there, and removes about half as much noise. So it must only be used with skew. If a stock has no usable option
+prices, today's network is the better one.
+
+**A possible reason, not tested:** this network is never told how strong the skew is. It has to use one compromise for weak and strong skew. C12 asked whether telling matters in All, where every stock has skew. It did not ask about a market
+without any, and that is where telling may matter more.
+
+**What this does not show.** The exam uses the same 16 stocks and the same day's market as M0, one skew rule, and one computer. Step 5 covers the day.
+
+## What was decided
+
+By the table above, **the new network is the one to propose for the site, with skew and pairs,** if step 5 agrees. The site change needs its own design and its own yes.
