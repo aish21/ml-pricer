@@ -1,6 +1,6 @@
 # M1: retrain the network for a market with skew
 
-Written 2027-01-01, before any code or run. Status: **waiting for approval.** Changes go in a dated amendment.
+Written 2027-01-01, before any code or run. Status: **approved 2027-01-01. Step 1 is done, step 2 comes next.** Changes go in a dated amendment.
 
 ## Question
 
@@ -211,3 +211,19 @@ The limits come from earlier runs. R4's training used 0.4 billion paths, and G3 
 | The exam uses the 16 stocks that M0 used | Training never sees them, the contracts and baskets are new, and step 5 uses another day |
 | One more try after a near miss | There is one full training and one exam. A miss is recorded as a miss |
 | The skew rule is itself too simple | Known from M0: it is too mild below 80% of today's price. Random volatility is M0's step 4, and comes after this |
+
+## Amendment 1: details of training and of the trial
+
+Added 2027-01-01, after step 1's tests and before any training. No rule, seed or limit changes.
+
+- **Volatility over the year, corrected.** The plan let it fade to the year's level and then rescaled it. Rescaling would have squeezed the first month's ratio to about 0.82 to 1.13, which is narrower than the real stocks.
+  Now it follows a straight line whose mean square is the year's, and the ratio really runs from 0.7 to 1.3. The line crosses the year's level near the middle of the year.
+- **Paths come in pools** of 32 notes with the same number of stocks and 1,024 paths each. A pool gives 8 training steps and is then thrown away.
+- **How the trial is scored.** A network's cut is today's variance over its own, after the final-price helpers, as in M0. It is averaged over the three sizes within a note, then over the 24 notes, in logarithms, with a 95% interval over notes.
+- **If C12 does not hold,** *untold* goes on, also when it is undecided. The 1.15 is asked of the better of the two.
+
+# Results
+
+## Step 1: built and checked
+
+2027-01-01. All five checks pass, with 27 tests. To see that they can fail, the code was broken on purpose in eight ways, among them a wrong expected square, new inputs that start with an effect, and a rule that depends on the order of the stocks. Each was caught.
