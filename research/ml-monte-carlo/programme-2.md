@@ -237,7 +237,7 @@ squares are worked out for that market. So it can be tested *without retraining*
 
 **Plan approved 2027-01-01:** [stages/m1-retrain-for-skew.md](stages/m1-retrain-for-skew.md).
 
-**Exam passed 2027-01-01:** at least 2.7 times faster than the fastest rival with skew, and 1.55 times faster than today's network. C11 holds and C12 is refuted. It is slower than today's without skew. Another day's market is still to be checked.
+**Exam passed 2027-01-01:** at least 2.7 times faster than the fastest rival with skew, and 1.55 times faster than today's network. C11 holds and C12 is refuted. It is slower than today's without skew. A network that is told about the skew nearly closes that gap, but narrowly misses its bar (amendment 3). Another day's market is still to be checked.
 
 Only for steps that moved the price and lost over half of the speed-up. The generator then reads
 the correlations and the shape of volatility as well. It gets its own plan, pass rule and exam.

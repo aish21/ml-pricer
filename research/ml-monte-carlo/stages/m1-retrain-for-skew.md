@@ -300,11 +300,28 @@ The network is `models/general-skew.npz`.
 **It is worse in the simple market, and I had that wrong.** I predicted 5% slower. It is 38% slower than today's network there, and removes about half as much noise. So it must only be used with skew. If a stock has no usable option
 prices, today's network is the better one.
 
-**A possible reason, not tested:** this network is never told how strong the skew is. It has to use one compromise for weak and strong skew. C12 asked whether telling matters in All, where every stock has skew. It did not ask about a market
+**A possible reason, tested afterwards in amendment 3:** this network is never told how strong the skew is. It has to use one compromise for weak and strong skew. C12 asked whether telling matters in All, where every stock has skew. It did not ask about a market
 without any, and that is where telling may matter more.
 
 **What this does not show.** The exam uses the same 16 stocks and the same day's market as M0, one skew rule, and one computer. Step 5 covers the day.
 
+## Amendment 3: telling matters a lot without skew, but one network is not quite enough
+
+2027-01-01, [entry 050](../log.md). The trial's networks in the simple market, on M0's 24 notes.
+
+| | Noise left by today's network, over its own | Noise removed with 3 / 5 / 10 stocks |
+| --- | ---: | ---: |
+| Today's network | 1 | 10.6× / 10.3× / 10.2× |
+| Told | 0.89× (0.87 to 0.92) | 9.6× / 9.2× / 9.0× |
+| Untold | 0.51× (0.44 to 0.58) | 5.2× / 5.2× / 5.3× |
+
+- **C13 is refuted, narrowly.** The average had to be at least 0.9 and is 0.894. The bar was set before the run, so it is a miss.
+- **The reason given in step 4 is supported.** Told leaves about 1.8 times less noise than untold here, and only 1.07 times less in All. A network that is not told must use one compromise for all strengths of skew. In All every stock has skew, so the compromise costs little.
+- **C12 stays refuted.** It was about All. Its lesson was too narrow: telling looked unimportant because it was only tested where every stock has skew.
+- **Not measured here:** bias and time of the told network. It has passed no exam.
+
 ## What was decided
 
 By the table above, **the new network is the one to propose for the site, with skew and pairs,** if step 5 agrees. The site change needs its own design and its own yes.
+
+By amendment 3, a stock basket without usable skew is priced with today's network, in the simple market. So the site would hold both networks.

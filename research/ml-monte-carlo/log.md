@@ -893,3 +893,16 @@ entry. The plan is in [README.md](README.md).
 - **Wrong prediction:** in the simple market the new network is not 5% slower than today's but 38% slower (0.62 times the speed, 0.56 to 0.68). It removes 5.1 to 5.5 times the noise there, against 9.8 to 10.1.
 - **Decision:** the new network is the one to propose, together with skew and pairs, once step 5 agrees. Not for the simple market.
 - **Resources:** 6 low-priority processes for 60 minutes and 55 more for the repeat, and 24 minutes of timing alone. OneDrive was syncing just before the timing, so it was started only after the processor was quiet. No container.
+
+## 050 · 2027-01-01 · M1 amendment 3: does telling matter without skew?
+
+- **Question:** is one network that is *told* about the skew good enough in the simple market too (C13)? And is not being told the reason that the new network is worse there?
+- **Prediction:** told cuts the noise 0.8 times against today's network and untold 0.55. 30% that C13 holds.
+- **Setup:** the trial's four networks from entry 047, unchanged, in the simple market on M0's 24 notes and M0's paths. Nothing was trained.
+- **Command:** `run_m1.py noise results/045-market.json --scored-in simple`, then `trial`. File `050-noise.json`. Commit `1087568`. The `trial` command also prints a verdict on C12. It does not apply here: C12 is about All.
+- **Result, C13: refuted, narrowly.** Told cuts 0.894 times (0.872 to 0.916), so it leaves 12% more noise than today's. The bar was an average of 0.9. The fast rate gives 0.897, which also misses.
+- **Result, the reason: supported.** Untold cuts 0.51 (0.44 to 0.58). Told over untold, both at the slow rate, is 1.76 times; the `trial` command, which takes each one's better rate, gives 1.77 (1.57 to 2.00).
+- **Noise removed in the simple market,** with 3, 5 and 10 stocks: today's 10.6, 10.3 and 10.2, told 9.6, 9.2 and 9.0, untold 5.2, 5.2 and 5.3.
+- **Checks:** today's network has exactly the noise that entry 045 saved. Bias and time were not measured here.
+- **Decision:** by the rule, the site would use today's network wherever there is no skew. No exam is proposed for a told network.
+- **Resources:** 6 low-priority processes for 7 minutes. No container.
