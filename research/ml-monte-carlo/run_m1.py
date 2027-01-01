@@ -293,6 +293,7 @@ def main() -> None:
     action = actions.add_parser("noise")
     action.add_argument("market", type=Path)
     action.add_argument("--models", type=Path, required=True)
+    action.add_argument("--scored-in", choices=MARKETS, default="all")
     action.add_argument("--workers", type=int, default=6)
     action.add_argument("--out", type=Path, required=True)
     action = actions.add_parser("trial")
@@ -317,7 +318,10 @@ def main() -> None:
         data = json.loads(args.market.read_text(encoding="utf-8"))
         networks = {path.stem: str(path) for path in sorted(args.models.glob("*.npz"))}
         networks["today"] = str(MODEL)
-        cases = [(number, size) for _, number, size in run_m0.cases_of(["all"])]
+        cases = [
+            (number, size, market)
+            for market, number, size in run_m0.cases_of([args.scored_in])
+        ]
         with ProcessPoolExecutor(args.workers) as pool:
             jobs = [pool.submit(noise_cell, data, networks, *case) for case in cases]
             rows = [job.result() for job in jobs]

@@ -57,14 +57,15 @@ def test_the_stage_stops_if_noise_hardly_falls():
     assert trial(1.12, 1.0)["goes_on"] is None
 
 
-def test_todays_network_has_the_noise_that_m0_measured():
+@pytest.mark.parametrize("name", ["all", "simple"])
+def test_todays_network_has_the_noise_that_m0_measured(name):
     market = json.loads((RESULTS / "045-market.json").read_text(encoding="utf-8"))
     saved = json.loads((RESULTS / "045-noise.json").read_text(encoding="utf-8"))
-    row = run_m1.noise_cell(market, {"today": str(run_m1.MODEL)}, 4, 3)
+    row = run_m1.noise_cell(market, {"today": str(run_m1.MODEL)}, 4, 3, name)
     wanted = next(
         r["variance"]["network"]
         for r in saved["rows"]
-        if (r["market"], r["note"], r["assets"]) == ("all", 4, 3)
+        if (r["market"], r["note"], r["assets"]) == (name, 4, 3)
     )
     assert row["variance"]["today"] == pytest.approx(wanted, rel=1e-5)
 

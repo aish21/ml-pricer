@@ -232,6 +232,18 @@ Added 2027-01-01, after the trial and before the full training. No exam note has
 - **The share kept** is the speed-up over the fastest rival in All, over *today's* network's speed-up in the simple market.
 - **"Both lower ends above 1"** in the table of decisions means: over today's network on average, and over the fastest rival in each of the six combinations of size and accuracy.
 
+## Amendment 3: does telling matter in a market without skew?
+
+Added 2027-01-01, after the exam and before this run. It is an extra question that the exam raised. It changes no verdict, and nothing goes to the site because of it.
+
+- **Why.** The new network is 38% slower than today's without skew. If a *told* network is good in both markets, the site needs only one network.
+- **What runs.** The trial's four networks, trained in step 2 and not changed, in the simple market, on M0's 24 notes and M0's paths (seed 1062). Nothing is trained. Those notes have been seen, so the result may suggest and not decide.
+- **C13: one told network is enough.** The one judged is *told* at the slow rate, which was the better told network in All. "Cut" is today's noise over its own, averaged as in the trial. It **holds** if the lower end of the 95% interval is at least 0.9, is **refuted** if the average is under 0.9, and is undecided otherwise.
+- **Also reported:** told over untold in the simple market, which tests the reason given in step 4. The reason is supported if told leaves at least 1.1 times less noise, with the lower end above 1.
+- **Prediction:** told cuts 0.8 and untold 0.55. So telling matters, but one network is not enough. 30% that C13 holds.
+- **If it holds,** a told network may be proposed for an exam of its own. **If not,** the site uses today's network wherever there is no skew.
+- **Needs:** a few minutes on 6 low-priority processes.
+
 # Results
 
 ## Step 1: built and checked
