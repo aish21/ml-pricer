@@ -841,3 +841,14 @@ entry. The plan is in [README.md](README.md).
     So real skew is steeper where the knock-in is, and the page's error is probably larger than measured.
   - *Where did the speed go?* The network removes about 10 times the noise in Simple and 5.8 times with skew. A block's time against the engine's hardly changes. The rivals are fitted with the skew, and remove 2.4 times instead of 2.1.
 - **Resources:** 6 low-priority processes for 1 hour 43 minutes, then 35 minutes of timing alone. With run A: 2.3 of 4 hours, and 0.9 of 3. No container.
+
+## 046 · 2027-01-01 · Planning M1: what retraining has to win back
+
+- **Question:** how much better must a retrained network be in M0's richest market (All), and where is today's network losing?
+- **Setup:** arithmetic on entry 045's saved noise and times, 24 notes with 3, 5 and 10 stocks. Nothing was simulated or trained.
+- **Result, where the loss is:** the network removes 5.7 to 5.9 times the noise in All and 10.2 to 10.6 in the simple market, at every size alike. Winning it all back would cut its noise about 1.75 times.
+- **Result, what is needed:** the time to a target was worked out again with the network's noise divided by a factor and its running time unchanged. At 1.2 the lowest speed-up over the fastest rival is 2.08, with a lower end of 1.95.
+  At 1.3 it is 2.23 and 2.10. So 2 times with the lower end at 2 needs about 1.25.
+- **A hint, not a test:** the share of noise removal kept was compared with six properties of a note (rank correlation). Notes with a low coupon (0.58), a low knock-in (0.42) or a strong skew (−0.41) keep less. With six looks at 24 notes, one of these could be chance.
+- **Decision:** the plan is [stages/m1-retrain-for-skew.md](stages/m1-retrain-for-skew.md). It waits for approval.
+- **Resources:** a few seconds. No container, no training.

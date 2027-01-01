@@ -235,6 +235,8 @@ squares are worked out for that market. So it can be tested *without retraining*
 
 ### M1. Retrain for the richer market
 
+**Plan written 2027-01-01, waiting for approval:** [stages/m1-retrain-for-skew.md](stages/m1-retrain-for-skew.md).
+
 Only for steps that moved the price and lost over half of the speed-up. The generator then reads
 the correlations and the shape of volatility as well. It gets its own plan, pass rule and exam.
 
