@@ -1,6 +1,6 @@
 # M1: retrain the network for a market with skew
 
-Written 2027-01-01, before any code or run. Status: **approved 2027-01-01. Step 1 is done, step 2 comes next.** Changes go in a dated amendment.
+Written 2027-01-01, before any code or run. Status: **approved 2027-01-01. Steps 1 and 2 are done, and step 3 is running.** Changes go in a dated amendment.
 
 ## Question
 
@@ -222,8 +222,34 @@ Added 2027-01-01, after step 1's tests and before any training. No rule, seed or
 - **How the trial is scored.** A network's cut is today's variance over its own, after the final-price helpers, as in M0. It is averaged over the three sizes within a note, then over the 24 notes, in logarithms, with a 95% interval over notes.
 - **If C12 does not hold,** *untold* goes on, also when it is undecided. The 1.15 is asked of the better of the two.
 
+## Amendment 2: how the exam is worked out
+
+Added 2027-01-01, after the trial and before the full training. No exam note has been opened. No rule, seed or limit changes.
+
+- **M0's scoring functions now accept any network,** so the exam uses the same code. This changes `run_m0.py`, which the plan had left alone. Its tests pass, and it still gives M0's saved prices and noise.
+- **Today's network is never a rival.** It is only what C11 compares with.
+- **The long-run price** of rule 3 is the new network's own 2-million-path run, on other random numbers.
+- **The share kept** is the speed-up over the fastest rival in All, over *today's* network's speed-up in the simple market.
+- **"Both lower ends above 1"** in the table of decisions means: over today's network on average, and over the fastest rival in each of the six combinations of size and accuracy.
+
 # Results
 
 ## Step 1: built and checked
 
 2027-01-01. All five checks pass, with 27 tests. To see that they can fail, the code was broken on purpose in eight ways, among them a wrong expected square, new inputs that start with an effect, and a rule that depends on the order of the stocks. Each was caught.
+
+## Step 2: training helps far more than expected, and telling it hardly matters
+
+2027-01-01, [entry 047](../log.md).
+
+| Noise left by today's network, over its own, in All | Average | 95% interval |
+| --- | ---: | ---: |
+| Told | 1.85× | 1.63 to 2.10 |
+| Untold | 1.73× | 1.54 to 1.94 |
+| **Told over untold** | **1.07×** | 1.05 to 1.09 |
+
+- **It goes on.** The bar was 1.15 times.
+- **C12 is refuted.** Being told helps, and that is certain, but by 7% and not 10%. By the rule the simpler network, *untold*, goes on.
+- **Six minutes of training win back nearly all the lost accuracy.** The untold network removes 11.1, 10.0 and 9.1 times the noise with 3, 5 and 10 stocks. Today's removes 5.7 to 5.9 here, and 10.2 to 10.6 in the simple market.
+- **The prediction was far too low,** at 1.25 and 1.1 times. Because of that, the result was checked before it was believed. Today's noise is exactly M0's, no bias was found, and most of the fall in the training loss came within the first 100 steps.
+- **The gain is very uneven.** It runs from 1.05 to 2.95 times between notes.

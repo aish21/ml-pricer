@@ -852,3 +852,20 @@ entry. The plan is in [README.md](README.md).
 - **A hint, not a test:** the share of noise removal kept was compared with six properties of a note (rank correlation). Notes with a low coupon (0.58), a low knock-in (0.42) or a strong skew (−0.41) keep less. With six looks at 24 notes, one of these could be chance.
 - **Decision:** the plan is [stages/m1-retrain-for-skew.md](stages/m1-retrain-for-skew.md). It waits for approval.
 - **Resources:** a few seconds. No container, no training.
+
+## 047 · 2027-01-01 · M1 step 2: a short training in the market with skew
+
+- **Question:** does training in a market with skew and unequal pairs help at all, and does it matter that the network is told about them (C12)?
+- **Prediction:** told cuts the noise 1.25 times and untold 1.1, so C12 holds.
+- **Setup:** four trainings of 10,000 steps that start from the site's network, on random markets (seed 1070). Scored in All on M0's 24 notes and M0's paths.
+- **Command:** `run_m1.py train told-fast|untold-fast|told-slow|untold-slow --steps 10000`, then `noise results/045-market.json` and `trial`. Files `047-noise.json` and `047.json`. Commit `bbb3109`.
+- **Result:** noise cut against today's network, averaged over 24 notes:
+  - Told: 1.83 times at the fast rate and 1.85 (1.63 to 2.10) at the slow one.
+  - Untold: 1.69 and 1.73 (1.54 to 1.94).
+  - Told over untold, each at its better rate: 1.07 (1.05 to 1.09). **C12 is refuted:** the bar was 1.1.
+- **Too good to believe at once, so it was checked:**
+  - Today's network has exactly the noise that entry 045 saved.
+  - On 8 of the notes with 3, 5 and 10 stocks, 0.5 million paths each, the gains average zero (largest distance 3.01 and 2.90 of a limit of 3.47 for 24 cases, averages -0.15 and -0.21). The prices agree with M0's long runs (largest 2.02, averages -1.1 and -1.0).
+  - The loss fell from 0.18 to 0.14 within about 100 steps, and only to 0.12 in the other 9,900. So today's network lacked something simple. What it is was not tested.
+- **Decision:** by the rule *untold* goes on, at the slow rate. Step 3 trains it for 100,000 steps.
+- **Resources:** the graphics card and 6 low-priority processes for 24 minutes, then a few minutes of scoring. No container.

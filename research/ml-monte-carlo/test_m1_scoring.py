@@ -67,3 +67,98 @@ def test_todays_network_has_the_noise_that_m0_measured():
         if (r["market"], r["note"], r["assets"]) == ("all", 4, 3)
     )
     assert row["variance"]["today"] == pytest.approx(wanted, rel=1e-5)
+
+
+def exam_of(speed=2.6, today=1.9, bias=0.0, covered=1.0, slow=0, spread=0.1):
+    """Made-up results: how many times faster than the fastest rival each network is."""
+    rng = np.random.default_rng(4)
+    prices, noise, times, bars = [], [], [], []
+    for market in ("all", "simple"):
+        for note in range(30):
+            for assets in (3, 5, 10):
+                case = {"market": market, "note": note, "assets": assets}
+                shared = np.exp(rng.normal(0, spread))
+                loses = market == "all" and len(bars) < slow
+                variance = {
+                    "engine": 1.5,
+                    "log-12": 1.0,
+                    "square-12": 1.2,
+                    "log-48": 1.1,
+                    "network": 2.0 if loses else shared / speed,
+                    "today": shared / today,
+                }
+                same = dict.fromkeys(variance, 1e-3)
+                noise.append(case | {"variance": variance, "tail": same})
+                free = dict.fromkeys(variance, 0.0)
+                times.append(case | {"seconds": same, "setup": free})
+                gap, gain = rng.normal(0, 1e-5, 2)
+                error = 1e-5 / np.sqrt(2)
+                prices.append(
+                    case
+                    | {
+                        "engine": [0.95, error],
+                        "network": [0.95 + gap + bias, error],
+                        "gain": [gain, 1e-5],
+                    }
+                )
+                if market == "all":
+                    off = [0.0 if rng.uniform() < covered else 0.01 for _ in range(5)]
+                    bars.append(case | {"runs": [[0.95 + o, 1e-3] for o in off]})
+    return run_m1.judge_exam(prices, noise, times, bars)
+
+
+def test_a_fast_honest_network_passes_and_is_proposed():
+    found = exam_of()
+    assert found["passes"] and found["proposed"] == "new" and found["C11"] == "holds"
+    assert found["over_today"][0] == pytest.approx(2.6 / 1.9, rel=0.01)
+    assert found["speed"]["3 stocks, 0.0005"][0] == pytest.approx(2.6, rel=0.06)
+    assert found["runs"] == 450 and found["covered"] == 1
+    assert found["kept_of_todays_simple_speed"]["today"][0] == pytest.approx(1, rel=0.1)
+
+
+def test_todays_network_is_never_the_rival():
+    assert exam_of(speed=2.6, today=5)["speed"]["3 stocks, 0.001"][0] > 2.3
+
+
+@pytest.mark.parametrize(
+    "changed, rule, proposed",
+    [
+        ({"speed": 2.0, "today": 1.7}, "speed", "new"),  # Under 2 at the lower end.
+        ({"speed": 1.8, "today": 1.9}, "speed", "today"),
+        ({"bias": 4e-5}, "no_bias", None),
+        ({"covered": 0.85}, "honest_bars", "today"),
+        ({"slow": 6}, "few_losers", "today"),
+    ],
+)
+def test_each_rule_can_fail_the_exam(changed, rule, proposed):
+    found = exam_of(**changed)
+    assert not found["passes"] and not found["rules"][rule]
+    assert found["proposed"] == proposed
+
+
+@pytest.mark.parametrize(
+    "speed, verdict", [(1.9 * 1.15, "refuted"), (1.9 * 1.3, "holds")]
+)
+def test_c11_asks_for_a_fifth_more_speed(speed, verdict):
+    assert exam_of(speed=speed)["C11"] == verdict
+
+
+def test_the_five_percent_is_shared_by_four_checks():
+    checks = exam_of()["checks"]
+    assert checks["gain"]["limit"] == pytest.approx(3.98, abs=0.005)
+    assert checks["price"]["average_limit"] == pytest.approx(2.50, abs=0.005)
+
+
+def test_the_exams_notes_are_new_and_the_old_ones_have_not_changed():
+    market = json.loads((RESULTS / "045-market.json").read_text(encoding="utf-8"))
+    old = run_m1.run_m0.contracts_and_baskets(16, run_m1.run_m0.NOTE_SEED)
+    saved = json.loads((RESULTS / "045-prices.json").read_text(encoding="utf-8"))
+    assert len(old) == run_m1.EXAM_NOTES
+    row = run_m1.run_m0.price_cell(market, "all", 23, 3)
+    wanted = next(
+        r
+        for r in saved["rows"]
+        if (r["market"], r["note"], r["assets"]) == ("all", 23, 3)
+    )
+    assert row["network"] == pytest.approx(wanted["network"], rel=1e-6)
+    assert row["engine"] == pytest.approx(wanted["engine"], rel=1e-6)

@@ -16,6 +16,7 @@ import classical  # noqa: E402
 import markets  # noqa: E402
 import skew_hedge  # noqa: E402
 import train_m1  # noqa: E402
+import worst_of  # noqa: E402
 from general_hedge import Generator, hedge_steps  # noqa: E402
 from worst_of import RandomSource  # noqa: E402
 
@@ -54,6 +55,19 @@ def test_before_training_it_is_todays_network(n_assets, told):
     start = skew_hedge.start_from(TODAY, told)
     ours = gains_of(note, skew_hedge.hedge_for(start, note))
     todays = gains_of(note, markets.network_hedge(TODAY, note))
+    assert np.std(todays) > 1e-3
+    np.testing.assert_allclose(ours, todays, rtol=0, atol=1e-5)
+
+
+@pytest.mark.parametrize("told", [True, False])
+def test_in_the_simple_market_too(told):
+    note = markets.simple_twin(note_of(5))
+    hedge = skew_hedge.hedge_for(skew_hedge.start_from(TODAY, told), note)
+    ours, todays = (
+        worst_of.simulate(note, RandomSource(note, N_PATHS, draw), N_PATHS, h).gain
+        for h in (hedge, TODAY.hedge_for(note))
+        for draw in [classical.mirrored(classical.generator(1))]
+    )
     assert np.std(todays) > 1e-3
     np.testing.assert_allclose(ours, todays, rtol=0, atol=1e-5)
 

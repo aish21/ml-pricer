@@ -11,8 +11,8 @@ import general_hedge
 import markets
 from general_hedge import Generator, hedge_steps
 from markets import KnownSquares, RicherNetworkHedge, RicherNote
-from network_hedge import REACHES
-from worst_of import WIDE, sample_note
+from network_hedge import REACHES, NetworkHedge, in_logs
+from worst_of import WIDE, WorstOfNote, sample_note
 
 NEW_SHARED, NEW_OWN = 3, 2
 MOST_STRENGTH, MOST_SKEW = 0.5, 2.5
@@ -23,7 +23,8 @@ def features(note: RicherNote, steps) -> tuple[np.ndarray, np.ndarray]:
     """``markets.told``, then the note's new terms, and for each stock its own."""
     shared, own = markets.told(note, steps)
     n = note.n_assets
-    strength = note.skew * note.vols * 4 - 1  # How fast volatility rises in a fall.
+    skew = np.zeros(n) if note.skew is None else note.skew
+    strength = skew * note.vols * 4 - 1  # How fast volatility rises in a fall.
     average = (note.correlation.sum(axis=1) - 1) / max(n - 1, 1)
     spread = note.correlation[np.triu_indices(n, 1)].std()
     of_note = np.array([strength.mean(), strength.max(), spread * 5 - 0.5])
@@ -60,17 +61,23 @@ def square_unit(note: RicherNote, steps) -> np.ndarray:
     return np.sqrt(spans) * markets.remaining_vols(note, steps).mean(axis=1)
 
 
-def hedge_for(network: Generator, note: RicherNote) -> RicherNetworkHedge:
-    """``markets.network_hedge``, for a network that may have been told more."""
-    steps = hedge_steps(note)
+def hedge_for(network: Generator, note: WorstOfNote) -> NetworkHedge:
+    """``run_m0.network_for``, for a network that may have been told more."""
+    steps, plain = hedge_steps(note), not isinstance(note, RicherNote)
+    market = markets.richer(note, note.correlation) if plain else note
     told = len(network.weights["shared_weight_1"]) > general_hedge.N_SHARED
     layers, scale = general_hedge.generate(
-        network.weights, network.version, *inputs_for(told, note, steps), np.concatenate
+        network.weights,
+        network.version,
+        *inputs_for(told, market, steps),
+        np.concatenate,
     )
     layers[-1] = layers[-1].copy()
-    layers[-1][:, len(REACHES) :] /= square_unit(note, steps)[:, None, None]
+    layers[-1][:, len(REACHES) :] /= square_unit(market, steps)[:, None, None]
     layers = tuple(np.ascontiguousarray(w, dtype=np.float32) for w in layers)
     scale = np.ascontiguousarray(scale, dtype=np.float32)
+    if plain:
+        return in_logs(note, NetworkHedge(steps, layers, scale))
     return RicherNetworkHedge(steps, layers, scale, KnownSquares.of(note, steps))
 
 

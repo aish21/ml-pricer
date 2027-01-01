@@ -35,6 +35,7 @@ from worst_of import WIDE, RandomSource, WorstOfNote, sample_note
 MARKETS = "simple", "pairs", "term", "skew", "all"
 JUDGED = "pairs", "skew"  # C10 is about these two.
 NOTES, SIZES, MOST_STOCKS = 24, (3, 5, 10), 10
+MOST_NOTES = 30  # M1's exam takes this many, from another seed.
 NOTE_SEED, PRICE_SEED, NOISE_SEED, TIME_SEED, REPEAT_SEED = range(1060, 1065)
 BLOCK = run_r1.BLOCK_PATHS
 PRICE_BLOCKS, NOISE_BLOCKS, GROUPS, ROUNDS, TIMES = 256, 32, 32, 5, 4
@@ -76,7 +77,7 @@ def contracts_and_baskets(n_stocks: int, seed: int):
             sample_note(rng, within=WIDE)(1).contract,
             rng.choice(n_stocks, MOST_STOCKS, replace=False),
         )
-        for _ in range(NOTES)
+        for _ in range(MOST_NOTES)
     ]
 
 
@@ -108,11 +109,17 @@ def note_of(data, number: int, assets: int, market: str, seed=NOTE_SEED) -> Wors
     return markets.richer(twin, correlation, schedule * levels / vols, skews)
 
 
+load = lru_cache(Generator.load)
+
+
 def network_for(note: WorstOfNote):
-    network = Generator.load(MODEL)
+    network = load(MODEL)
     if isinstance(note, markets.RicherNote):
         return markets.network_hedge(network, note)
     return network.hedge_for(note)
+
+
+NETWORKS = {"network": network_for}  # M1 scores others as well.
 
 
 def quick_for(note: WorstOfNote, seed, name: str):
@@ -171,14 +178,21 @@ class Average:
 
 
 def price_cell(
-    data, market, number, assets, blocks=PRICE_BLOCKS, base=PRICE_SEED, seed=NOTE_SEED
+    data,
+    market,
+    number,
+    assets,
+    blocks=PRICE_BLOCKS,
+    base=PRICE_SEED,
+    seed=NOTE_SEED,
+    hedge_for=network_for,
 ) -> dict:
     """The price by the engine and by the network, and the average of the gain. All
     markets use the same random numbers, so their differences are precise."""
     note = note_of(data, number, assets, market, seed)
     key = [base, number, assets]
     engine = estimator(note, [*key, FIRST, ENGINE])
-    hedge = network_for(note)
+    hedge = hedge_for(note)
     first = run_block(note, [*key, FIRST, NETWORK], hedge)
     controls = classical.pair_means(first.terminal)
     beta = helpers_of(samples_of(first), controls)
@@ -200,20 +214,27 @@ def price_cell(
     }
 
 
-def hedges_for(note, key) -> dict:
-    hedges = {"engine": None, "network": network_for(note)}
+def hedges_for(note, key, networks) -> dict:
+    hedges = {"engine": None, **{name: make(note) for name, make in networks.items()}}
     for index, name in enumerate(QUICK):
         hedges[name] = quick_for(note, [*key, FIT, index], name)
     return hedges
 
 
 def noise_cell(
-    data, market, number, assets, blocks=NOISE_BLOCKS, base=NOISE_SEED, seed=NOTE_SEED
+    data,
+    market,
+    number,
+    assets,
+    blocks=NOISE_BLOCKS,
+    base=NOISE_SEED,
+    seed=NOTE_SEED,
+    networks=NETWORKS,
 ) -> dict:
     """Variance for each path, and the noisiest block over the median one."""
     note, key = note_of(data, number, assets, market, seed), [base, number, assets]
     variance, tail = {}, {}
-    for name, hedge in hedges_for(note, key).items():
+    for name, hedge in hedges_for(note, key, networks).items():
         estimate = estimator(note, [*key, FIRST], hedge)
         every = np.array([estimate([*key, ENGINE, b]) for b in range(blocks)])
         by_block = every.reshape(NOISE_BLOCKS, -1).var(axis=1, ddof=1)
@@ -223,18 +244,23 @@ def noise_cell(
     return {**case, "variance": variance, "tail": tail}
 
 
-def time_cell(data, market, number, assets, rounds=ROUNDS, seed=NOTE_SEED) -> dict:
+def time_cell(
+    data,
+    market,
+    number,
+    assets,
+    rounds=ROUNDS,
+    base=TIME_SEED,
+    seed=NOTE_SEED,
+    networks=NETWORKS,
+) -> dict:
     """Seconds for a block, methods alternating, and for what comes before it."""
     note = note_of(data, number, assets, market, seed)
-    key = [TIME_SEED, number, assets]
+    key = [base, number, assets]
     hedges, setup = {"engine": None}, {"engine": 0.0}
-    network = Generator.load(MODEL)
-    make = (
-        (lambda _: markets.network_hedge(network, note))
-        if isinstance(note, markets.RicherNote)
-        else (lambda _: network.hedge_for(note))
-    )
-    hedges["network"], setup["network"] = timed(make, 6)
+    for name, make in networks.items():
+        make(note)  # Reads the file, which a server does once.
+        hedges[name], setup[name] = timed(lambda _, make=make: make(note), 6)
     for name in QUICK:
         hedges[name], setup[name] = timed(
             lambda i, name=name: quick_for(note, [*key, FIT, i], name), 3
@@ -257,17 +283,17 @@ def time_cell(data, market, number, assets, rounds=ROUNDS, seed=NOTE_SEED) -> di
     }
 
 
-def bias_limits(tests: int) -> tuple[float, float]:
+def bias_limits(tests: int, checks=BIAS_TESTS) -> tuple[float, float]:
     """For the largest distance of so many, and for their average."""
-    share = FALSE_ALARMS / BIAS_TESTS / 2
+    share = FALSE_ALARMS / checks / 2
     return float(norm.ppf(1 - share / tests)), float(norm.ppf(1 - share))
 
 
-def check_bias(distances: dict[tuple, list[float]]) -> dict:
+def check_bias(distances: dict[tuple, list[float]], checks=BIAS_TESTS) -> dict:
     """``distances`` holds each note and size's, one for each market. Those share
     their random numbers, so they count as one in the average."""
     every = np.concatenate([np.abs(v) for v in distances.values()])
-    limit, average_limit = bias_limits(every.size)
+    limit, average_limit = bias_limits(every.size, checks)
     means = np.array([np.mean(v) for v in distances.values()])
     average = float(means.mean() / means.std(ddof=1) * np.sqrt(means.size))
     return {
@@ -280,7 +306,7 @@ def check_bias(distances: dict[tuple, list[float]]) -> dict:
     }
 
 
-def bias_checks(cells: list[dict]) -> dict:
+def bias_checks(cells: list[dict], checks=BIAS_TESTS) -> dict:
     gains: dict[tuple, list[float]] = {}
     prices: dict[tuple, list[float]] = {}
     for cell in cells:
@@ -290,7 +316,7 @@ def bias_checks(cells: list[dict]) -> dict:
         (ours, our_error), (plain, plain_error) = cell["network"], cell["engine"]
         distance = (ours - plain) / np.hypot(our_error, plain_error)
         prices.setdefault(case, []).append(distance)
-    return {"gain": check_bias(gains), "price": check_bias(prices)}
+    return {"gain": check_bias(gains, checks), "price": check_bias(prices, checks)}
 
 
 def judge_closer(cells: list[dict]) -> dict:
@@ -440,14 +466,16 @@ def judge_speed(noise: list[dict], timing: list[dict]) -> dict:
     }
 
 
-def cases_of(names) -> list[tuple[str, int, int]]:
+def cases_of(names, notes=NOTES) -> list[tuple[str, int, int]]:
     sizes = sorted(SIZES, reverse=True)
-    return [(m, i, n) for n in sizes for i in range(NOTES) for m in names]
+    return [(m, i, n) for n in sizes for i in range(notes) for m in names]
 
 
-def run_cells(action, data, names, workers: int, fresh: bool, **given) -> list[dict]:
+def run_cells(
+    action, data, names, workers: int, fresh: bool, notes=NOTES, **given
+) -> list[dict]:
     """Every case. A timed one gets a new process, so that none slows the next."""
-    cases = cases_of(names)
+    cases = cases_of(names, notes)
     tasks = {"max_tasks_per_child": 1} if fresh else {}
     with ProcessPoolExecutor(workers, **tasks) as pool:
         jobs = {pool.submit(action, data, *case, **given): case for case in cases}
