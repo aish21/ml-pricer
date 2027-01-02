@@ -1,6 +1,6 @@
 # M2: does the plan for the site survive random volatility?
 
-Written 2027-01-02, before any code or run. Status: **approved 2027-01-02, to be run natively.** It replaces step 4 of [M0](m0-realistic-markets.md). Changes go in a dated amendment.
+Written 2027-01-02, before any code or run. Status: **finished 2027-01-02.** C14 holds and C15 is refuted: see [Results](#results-2027-01-02). It replaces step 4 of [M0](m0-realistic-markets.md). Changes go in a dated amendment.
 
 ## Question
 
@@ -121,3 +121,72 @@ About 3.5 hours on 6 low-priority processes and 1 hour of timing alone. No conta
 4. The limits on `F` lower its average square by up to about 2%. The fit of the level makes up for it.
 5. Simulating random volatility takes about twice the engine's time in the other markets, mostly to draw the extra numbers. Every method pays it, so **the network's own cost weighs less here**. That
    helps its speed-up without any credit to the network. The cut in noise is therefore reported beside the speed-up.
+
+## Results, 2027-01-02
+
+Full record: [entry 052](../log.md). All 16 stocks could be fitted. No bias was found.
+
+### The skew rule is close enough: C14 holds
+
+Average error of a price, as a share of the amount invested:
+
+```mermaid
+xychart-beta
+  title "Price error in %: first bar of each pair is the page today, second is the planned page"
+  x-axis ["separate: today", "separate: planned", "together: today", "together: planned"]
+  y-axis "Error, %" 0 --> 6
+  bar [4.9, 1.5, 3.4, 0.6]
+```
+
+| Market taken as the truth | Page today | Planned page | Planned page, 3 / 5 / 10 stocks |
+| --- | --- | --- | --- |
+| Real, separate | 0.049 (0.041 to 0.057) | 0.015 (0.012 to 0.017) | 0.005 / 0.012 / 0.028 |
+| Real, together | 0.034 (0.026 to 0.042) | 0.006 (0.005 to 0.008) | 0.004 / 0.006 / 0.008 |
+| Matched | 0.036 (0.030 to 0.042) | 0.002 (0.001 to 0.002) | |
+| Real, fast | 0.034 (0.026 to 0.042) | 0.007 (0.005 to 0.009) | 0.005 / 0.007 / 0.010 |
+
+- **Random volatility alone hardly matters** once the option prices agree: Matched is 0.001 below All.
+- **The link matters most.** Going from separate to together raises the price by 0.015, and by 0.030 with 10 stocks. One-year options on single stocks do not show this number, so the page cannot know it.
+- **The assumed speed does not matter** here: 0.0000 (−0.0012 to 0.0013) between 2 and 6 a year.
+
+### The network is still the fastest, but not by 2 times: C15 is refuted
+
+Speed-up over the fastest rival, with its 95% interval:
+
+| Stocks | Accuracy | All (skew rule) | Real, separate | Real, together |
+| --- | --- | --- | --- | --- |
+| 3 | ±0.001 | 3.39 | 1.91 (1.74 to 2.10) | 1.99 (1.81 to 2.19) |
+| 3 | ±0.0005 | 3.32 | 1.74 (1.58 to 1.91) | 1.78 (1.62 to 1.96) |
+| 5 | ±0.001 | 3.37 | 1.88 (1.73 to 2.05) | 1.91 (1.74 to 2.09) |
+| 5 | ±0.0005 | 3.24 | 1.65 (1.55 to 1.76) | 1.71 (1.61 to 1.83) |
+| 10 | ±0.001 | 2.65 | 1.45 (1.36 to 1.53) | 1.53 (1.44 to 1.62) |
+| 10 | ±0.0005 | 2.72 | 1.36 (1.29 to 1.44) | 1.42 (1.34 to 1.50) |
+
+How many times each method cuts the noise:
+
+| Method | All | Real, separate | Real, together |
+| --- | --- | --- | --- |
+| New network | 10.3 | 5.5 | 5.0 |
+| Today's network | 6.5 | 4.3 | 4.1 |
+| Quick hedges | 2.0 to 2.4 | 2.6 to 2.8 | 2.1 to 2.3 |
+
+The network holds stocks, and stocks cannot cancel volatility's own moves. That probably explains the loss, but it was not tested. The engine is also slower here, which makes the network's own cost weigh less (amendment 1). Without that,
+the speed-up would be lower still.
+
+### What was predicted wrongly
+
+| Predicted | Found |
+| --- | --- |
+| Matched is above All by 0.003 | Below, by 0.001 |
+| Real, together is below Matched by 0.004 | No clear difference: +0.002 (−0.001 to 0.005) |
+| The link moves prices by 0.003 | 0.015 |
+| The network loses a fifth of its speed-up | About 45% |
+| C15 holds (55%) | Refuted |
+
+### The repeat
+
+One quick hedge, `square-12`, had long tails in two cases. By the rule the noise was measured again on 4 times the paths, and the tables use that run. No speed-up moved by more than 1.5%.
+
+### Decision
+
+By the table above: the design for the site goes on with skew, pairs and the new network, and states the error that is left. "At least 2 times faster" is claimed for the skew market only, with this page's numbers beside it. M1's step 5 comes first.

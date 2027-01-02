@@ -247,6 +247,8 @@ the correlations and the shape of volatility as well. It gets its own plan, pass
 **Plan approved 2027-01-02:** [stages/m2-random-volatility.md](stages/m2-random-volatility.md). It replaces M0's step 4. It asks whether the skew rule planned for the site is close enough to a market
 where volatility moves by itself (C14), and whether the new network keeps its speed there (C15).
 
+**Finished 2027-01-02.** C14 holds: the planned page would cut the average price error from 3.4–4.9% of the amount invested to 0.6–1.5%. C15 is refuted: the network is 1.65 to 1.71 times faster than the fastest rival there, not 2 times, and still unbiased. How far the stocks' volatilities move together matters most, and single-stock options do not show it.
+
 ## How it is judged
 
 The first programme's rules stand: plan and pass rule in git before each run, the best rival rather
@@ -301,6 +303,7 @@ Every one of these ends with a result that can be explained and used.
 - 2027-01-01: the start of M1, all steps, with one more download of option quotes.
 - 2027-01-01: M1's exam is passed. By its table, the new network is the one to propose for the site, with skew and pairs, if step 5 agrees.
 - 2027-01-02: the start of M2, random volatility, run natively.
+- 2027-01-02: M2 is finished. By its table, the site's design goes on with skew, pairs and the new network, and states the error that is left. The 2 times claim is for the skew market only.
 
 ## Sources
 

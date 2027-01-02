@@ -23,7 +23,9 @@ on similar notes, but it is not faster on a wider range with 10 stocks, so the l
 turned out to price 3% to 6% too high, because it leaves out skew: volatility that rises when a stock falls. Its network keeps
 about 56% to 67% of its speed-up there. [M1](stages/m1-retrain-for-skew.md) retrained the network for that market, and it passed a new sealed exam: 2.7 to 3.3 times faster than the
 fastest alternative, with no bias. Without skew it is slower than the site's network, so the two belong to different markets. A check on
-another day's option prices is still to come. Nothing from M0 or M1 is on the site yet.
+another day's option prices is still to come. [M2](stages/m2-random-volatility.md) then let volatility move by itself. The planned model with skew
+still removes most of the site's price error: 3.4% to 4.9% of the amount invested becomes 0.6% to 1.5%. The network stays unbiased, but it is only about 1.7 times faster than the
+fastest alternative there, so the 2 times claim holds for the market with skew alone. Nothing from M0, M1 or M2 is on the site yet.
 
 ## The question
 
@@ -99,7 +101,7 @@ are not used for the price.
 | **C4** | One network trained over many notes keeps most of the gain of a network trained per note | It keeps less than 70% |
 | **C5** | The gain is larger for Greeks than for prices | Delta and Vega speed-ups are not above the price's |
 
-C6 to C10 are in [programme 2](programme-2.md), and C11 to C13 in [M1's plan](stages/m1-retrain-for-skew.md).
+C6 to C10 are in [programme 2](programme-2.md), C11 to C13 in [M1's plan](stages/m1-retrain-for-skew.md), and C14 and C15 in [M2's plan](stages/m2-random-volatility.md).
 
 C3's reason was checked before building anything (entry 012). On 96 dates, jumps are about
 16% of the variance R2's network leaves with 10 assets, and curvature is about half. The

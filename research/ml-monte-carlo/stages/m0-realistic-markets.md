@@ -360,4 +360,4 @@ By the table fixed before the run:
 - **Term** is recorded and dropped.
 - **Skew and All go to M1,** a plan to retrain the network for this market. The site then gets pairs and skew together.
 - **C10 is undecided.** It holds for Pairs. For Skew it missed by less than one point, and it stays a miss.
-- **Step 4,** random volatility, is not skipped by the rule, but M1 comes first: skew alone moves the price far more than any accuracy the page offers.
+- **Step 4,** random volatility, is not skipped by the rule, but M1 comes first: skew alone moves the price far more than any accuracy the page offers. *Added 2027-01-02: [M2](m2-random-volatility.md) replaces this step and is finished.*

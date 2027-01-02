@@ -917,3 +917,25 @@ entry. The plan is in [README.md](README.md).
 - **Not found:** several stocks with a daily knock-in; a generator that writes a very small network for each note; learned squares on such a note; a comparison by running time with a fitted classical hedge, in a sealed exam.
 - **Not read:** Ech-Chafiq et al. [6], because the archive blocks automated downloads. Yu and De Col and Kuppinger were not opened. Alm et al. and the two papers on Greeks were only searched for key words. None may be cited as read.
 - **Decision:** the README is corrected. The contribution is described as putting known ideas together, making them fast enough, and testing them strictly on a harder note. Novelty is not claimed.
+
+## 052 · 2027-01-02 · M2: does the plan for the site survive random volatility?
+
+- **Question:** is the skew rule planned for the site close enough to a market where volatility moves by itself (C14)? Is M1's network still at least 2 times faster than the fastest rival there, and unbiased (C15)?
+- **Prediction:** C14 holds (75%), C15 holds (55%). Matched above All by 0.003, real-together below Matched by 0.004, the link moves prices by 0.003. The network loses about a fifth of its speed-up.
+- **Setup:** 24 new notes with 3, 5 and 10 stocks, seeds 1080 to 1085. All 16 stocks could be fitted to their one-year options at 70%, 90% and 100%. Network `models/general-skew.npz`, frozen. Nothing was trained.
+- **Command:** `run_m2.py fit`, `prices`, `noise`, `times`, `noise --repeat`, then `verdict` on the repeat. Files `052-*.json` and `052.json`. Commits `1535907`, `ff48864`, `cf17524`.
+- **Result, C14 holds.** Average error, as a share of the amount invested:
+
+  | Market taken as the truth | Simple, the page today | All, the planned page |
+  | --- | --- | --- |
+  | Real, volatilities separate (link 0) | 0.049 | 0.015 (0.012 to 0.017) |
+  | Real, volatilities together (link 0.8) | 0.034 | 0.006 (0.005 to 0.008) |
+
+  All's error less half of Simple's: −0.010 (−0.012 to −0.008) and −0.011 (−0.015 to −0.007). With link 0 and 10 stocks, All is still 0.028 too high on average.
+- **Result, C15 is refuted.** Speed-up over the fastest rival: 1.65 (1.54 to 1.77) with link 0 and 1.71 (1.60 to 1.83) with link 0.8, against 3.10 in All. It falls from 1.7–2.0 with 3 stocks to 1.4–1.5 with 10. The lowest lower end is 1.29. No case is slower than the engine.
+- **Result, no bias.** Gains: largest distance 2.90 of 4.18, average −0.55 of 2.50. Prices: 3.20 and −1.41, same limits.
+- **Where the speed goes:** the network removes 10.3 times the noise in All, and 5.5 and 5.0 times here. The quick hedges remove about the same as before (2.0 to 2.4 times in All, 2.1 to 2.8 here). The likely reason is that holding stocks cannot cancel volatility's own moves. That was not tested.
+- **A check failed first.** The quick hedge `square-12` had long tails in two cases (4.13 and 3.95, limit 3). By the rule the noise was measured again on 4 times the paths, and those numbers are used above. The tails are then clean, and no speed-up moved by more than 1.5%. C15 was refuted by the first run too.
+- **Wrong predictions:** Matched is *below* All, by 0.001. Real-together is not below Matched (+0.002, −0.001 to 0.005). The link moves prices by 0.015, five times more than predicted, and by 0.030 with 10 stocks. The network lost about 45% of its speed-up, not a fifth. C15.
+- **Decision:** by the plan's table, the site's design goes on with skew, pairs and the new network, and states the error that is left. "At least 2 times faster" is claimed for the skew market only; the speed-up found here is stated beside it. M1's step 5 still has to agree first.
+- **Resources:** 6 low-priority processes for 70 minutes (prices), 29 (noise) and 109 (repeat), and 42 minutes of timing alone. No container, no download.
