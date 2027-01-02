@@ -242,6 +242,11 @@ squares are worked out for that market. So it can be tested *without retraining*
 Only for steps that moved the price and lost over half of the speed-up. The generator then reads
 the correlations and the shape of volatility as well. It gets its own plan, pass rule and exam.
 
+### M2. Random volatility
+
+**Plan approved 2027-01-02:** [stages/m2-random-volatility.md](stages/m2-random-volatility.md). It replaces M0's step 4. It asks whether the skew rule planned for the site is close enough to a market
+where volatility moves by itself (C14), and whether the new network keeps its speed there (C15).
+
 ## How it is judged
 
 The first programme's rules stand: plan and pass rule in git before each run, the best rival rather
@@ -295,6 +300,7 @@ Every one of these ends with a result that can be explained and used.
 - 2027-01-01: M0's runs B and C. Skew lowers the price by 0.03 to 0.07, and the network keeps 57% to 68% of its speed-up. C10 is undecided, by less than a point. The table of decisions sends skew to M1.
 - 2027-01-01: the start of M1, all steps, with one more download of option quotes.
 - 2027-01-01: M1's exam is passed. By its table, the new network is the one to propose for the site, with skew and pairs, if step 5 agrees.
+- 2027-01-02: the start of M2, random volatility, run natively.
 
 ## Sources
 
