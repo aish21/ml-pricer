@@ -19,6 +19,12 @@ without ML, 13 times faster than separate pricings. In the third, [G2](stages/g2
 1.71 times faster with 5 stocks and 1.43 times with 10. The fourth, [G3](stages/g3-one-network.md), trained one network for every note. It keeps 71% of that gain
 on similar notes, but it is not faster on a wider range with 10 stocks, so the last exam stays closed.
 
+**Then realistic markets.** [M0](stages/m0-realistic-markets.md) fitted a richer market to real option prices. The site's simple model
+turned out to price 3% to 6% too high, because it leaves out skew: volatility that rises when a stock falls. Its network keeps
+about 56% to 67% of its speed-up there. [M1](stages/m1-retrain-for-skew.md) retrained the network for that market, and it passed a new sealed exam: 2.7 to 3.3 times faster than the
+fastest alternative, with no bias. Without skew it is slower than the site's network, so the two belong to different markets. A check on
+another day's option prices is still to come. Nothing from M0 or M1 is on the site yet.
+
 ## The question
 
 **Can a learned model make Monte Carlo pricing at least 2× cheaper at the same
@@ -44,7 +50,7 @@ convergence rate does not depend on it. So the programme uses two testbeds:
 | **A. Today's single-asset Phoenix** | A grid gives the exact price and the ideal hedge, so every method can be checked against the truth |
 | **B. A worst-of Phoenix on 2 to 10 correlated assets** | Where Monte Carlo is really needed, and where the claim has to hold |
 
-Testbed B is research only. The app still serves one product.
+Testbed B began as research only. Since 2026-12-30 the app serves it too, on its several-stocks page.
 
 ## What is known
 
@@ -87,6 +93,8 @@ are not used for the price.
 | **C3** | A learned value function beats a learned hedge when dates are few, because a hedge cannot remove the risk of jumping across a barrier between dates | It is not at least 1.3× faster than the hedge at equal time |
 | **C4** | One network trained over many notes keeps most of the gain of a network trained per note | It keeps less than 70% |
 | **C5** | The gain is larger for Greeks than for prices | Delta and Vega speed-ups are not above the price's |
+
+C6 to C10 are in [programme 2](programme-2.md), and C11 to C13 in [M1's plan](stages/m1-retrain-for-skew.md).
 
 C3's reason was checked before building anything (entry 012). On 96 dates, jumps are about
 16% of the variance R2's network leaves with 10 assets, and curvature is about half. The
