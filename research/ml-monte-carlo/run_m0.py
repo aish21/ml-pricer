@@ -26,6 +26,7 @@ from scipy.stats import norm
 
 import classical
 import markets
+import random_vols
 import worst_of
 from general_hedge import Generator
 from run_g0 import interval
@@ -82,6 +83,7 @@ def contracts_and_baskets(n_stocks: int, seed: int):
 
 
 def note_of(data, number: int, assets: int, market: str, seed=NOTE_SEED) -> WorstOfNote:
+    chosen = random_vols.MARKETS.get(market)  # M2's. They start from All.
     symbols = list(data["stocks"])
     contract, basket = contracts_and_baskets(len(symbols), seed)[number]
     basket = basket[:assets]
@@ -93,6 +95,7 @@ def note_of(data, number: int, assets: int, market: str, seed=NOTE_SEED) -> Wors
     twin = markets.simple_twin(real)
     if market == "simple":
         return twin
+    market = "all" if chosen else market
     correlation = pairs if market in ("pairs", "all") else twin.correlation
     if market == "pairs":
         return markets.richer(twin, correlation)
@@ -102,11 +105,17 @@ def note_of(data, number: int, assets: int, market: str, seed=NOTE_SEED) -> Wors
         schedule = np.stack(days, axis=1)
     if market == "term":
         return markets.richer(twin, correlation, schedule)
-    levels, skews = (
-        np.array([stock[market][name] for stock in stocks])
-        for name in ("level", "skew")
-    )
-    return markets.richer(twin, correlation, schedule * levels / vols, skews)
+
+    def fitted(fit: str, *names: str) -> list[np.ndarray]:
+        return [np.array([stock[fit][name] for stock in stocks]) for name in names]
+
+    levels, skews = fitted(market, "level", "skew")
+    if not chosen:
+        return markets.richer(twin, correlation, schedule * levels / vols, skews)
+    fit, speed, link = chosen
+    levels, swings, ties = fitted(fit, "level", "swing", "tie")
+    note = markets.richer(twin, correlation, schedule * levels / vols, skews)
+    return random_vols.randomised(note, swings, ties, speed, link)
 
 
 load = lru_cache(Generator.load)
@@ -130,7 +139,11 @@ def quick_for(note: WorstOfNote, seed, name: str):
 def run_block(note: WorstOfNote, seed, hedge=None) -> worst_of.Simulation:
     richer = isinstance(note, markets.RicherNote)
     draw = classical.mirrored(classical.generator(seed))
-    source = RandomSource(note, BLOCK, draw)
+    second = None
+    if isinstance(note, random_vols.RandomNote):
+        # Prices then move on the same random numbers as in the other markets.
+        second = classical.mirrored(classical.generator([*seed, random_vols.STREAM]))
+    source = RandomSource(note, BLOCK, draw, second)
     module = markets if richer else worst_of
     return module.simulate(note, source, BLOCK, hedge)
 

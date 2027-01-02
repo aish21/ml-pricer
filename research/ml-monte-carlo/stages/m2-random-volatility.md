@@ -112,3 +112,12 @@ About 3.5 hours on 6 low-priority processes and 1 hour of timing alone. No conta
 1. De Col, Kuppinger. The Interplay between Stochastic Volatility and Correlations in Equity Autocallables. [SSRN 3228065](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=3228065). **Not read:** the site blocks automated
    access. M0 asked for it to be read in full first. Only the abstract's message is used: how volatilities move together matters for notes on several stocks. That is why the link is varied.
 2. Pricing autocallables under local-stochastic volatility. [Link](https://www.aimsciences.org/article/doi/10.3934/fmf.2022008). Seen only as a search extract. It is used for a prediction and for nothing else.
+
+## Amendment 1, 2027-01-02: details settled while building, before any fit or price
+
+1. **The network is told the skew rule's numbers for each stock,** as the site would be, and each stock's fitted level. It is told nothing of the swing, the tie, the speed or the link.
+2. Volatility draws its random numbers from a stream of its own. Prices therefore move on the same numbers in every market, and differences between markets are precise.
+3. The saved option strikes are near 60%, 70%, 80% and 110%, not exactly there. Volatilities are read between them on straight lines. The fit uses 65,536 paths of volatility and seed 1085.
+4. The limits on `F` lower its average square by up to about 2%. The fit of the level makes up for it.
+5. Simulating random volatility takes about twice the engine's time in the other markets, mostly to draw the extra numbers. Every method pays it, so **the network's own cost weighs less here**. That
+   helps its speed-up without any credit to the network. The cut in noise is therefore reported beside the speed-up.

@@ -146,8 +146,12 @@ class PathSource:
 class RandomSource(PathSource):
     """Independent draws for every step, as the engine does."""
 
-    def __init__(self, note: WorstOfNote, n_paths: int, draw: Draw) -> None:
+    def __init__(
+        self, note: WorstOfNote, n_paths: int, draw: Draw, second: Draw | None = None
+    ) -> None:
+        """``second`` draws what moves volatility, apart from what moves prices."""
         self.note, self.n_paths, self.draw = note, n_paths, draw
+        self.second = second or draw
         self.root_dt = np.sqrt(note.dt)
 
     def increment(self, step: int, x: np.ndarray) -> np.ndarray:

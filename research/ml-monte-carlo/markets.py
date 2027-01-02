@@ -35,6 +35,23 @@ class RicherNote(WorstOfNote):
     schedule: np.ndarray  # (day, stock)
     skew: np.ndarray | None = None  # by stock
 
+    def moving_factor(self, source: PathSource) -> "SkewFactor | None":
+        """What each day's volatility is multiplied by, if it moves."""
+        return None if self.skew is None else SkewFactor(self, source.n_paths)
+
+
+class SkewFactor:
+    def __init__(self, note: RicherNote, n_paths: int) -> None:
+        self.start, self.skew = np.log(note.performance)[:, None], note.skew[:, None]
+        self.value = np.ones((note.n_assets, n_paths))
+
+    def after(self, step: int, shock: np.ndarray, x: np.ndarray) -> None:
+        """Set the next day's. ``shock`` is the day's move for a volatility of 1."""
+        factor = 1 - self.skew * (x - self.start)
+        np.maximum(factor, FACTORS[0], out=factor)
+        np.minimum(factor, FACTORS[1], out=factor)
+        self.value = factor
+
 
 def richer(note: WorstOfNote, correlation, schedule=None, skew=None) -> RicherNote:
     if schedule is None:
@@ -74,8 +91,8 @@ class Period:
     """What the stocks did between two hedge dates, less what was expected."""
 
     move: np.ndarray  # (stock, path)
-    # The move without the skew, and the skew's factor on the first date. Together
-    # they are the move if the factor had stayed as it was. No factor, no skew.
+    # The move without the factor, and the factor on the first date. Together they
+    # are the move if the factor had stayed as it was.
     unskewed: np.ndarray
     factor: np.ndarray | None
 
@@ -175,7 +192,7 @@ def simulate(
     gain = np.zeros(n_paths) if fitted else None
     trades: list | None = [] if hedge is not None and not fitted else None
     carry = (note.rate - note.dividends)[:, None]
-    skewed, factor = note.skew is not None, None
+    moving = note.moving_factor(source)
 
     x = np.repeat(np.log(note.performance)[:, None], n_paths, axis=1)
     start = x[:, :1].copy()
@@ -185,9 +202,7 @@ def simulate(
     missed = np.full(n_paths, contract.unpaid_coupon_count, dtype=np.int64)
     payoffs = np.zeros(n_paths)
     held = None
-    if skewed:
-        factor, skew = np.ones_like(x), note.skew[:, None]
-    # Since the last hedge date. Without skew every move but its drift is unskewed.
+    # Since the last hedge date. Without a factor every move but its drift is unskewed.
     drifted, moved = np.zeros_like(start), np.zeros_like(x)
     unskewed = np.zeros_like(x)
 
@@ -195,17 +210,16 @@ def simulate(
     for step in range(last + 1):
         if step:
             dt, vol = note.dt[step - 1], note.schedule[step - 1][:, None]
-            move = vol * source.increment(step - 1, x)
-            if skewed:
+            shock = source.increment(step - 1, x)
+            move = vol * shock
+            if moving is not None:
                 if hedge is not None:
                     unskewed += move
-                move *= factor
+                move *= moving.value
                 if hedge is not None:
                     moved += move
-                x += carry * dt - (vol * factor) ** 2 * (dt / 2) + move
-                factor = 1 - skew * (x - start)
-                np.maximum(factor, FACTORS[0], out=factor)
-                np.minimum(factor, FACTORS[1], out=factor)
+                x += carry * dt - (vol * moving.value) ** 2 * (dt / 2) + move
+                moving.after(step - 1, shock, x)
             else:
                 drift = (carry - vol**2 / 2) * dt
                 drifted += drift
@@ -225,7 +239,7 @@ def simulate(
                 missed = np.where(due, 0, missed + 1)
         if held is not None and (step in trade_at or step == last):
             trade, state, x_then, factor_then, alive = held
-            if skewed:
+            if moving is not None:
                 period = Period(
                     moved.astype(np.float32), unskewed.astype(np.float32), factor_then
                 )
@@ -239,7 +253,7 @@ def simulate(
                 trades.append((columns, (values * alive).astype(np.float32)))
         if step in trade_at:
             state = hedge.observe(x, worst, knocked_in, missed)
-            then = factor.astype(np.float32) if skewed else None
+            then = None if moving is None else moving.value.astype(np.float32)
             held = (trade_at[step], state, x.copy(), then, weight)
             drifted[:], moved[:], unskewed[:] = 0, 0, 0
 
