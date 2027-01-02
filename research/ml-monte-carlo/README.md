@@ -59,15 +59,20 @@ only in extracts and must be read in full before the final write-up cites them.
 
 | Finding | Source | What it means here |
 | --- | --- | --- |
-| A learned gradient used as a hedge adds no bias. Variance fell 128–132× on a 2-asset option and 33–130× on a 100-asset one. Inference cost was not reported | Sabate Vidales, Šiška, Szpruch [2] | The method is sound. Its cost is open |
+| A learned gradient used as a hedge adds no bias. Variance fell 128–132× on a 2-asset option and 33–130× on a 100-asset one. One network can serve a range of volatilities and rates. Inference cost was not reported | Sabate Vidales, Šiška, Szpruch [2] | The method is sound, and training one network for many cases is not our idea. Its cost is open |
+| The same authors built a hedge for an autocallable on **one** stock with random volatility, two call dates and no knock-in. Its gains had a correlation of 0.948 with the payoff, which would cut the variance about 10× by our arithmetic. No running time was reported | Sabate Vidales, Šiška, Szpruch [9] | The closest earlier work. Read 2027-01-02, after this programme's results |
 | Hedging every step cut variance 5.5× but lost at equal CPU time (0.52×). At 25 dates a year it won, 1.69×, on one index. On a 4-index basket it won at every frequency tested | Mertz, Pironneau [3] | Hedge rarely. Expect more from baskets |
 | Neural controls gave up to 7–43× less total time, training included, on European and call-on-max options in up to 3 dimensions | Hinds, Tretyakov [4] | No barriers or autocalls in the part read |
-| A cheap ML predictor can be a control even with unknown mean, by sampling its mean separately. RMSE fell 30–55% at similar cost, training excluded | Li et al. [5] | A second route, and one that could reuse our surrogate |
+| A cheap ML predictor can be a control even with unknown mean, by sampling its mean separately. RMSE fell 30–55% at similar cost, training excluded. It is trained once, for a whole range of contracts | Li et al. [5] | A second route, and one that could reuse our surrogate |
 | Networks with a closed-form integral can serve as controls † | Ech-Chafiq, Lelong, Reghai [6] | A third route |
 | Conditioning on survival removes autocall noise and steadies Greeks † | Alm et al. [7]; Glasserman, Staum [8] | A strong classical baseline |
 
-The searches found no learned control variate tested on an autocallable. That
-is a gap in what was searched, not proof that none exists.
+**Corrected 2027-01-02.** This page used to say that no learned control variate had been tested on an
+autocallable. That was wrong: see [9], and [entry 051](log.md).
+
+**What the searches have still not found:** such a control on a note with *several* stocks and a knock-in checked every day;
+a generator that writes the weights of a very small network, so that the cost for each path stays low; learned *squares* on such a note;
+and a comparison by running time with a fitted classical hedge. That is a gap in what was searched, not proof that none exists.
 
 ## What is proven and what is conjectured
 
@@ -212,3 +217,4 @@ too, the programme stops and the negative result is written up.
 6. Automatic control variates for option pricing using neural networks. [HAL 02891798](https://hal.univ-grenoble-alpes.fr/hal-02891798v1/document) †
 7. A Monte Carlo pricing algorithm for autocallables that allows for stable differentiation. [PDF](https://www.math.uni-frankfurt.de/~harrach/publications/StableDiffs.pdf) †
 8. Conditioning on one-step survival for barrier option simulations. [PDF](https://citeseerx.ist.psu.edu/viewdoc/download?doi=10.1.1.32.7666&rep=rep1&type=pdf) †
+9. Solving path dependent PDEs with LSTM networks and path signatures. [arXiv 2011.10630](https://arxiv.org/abs/2011.10630)

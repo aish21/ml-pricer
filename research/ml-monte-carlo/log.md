@@ -906,3 +906,14 @@ entry. The plan is in [README.md](README.md).
 - **Checks:** today's network has exactly the noise that entry 045 saved. Bias and time were not measured here.
 - **Decision:** by the rule, the site would use today's network wherever there is no skew. No exam is proposed for a told network.
 - **Resources:** 6 low-priority processes for 7 minutes. No container.
+
+## 051 · 2027-01-02 · Reading: how much of the method was known already?
+
+- **Question:** which parts of the learned hedge are new, and which were published before? The README claimed that no learned control variate had been tested on an autocallable.
+- **Setup:** the papers' own text, downloaded and searched, and the parts on method, tests and limits read. Papers [2], [3], [4] and [5] of the README, the tensor paper of programme 2, and a companion of [2] that was not on the list: arXiv 2011.10630. Seven web searches. Nothing was run.
+- **Result: the claim was wrong.** The companion paper trains a hedge for an autocallable and uses it as a control variate. It has one stock with random volatility, two call dates, no coupons and no knock-in. The correlation of the hedge's gains with the payoff is 0.948.
+  By 1 / (1 − 0.948²) that would cut the variance about 10 times. No running time is given, and no classical rival.
+- **Already published:** a learned hedge that cannot bias the price [2]; one network trained for a range of markets [2, 5]; such a hedge on an autocallable with one stock.
+- **Not found:** several stocks with a daily knock-in; a generator that writes a very small network for each note; learned squares on such a note; a comparison by running time with a fitted classical hedge, in a sealed exam.
+- **Not read:** Ech-Chafiq et al. [6], because the archive blocks automated downloads. Yu and De Col and Kuppinger were not opened. Alm et al. and the two papers on Greeks were only searched for key words. None may be cited as read.
+- **Decision:** the README is corrected. The contribution is described as putting known ideas together, making them fast enough, and testing them strictly on a harder note. Novelty is not claimed.
