@@ -75,13 +75,13 @@ def treasury_xml(*observations):
 
 
 class FakeResponse:
-    def __init__(self, content, error=None):
+    def __init__(self, content, status_code=200):
         self.content = content
-        self.error = error
+        self.status_code = status_code
 
     def raise_for_status(self):
-        if self.error:
-            raise self.error
+        if self.status_code >= 400:
+            raise requests.HTTPError(f"status {self.status_code}")
 
 
 def make_curve(rate=0.04, cache_hit=False):
@@ -267,14 +267,19 @@ def test_treasury_provider_selects_latest_non_lookahead_curve_and_caches():
     assert first.discount_factor(1.0) == pytest.approx(math.exp(-expected_rate))
 
 
-def test_treasury_provider_falls_back_to_previous_year_in_early_january():
+@pytest.mark.parametrize("new_year_exists", [True, False])
+def test_treasury_provider_falls_back_to_previous_year_in_early_january(
+    new_year_exists,
+):
     requested_years = []
 
     def http_get(url, *, params, **kwargs):
         year = int(params["field_tdr_date_value"])
         requested_years.append(year)
         if year == 2027:
-            return FakeResponse(treasury_xml())
+            if new_year_exists:
+                return FakeResponse(treasury_xml())
+            return FakeResponse(b"<html>Page not found</html>", status_code=404)
         return FakeResponse(treasury_xml((1, "2026-12-31", 4.0)))
 
     provider = TreasuryCurveProvider(
@@ -294,6 +299,21 @@ def test_treasury_provider_fails_clearly_when_no_year_has_a_curve():
 
     with pytest.raises(ResearchMarketInvalidResponseError, match="no curve"):
         provider.get_curve(VALUATION_TIME)
+
+
+def test_treasury_provider_does_not_fall_back_when_the_feed_is_down():
+    requested_years = []
+
+    def http_get(url, *, params, **kwargs):
+        requested_years.append(int(params["field_tdr_date_value"]))
+        return FakeResponse(b"", status_code=503)
+
+    provider = TreasuryCurveProvider(http_get=http_get, sleeper=lambda delay: None)
+
+    with pytest.raises(MarketDataUpstreamError, match="Treasury curve"):
+        provider.get_curve(datetime(2027, 1, 2, 15, 0, tzinfo=timezone.utc))
+
+    assert set(requested_years) == {2027}
 
 
 def test_treasury_provider_retries_transport_errors_and_sanitizes_failure():

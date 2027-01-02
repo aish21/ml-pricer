@@ -293,6 +293,9 @@ class TreasuryCurveProvider:
                 timeout=self.settings.request_timeout_seconds,
                 headers={"User-Agent": "ml-pricer-research/0.6"},
             )
+            if response.status_code == 404:
+                # Treasury has no page for a year until its first curve is out.
+                return _TreasuryYearData(feed_updated_time=None, observations=())
             response.raise_for_status()
             content = bytes(response.content)
             if len(content) > self.settings.max_response_bytes:
@@ -372,8 +375,8 @@ class TreasuryCurveProvider:
                     ),
                 )
             )
-        # An empty year is normal in early January before the first curve is
-        # published; get_curve then falls back to the previous year's feed.
+        # An empty year is normal in early January, like a missing one:
+        # get_curve then falls back to the previous year's feed.
         return _TreasuryYearData(
             feed_updated_time=feed_updated_time,
             observations=tuple(observations),

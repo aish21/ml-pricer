@@ -50,7 +50,7 @@ of executable market quotes.
   500–1,000 Monte Carlo paths. So every price is still simulated
   ([why](#engineering-decisions)).
 - **Shipped like a product.** A FastAPI backend and a React + TypeScript app
-  deployed on Railway. CI runs 300 Python tests, the web app's unit tests,
+  deployed on Railway. CI runs 302 Python tests, the web app's unit tests,
   Playwright end-to-end tests and clean container builds before every merge.
   A production smoke check runs every six hours.
 
@@ -436,5 +436,9 @@ Key specifications:
 - Barrier monitoring is discrete on the simulation grid.
 - The reference model uses GBM-style dynamics rather than a calibrated local or
   stochastic-volatility model.
+- The several-stocks page leaves out skew: volatility that rises when a stock falls. Measured
+  against a market fitted to option prices, that makes its prices about 3–6% too high. The
+  error bar covers the noise of the simulation, not this.
+  ([Details](docs/ml-inside-monte-carlo.md#limits))
 - ML candidates never promote themselves; runtime approval remains a separate
   human decision.

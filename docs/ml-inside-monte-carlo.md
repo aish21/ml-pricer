@@ -85,6 +85,16 @@ The app fits the correction on the first batch only and then keeps it fixed.
 ## Limits
 
 - The model is simple: constant volatility, and one correlation for every pair of stocks.
+- **The simple model makes the page's prices too high.** In real markets volatility rises when a stock
+  falls, which is called skew. A later test fitted a richer market, with skew and a separate
+  correlation for each pair, to the option prices and price history of 16 large US stocks on one
+  day. Over 24 random notes the page's model was about 3%, 4% and 6% too high with 3, 5 and 10
+  stocks. Skew is the cause: separate correlations alone move the price slightly the other way. The
+  real error is probably larger, because the fitted skew is too mild for deep falls.
+- **The price stays unbiased for the model it uses,** and the error bar is about that model only. In
+  the richer market this network keeps about 56% to 67% of its speed-up over the fastest rival. The
+  [test](https://github.com/aish21/ml-pricer/blob/research/ml-monte-carlo/research/ml-monte-carlo/stages/m0-realistic-markets.md)
+  is on the research branch.
 - It covers new one-year notes only, and prices, not risk numbers such as delta and vega.
 - With one stock, an earlier version of the network was no better than the classical hedge, so the
   one-stock page does not use it.
